@@ -7,7 +7,7 @@ app.get("/", (req, res) => {
   res.send("Hello, this is the Ngrok test server!");
 });
 
-app.post("/groupme-webhook", (req, res) => {
+app.post("/groupmebot1", (req, res) => {
   const message = req.body;
   console.log("GroupMe message:", message);
 
