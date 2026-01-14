@@ -1,0 +1,5 @@
+services:
+    platform:
+        build:
+            context: .
+            dockerfile: apps/platform/dockerfile.dev

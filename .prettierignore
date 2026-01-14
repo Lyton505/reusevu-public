@@ -1,0 +1,7 @@
+.pnpm-store/
+pnpm-lock.yaml
+node_modules/
+dist/
+**/functions/lib/
+secrets/
+*.yml

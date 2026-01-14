@@ -1,0 +1,25 @@
+services:
+    platform:
+        build:
+            context: .
+            dockerfile: apps/platform/dockerfile.prod
+            secrets:
+                - doppler_token
+        image: lyton505/saychale:platform-latest
+        container_name: saychale-platform
+        restart: unless-stopped
+        ports:
+            - "127.0.0.1:3091:3000"
+        volumes: []
+        working_dir: /app/apps/platform
+        environment:
+            - NODE_ENV=production
+            - DOPPLER_TOKEN=${DOPPLER_FRONTEND_TOKEN}
+            - DOPPLER_PROJECT=saychale
+            - DOPPLER_CONFIG=prd_frontend
+            - CI=true
+            - TZ=America/Chicago
+        depends_on:
+            - backend
+        mem_limit: 1g
+        mem_reservation: 512m

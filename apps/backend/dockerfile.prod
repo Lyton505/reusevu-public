@@ -1,0 +1,45 @@
+FROM node:20-alpine AS builder
+
+WORKDIR /repo
+
+RUN corepack enable && corepack prepare pnpm@9.1.0 --activate
+
+# Install deps
+COPY pnpm-workspace.yaml package.json pnpm-lock.yaml ./
+COPY apps/backend/package.json ./apps/backend/
+RUN pnpm install --frozen-lockfile
+
+# Copy source code and build only backend
+COPY . .
+WORKDIR /repo/apps/backend
+RUN pnpm build && ls -la dist/
+
+
+FROM node:20-alpine AS runner
+
+ENV NODE_ENV=production
+
+RUN corepack enable && corepack prepare pnpm@9.1.0 --activate
+
+# Set up workspace layout
+WORKDIR /app
+COPY --from=builder /repo/pnpm-workspace.yaml ./
+COPY --from=builder /repo/package.json ./
+COPY --from=builder /repo/pnpm-lock.yaml ./
+
+COPY --from=builder /repo/apps/backend/package.json ./apps/backend/package.json
+COPY --from=builder /repo/apps/backend/dist ./apps/backend/dist
+COPY --from=builder /repo/apps/backend/src ./apps/backend/src
+COPY --from=builder /repo/packages ./packages
+
+# Install ALL deps (including dev) to run scripts with tsx
+RUN pnpm install --frozen-lockfile --filter ./apps/backend... --ignore-scripts
+
+# Install Doppler CLI
+RUN wget -q -t3 'https://packages.doppler.com/public/cli/rsa.8004D9FF50437357.key' -O /etc/apk/keys/cli@doppler-8004D9FF50437357.rsa.pub && \
+    echo 'https://packages.doppler.com/public/cli/alpine/any-version/main' | tee -a /etc/apk/repositories && \
+    apk add --no-cache doppler=3.75.1
+
+WORKDIR /app/apps/backend
+ENTRYPOINT ["doppler", "run", "--"]
+CMD ["node", "dist/src/server.js"]

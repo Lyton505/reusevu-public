@@ -1,0 +1,23 @@
+FROM node:20-alpine
+
+WORKDIR /repo
+
+# ---- TIMEZONE SETUP ----
+RUN apk add --no-cache tzdata
+ENV TZ=America/Chicago
+# ------------------------
+
+RUN corepack enable && corepack prepare pnpm@9.1.0 --activate
+
+# Workspace manifests
+COPY pnpm-workspace.yaml package.json pnpm-lock.yaml ./
+COPY apps/backend/package.json ./apps/backend/
+
+# Install ALL deps (including dev)
+RUN pnpm install --frozen-lockfile
+
+# Copy full source
+COPY . .
+
+WORKDIR /repo/apps/backend
+CMD ["pnpm", "dev"]

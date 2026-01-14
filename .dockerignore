@@ -1,0 +1,41 @@
+# Dependencies - will be installed during build
+node_modules
+.pnpm-store
+
+# Environment and secrets
+.env
+.env.local
+.env*.local
+
+# Git
+.git
+.github
+
+# IDE
+.vscode
+.idea
+.DS_Store
+.claude
+
+# Build artifacts (except .next which is needed for copying after build)
+.turbo
+coverage
+
+# Logs and temp files
+*.log
+*.tmp
+*.swp
+*.bak
+*.cache
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Docs and summaries
+*.md
+!package.json
+summaries/
+
+# Test data
+**/fakeImages
