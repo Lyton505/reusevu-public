@@ -16,7 +16,7 @@ export const loggerOptions: LoggerOptions = isProd
           transport: {
               target: 'pino-pretty',
               options: {
-                  translateTime: true,
+                  translateTime: 'SYS:HH:MM:ss',
                   colorize: true,
                   ignore: 'pid,hostname',
               },

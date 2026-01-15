@@ -25,6 +25,12 @@
             "dependsOn": ["secrets", "cleanup"],
             "inputs": ["src/**/*"]
         },
+        "docker:dev": {
+            "cache": false,
+            "persistent": true,
+            "dependsOn": ["secrets", "cleanup"],
+            "inputs": ["src/**/*"]
+        },
         "secrets": {
             "cache": false
         },

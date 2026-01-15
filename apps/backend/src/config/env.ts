@@ -3,15 +3,27 @@ import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import process from 'process';
-import console from 'console';
+
+// NOTE: Do NOT import logger here - it creates a circular dependency
+// Use console for early startup validation logs
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-dotenv.config({ path: path.resolve(__dirname, '../../.env.local') });
+const envPath = path.resolve(__dirname, '../../.env.local');
+const result = dotenv.config({ path: envPath });
+
+console.log(`[env] Loading environment variables from ${envPath}`);
+
+if (result.error) {
+    console.warn(
+        `[env] No .env.local file found at ${envPath}. Falling back to process.env variables.`
+    );
+}
 
 const configSchema = z
     .object({
+        BODY_LIMIT: z.coerce.number().default(1048576), // 1MB
         BACKEND_PORT: z.coerce.number().default(3045),
         LOG_LEVEL: z.string().default('info'),
         MONGODB_DB_NAME: z.string().default('reusedb'),
@@ -24,10 +36,10 @@ const configSchema = z
         // Resend Email Configuration
         // RESEND_API_KEY: z.string().min(1, 'Resend API Key is required'),
 
-        // AUTH0_AUDIENCE_MANAGEMENT: z
-        //     .string()
-        //     .min(1, 'Auth0 Management Audience is required'),
-        // AUTH0_DOMAIN: z.string().min(1, 'Auth0 Domain is required'),
+        AUTH0_AUDIENCE_MANAGEMENT: z
+            .string()
+            .min(1, 'Auth0 Management Audience is required'),
+        AUTH0_DOMAIN: z.string().min(1, 'Auth0 Domain is required'),
 
         // S3 Configuration
         // AWS_REGION: z.string().default('us-east-1'),
@@ -105,8 +117,5 @@ if (parsed.data.NODE_ENV === 'production') {
 }
 
 const config = parsed.data;
-
-console.log('Environment: ', config.NODE_ENV);
-console.log('MongoDB URL: ', config.MONGO_URL);
 
 export { config };

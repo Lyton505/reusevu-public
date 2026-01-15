@@ -8,57 +8,71 @@ import errorHandlerPlugin from './utils/errorHandler';
 import { config } from './config/env';
 import notFoundHandlerPlugin from './utils/notFoundHandler';
 import apiPlugin from './routes';
+import bullBoardPlugin from './plugins/bullboard.js';
 
 const server: FastifyInstance = Fastify({
     logger: loggerOptions,
     trustProxy: ['127.0.0.1', '::1'],
-    bodyLimit: 1048576, // 1MB limit
+    bodyLimit: config.BODY_LIMIT,
 });
 
 const start = async () => {
-    // Store raw body for Discord signature verification
-    server.addContentTypeParser(
-        'application/json',
-        { parseAs: 'buffer' },
-        async (request: any, body: Buffer) => {
-            // Store raw body for signature verification
-            request.rawBody = body;
-            const bodyString = body.toString('utf8');
+    // Store raw body for Discord signature verification (only for POST/PUT/PATCH)
+    // server.addContentTypeParser(
+    //     'application/json',
+    //     { parseAs: 'buffer' },
+    //     async (request: any, body: Buffer) => {
+    //         // Store raw body for signature verification
+    //         request.rawBody = body;
+    //         const bodyString = body.toString('utf8');
 
-            // Handle empty body gracefully
-            if (!bodyString || bodyString.trim() === '') {
-                return {};
-            }
-            return JSON.parse(bodyString);
-        }
-    );
+    //         // Handle empty body gracefully (for GET requests, etc.)
+    //         if (!bodyString || bodyString.trim() === '') {
+    //             return {};
+    //         }
+
+    //         try {
+    //             return JSON.parse(bodyString);
+    //         } catch (error) {
+    //             // If JSON parsing fails, log and re-throw for proper error handling
+    //             request.log.error(
+    //                 {
+    //                     error,
+    //                     body: bodyString,
+    //                     url: request.url,
+    //                     method: request.method,
+    //                 },
+    //                 'Failed to parse JSON body'
+    //             );
+    //             throw error; // Re-throw the original error
+    //         }
+    //     }
+    // );
 
     // order matters here
     try {
-        // Register security headers with strict CSP
-        server.register(fastifyHelmet, {
-            contentSecurityPolicy: {
-                directives: {
-                    defaultSrc: ["'self'"],
-                    scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'"], // Needed for Next.js dev
-                    styleSrc: ["'self'", "'unsafe-inline'"], // Needed for inline styles
-                    imgSrc: ["'self'", 'data:', 'https:', 'blob:'], // Allow images from HTTPS sources
-                    connectSrc: ["'self'", 'https:'], // Allow API calls to HTTPS endpoints
-                    fontSrc: ["'self'", 'data:', 'https:'],
-                    objectSrc: ["'none'"], // Block plugins
-                    mediaSrc: ["'self'", 'https:'],
-                    frameSrc: ["'none'"], // Block iframes
-                    frameAncestors: ["'none'"], // Prevent clickjacking
-                    baseUri: ["'self'"], // Prevent base tag injection
-                    formAction: ["'self'"], // Lock form submissions to same origin
+        // Add global error logging hook
+        server.addHook('onError', async (request, reply, error: any) => {
+            server.log.error(
+                {
+                    error: error.message,
+                    stack: error.stack,
+                    code: error.code,
+                    statusCode: error.statusCode,
+                    url: request.url,
+                    method: request.method,
+                    headers: request.headers,
                 },
-            },
-            crossOriginEmbedderPolicy: false, // Disable if needed for third-party embeds
-            crossOriginResourcePolicy: { policy: 'cross-origin' }, // Allow cross-origin requests
+                'Global onError hook caught error'
+            );
         });
 
-        // health check endpoint
-        server.get('/health', async () => ({ status: 'ok' }));
+        // Register security headers with strict CSP
+        await server.register(fastifyHelmet, {
+            contentSecurityPolicy: false, // Temporarily disable to test
+            crossOriginEmbedderPolicy: false,
+            crossOriginResourcePolicy: { policy: 'cross-origin' },
+        });
 
         // rate limiting
         await server.register(rateLimit, {
@@ -68,20 +82,48 @@ const start = async () => {
         // Register plugins
         await server.register(mongoPlugin);
         await server.register(auth0Plugin);
+        await server.register(bullBoardPlugin);
 
         // Register error handler BEFORE routes so it catches all errors
         await server.register(errorHandlerPlugin);
 
-        // Register routes
+        // Register health endpoint BEFORE auth-protected routes
+        server.route({
+            method: 'GET',
+            url: '/apiv1/health',
+            handler: async (request, reply) => {
+                request.log.info(
+                    {
+                        hasInternalCheck: request.headers['x-internal-check'],
+                        ip: request.ip,
+                    },
+                    'Health endpoint called'
+                );
+
+                if (request.headers['x-internal-check'] !== 'true') {
+                    request.log.info('Rejecting healthcheck - missing header');
+                    return reply.code(404).send();
+                }
+                request.log.info('Healthcheck passed - returning 200');
+                return reply.code(200).send({ status: 'ok' });
+            },
+        });
+
+        // Register routes (with auth protection)
         await server.register(apiPlugin, { prefix: '/apiv1' });
 
         // Register not found handler after routes
         await server.register(notFoundHandlerPlugin);
 
-        server.log.info(`🚀 Server listening on port ${config.BACKEND_PORT}`);
-        server.log.info(server.printRoutes({ commonPrefix: false }));
+        await server.listen({
+            port: config.BACKEND_PORT,
+            host: '0.0.0.0',
+            listenTextResolver: () => '', // Disable default listen logs
+        });
 
-        await server.listen({ port: config.BACKEND_PORT, host: '0.0.0.0' });
+        server.log.info(`🚀 Server listening on port ${config.BACKEND_PORT}`);
+        server.log.debug('Registered routes:');
+        server.log.debug(server.printRoutes({ commonPrefix: false }));
     } catch (err) {
         server.log.error(err);
         process.exit(1);

@@ -1,0 +1,61 @@
+/**
+ * Bull Board Plugin for Fastify
+ *
+ * Provides a web-based dashboard for monitoring BullMQ queues.
+ * Accessible at: http://localhost:3045/admin/queues
+ *
+ * Features:
+ * - Real-time queue status
+ * - Job inspection and logs
+ * - Manual job retry/removal
+ * - Queue pause/resume controls
+ */
+
+import { createBullBoard } from '@bull-board/api';
+import { BullMQAdapter } from '@bull-board/api/bullMQAdapter';
+import { FastifyAdapter } from '@bull-board/fastify';
+import fastifyPlugin from 'fastify-plugin';
+import type { FastifyInstance } from 'fastify';
+import { GroupMeQueueManager } from '../workers/queues/groupme.js';
+import { config } from '../config/env.js';
+import { logger } from 'src/utils/logger.js';
+
+/**
+ * Registers Bull Board dashboard for monitoring GroupMe backfill queues
+ * @param fastify - Fastify instance
+ */
+async function bullBoardPlugin(fastify: FastifyInstance) {
+    const serverAdapter = new FastifyAdapter();
+
+    // Initialize queue manager to get queue instances
+    const queueManager = new GroupMeQueueManager(config.REDIS_URL);
+
+    // Create Bull Board with all GroupMe queues
+    createBullBoard({
+        queues: [
+            new BullMQAdapter(queueManager.groups.getQueue()),
+            new BullMQAdapter(queueManager.messages.getQueue()),
+            new BullMQAdapter(queueManager.members.getQueue()),
+        ],
+        // @ts-expect-error - Bull Board types don't match perfectly with our setup
+        serverAdapter,
+    });
+
+    // Set base path for the dashboard
+    serverAdapter.setBasePath('/admin/queues');
+
+    // Register the dashboard routes with Fastify under /admin/queues prefix
+    await fastify.register(serverAdapter.registerPlugin(), {
+        prefix: '/admin/queues',
+    });
+
+    logger.info(
+        '🐂 Bull Board dashboard available at http://localhost:3045/admin/queues'
+    );
+}
+
+export default fastifyPlugin(bullBoardPlugin, {
+    name: 'bull-board',
+    dependencies: [],
+    encapsulate: false, // Don't encapsulate routes
+});

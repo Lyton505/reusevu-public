@@ -1,24 +1,73 @@
 services:
-    platform:
-        build:
-            context: .
-            dockerfile: apps/platform/dockerfile.dev
-
     landing:
         build:
             context: .
             dockerfile: apps/landing/dockerfile.dev
+        image: lyton505/reusevu-landing-dev
+        restart: unless-stopped
+        ports:
+            - "127.0.0.1:4085:3015"
+        depends_on:
+            - backend
+        mem_limit: 1g
+        mem_reservation: 512m
+
+    platform:
+        build:
+            context: .
+            dockerfile: apps/platform/dockerfile.dev
+        image: lyton505/reusevu-platform-dev
+        restart: unless-stopped
+        ports:
+            - "127.0.0.1:4080:3030"
+        depends_on:
+            - backend
+        mem_limit: 1g
+        mem_reservation: 512m
 
     backend:
         build:
             context: .
             dockerfile: apps/backend/dockerfile.dev
+        image: lyton505/reusevu-backend-dev
+        restart: unless-stopped
+        ports:
+            - "127.0.0.1:4040:3045"
+        depends_on:
+            redis:
+                condition: service_healthy
+        volumes:
+            - .:/repo:cached
+            - /repo/node_modules # Prevent overwriting node_modules
+        environment:
+            - NODE_ENV=development
+            - CHOKIDAR_USEPOLLING=true
+            - WATCHPACK_POLLING=true
+            - TSX_TSCONFIG_PATH=/repo/apps/backend/tsconfig.json
+        mem_limit: 1g
+        mem_reservation: 512m
+        healthcheck:
+            test:
+                [
+                    "CMD",
+                    "wget",
+                    "--no-verbose",
+                    "--tries=1",
+                    "--spider",
+                    "--header=x-internal-check: true",
+                    "http://127.0.0.1:3045/apiv1/health",
+                ]
+            start_interval: 3s
+            interval: 120s
+            timeout: 2s
+            retries: 3
+            start_period: 10s
 
     redis:
         image: redis:7-alpine
         restart: unless-stopped
         ports:
-            - "6380:6379"
+            - "127.0.0.1:6385:6379"
         volumes:
             - redis-data:/data
         environment:

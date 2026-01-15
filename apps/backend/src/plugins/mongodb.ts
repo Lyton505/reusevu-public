@@ -30,7 +30,7 @@ const mongoPlugin: FastifyPluginAsync = async (fastify) => {
     fastify.addHook('onReady', async () => {
         logger.debug(
             {
-                url: config.MONGO_URL,
+                url: mongo_url.slice(0, 30) + '...',
                 dbName: config.MONGODB_DB_NAME,
             },
             'MongoDB plugin configured and ready'

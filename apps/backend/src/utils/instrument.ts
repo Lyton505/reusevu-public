@@ -3,7 +3,7 @@ import * as Sentry from '@sentry/node';
 import { logger } from './logger.js';
 
 if (config.NODE_ENV === 'development') {
-    logger.info('Initializing Sentry in development mode');
+    logger.info('Sentry not initialized; in development mode');
 } else if (config.NODE_ENV === 'production') {
     logger.info('Initializing Sentry in production mode');
 
