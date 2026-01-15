@@ -74,6 +74,7 @@ const configSchema = z
         // DISCORD_BOT_TOKEN: z.string().min(1, 'Discord Bot Token is required'),
 
         SENTRY_DSN: z.string().default('123'),
+        GROUPME_TOKEN: z.string().min(1, 'GroupMe Token is required'),
     })
     .strip();
 
