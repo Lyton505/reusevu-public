@@ -1,0 +1,40 @@
+# ---- Builder ----
+FROM node:20-alpine AS builder
+WORKDIR /repo
+
+RUN corepack enable && corepack prepare pnpm@9.1.0 --activate
+
+COPY pnpm-workspace.yaml package.json pnpm-lock.yaml ./
+COPY apps/platform/package.json ./apps/platform/
+
+RUN pnpm install --frozen-lockfile --ignore-scripts
+
+COPY apps/platform ./apps/platform
+WORKDIR /repo/apps/platform
+RUN pnpm run build
+
+
+# ---- Runner ----
+FROM node:20-alpine AS runner
+WORKDIR /app
+
+# ---- TIMEZONE SETUP ----
+RUN apk add --no-cache tzdata
+ENV TZ=America/Chicago
+# ------------------------
+
+RUN corepack enable && corepack prepare pnpm@9.1.0 --activate
+
+COPY --from=builder /repo/pnpm-workspace.yaml ./
+COPY --from=builder /repo/package.json ./
+COPY --from=builder /repo/pnpm-lock.yaml ./
+
+COPY --from=builder /repo/apps/platform/.next ./apps/platform/.next
+COPY --from=builder /repo/apps/platform/public ./apps/platform/public
+COPY --from=builder /repo/apps/platform/package.json ./apps/platform/package.json
+
+RUN pnpm install --prod --ignore-scripts --frozen-lockfile --filter ./apps/platform...
+
+WORKDIR /app/apps/platform
+
+CMD ["pnpm", "run", "dev"]

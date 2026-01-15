@@ -1,0 +1,71 @@
+# syntax=docker/dockerfile:1.4
+
+# ---- Builder ----
+FROM node:20-alpine AS builder
+WORKDIR /repo
+
+RUN wget -q -t3 'https://packages.doppler.com/public/cli/rsa.8004D9FF50437357.key' -O /etc/apk/keys/cli@doppler-8004D9FF50437357.rsa.pub && \
+    echo 'https://packages.doppler.com/public/cli/alpine/any-version/main' | tee -a /etc/apk/repositories && \
+    apk add doppler=3.75.1
+
+# Mount Doppler token as secret (not persisted in image)
+RUN --mount=type=secret,id=doppler_token \
+    export DOPPLER_TOKEN=$(cat /run/secrets/doppler_token) && \
+    corepack enable && corepack prepare pnpm@9.1.0 --activate
+
+COPY pnpm-workspace.yaml package.json pnpm-lock.yaml .npmrc ./
+COPY apps/landing/package.json ./apps/landing/
+
+# Install all dependencies for the platform and its workspace dependencies
+RUN --mount=type=secret,id=doppler_token \
+    export DOPPLER_TOKEN=$(cat /run/secrets/doppler_token) && \
+    pnpm install --frozen-lockfile
+
+COPY apps/landing ./apps/landing
+WORKDIR /repo/apps/landing
+
+# Rebuild node_modules after copying source files to ensure proper linking
+RUN --mount=type=secret,id=doppler_token \
+    export DOPPLER_TOKEN=$(cat /run/secrets/doppler_token) && \
+    cd /repo && pnpm install --frozen-lockfile
+
+RUN --mount=type=secret,id=doppler_token \
+    export DOPPLER_TOKEN=$(cat /run/secrets/doppler_token) && \
+    doppler run -- pnpm run build
+
+
+# ---- Runner ----
+FROM node:20-alpine AS runner
+
+WORKDIR /app
+
+# ---- TIMEZONE SETUP ----
+RUN apk add --no-cache tzdata
+ENV TZ=America/Chicago
+# ------------------------
+
+ENV NODE_ENV=production
+ENV NEXT_TELEMETRY_DISABLED=1
+
+RUN corepack enable && corepack prepare pnpm@9.1.0 --activate
+
+COPY --from=builder /repo/pnpm-workspace.yaml ./
+COPY --from=builder /repo/package.json ./
+COPY --from=builder /repo/pnpm-lock.yaml ./
+COPY --from=builder /repo/.npmrc ./
+
+COPY --from=builder /repo/apps/landing/.next ./apps/landing/.next
+COPY --from=builder /repo/apps/landing/public ./apps/landing/public
+COPY --from=builder /repo/apps/landing/package.json ./apps/landing/package.json
+
+RUN pnpm install --prod --frozen-lockfile --filter ./apps/landing... --ignore-scripts
+WORKDIR /app/apps/landing
+
+# Install Doppler CLI
+RUN wget -q -t3 'https://packages.doppler.com/public/cli/rsa.8004D9FF50437357.key' -O /etc/apk/keys/cli@doppler-8004D9FF50437357.rsa.pub && \
+    echo 'https://packages.doppler.com/public/cli/alpine/any-version/main' | tee -a /etc/apk/repositories && \
+    apk add doppler=3.75.1
+
+EXPOSE 3000
+
+CMD ["doppler", "run", "--", "pnpm", "run", "start"]
