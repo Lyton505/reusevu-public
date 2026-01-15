@@ -70,11 +70,12 @@ export function createGroupsBackfillWorker(
                 // Step 2: Save group to MongoDB (upsert to handle re-runs)
                 await job.updateProgress(30);
                 const groupDocument = buildGroupDocument(groupData);
+                const { _id, ...groupDocumentWithoutId } = groupDocument;
 
                 await collections.groups().updateOne(
                     { _id: group_id },
                     {
-                        $set: groupDocument,
+                        $set: groupDocumentWithoutId,
                         $setOnInsert: { _id: group_id },
                     },
                     { upsert: true }

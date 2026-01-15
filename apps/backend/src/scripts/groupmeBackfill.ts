@@ -32,7 +32,7 @@ import process from 'process';
 
 // ==================== Configuration ====================
 
-const MESSAGE_LIMIT = 20000;
+const MESSAGE_LIMIT = 90000;
 const WORKER_CONCURRENCY = 2;
 
 // ==================== Main Script ====================
@@ -46,7 +46,7 @@ async function main(groupIds: string[]) {
     console.log('Configuration:');
     console.log(`  - MongoDB URL: ${config.MONGO_URL}`);
     console.log(`  - MongoDB Database: ${config.MONGODB_DB_NAME}`);
-    console.log(`  - Redis URL: ${config.REDIS_URL}`);
+    console.log(`  - Redis URL: redis://127.0.0.1:6385`);
     console.log(`  - Message Limit per Group: ${MESSAGE_LIMIT}`);
     console.log(`  - Worker Concurrency: ${WORKER_CONCURRENCY}`);
     console.log(`  - Groups to backfill: ${groupIds.join(', ')}\n`);
@@ -87,7 +87,7 @@ async function main(groupIds: string[]) {
 
     // Initialize queue manager
     console.log('⚙️  Initializing BullMQ queues...');
-    const queueManager = new GroupMeQueueManager(config.REDIS_URL);
+    const queueManager = new GroupMeQueueManager('redis://127.0.0.1:6385');
     console.log('✅ Queues initialized\n');
 
     // Initialize workers
@@ -141,18 +141,21 @@ async function main(groupIds: string[]) {
         console.log('Groups Queue:');
         console.log(`  Active: ${status.groups.active}`);
         console.log(`  Waiting: ${status.groups.waiting}`);
+        console.log(`  Delayed: ${status.groups.delayed || 0}`);
         console.log(`  Completed: ${status.groups.completed}`);
         console.log(`  Failed: ${status.groups.failed}\n`);
 
         console.log('Messages Queue:');
         console.log(`  Active: ${status.messages.active}`);
         console.log(`  Waiting: ${status.messages.waiting}`);
+        console.log(`  Delayed: ${status.messages.delayed || 0}`);
         console.log(`  Completed: ${status.messages.completed}`);
         console.log(`  Failed: ${status.messages.failed}\n`);
 
         console.log('Members Queue:');
         console.log(`  Active: ${status.members.active}`);
         console.log(`  Waiting: ${status.members.waiting}`);
+        console.log(`  Delayed: ${status.members.delayed || 0}`);
         console.log(`  Completed: ${status.members.completed}`);
         console.log(`  Failed: ${status.members.failed}\n`);
 
@@ -160,13 +163,17 @@ async function main(groupIds: string[]) {
         console.log('Press Ctrl+C to stop monitoring and exit\n');
 
         // Check if all queues are empty (backfill complete)
+        // Must check delayed jobs too - rate limiter puts jobs in delayed state
         const isComplete =
             status.groups.active === 0 &&
             status.groups.waiting === 0 &&
+            (status.groups.delayed || 0) === 0 &&
             status.messages.active === 0 &&
             status.messages.waiting === 0 &&
+            (status.messages.delayed || 0) === 0 &&
             status.members.active === 0 &&
-            status.members.waiting === 0;
+            status.members.waiting === 0 &&
+            (status.members.delayed || 0) === 0;
 
         if (isComplete && status.groups.completed > 0) {
             console.log('\n🎉 Backfill complete! All queues are empty.\n');
