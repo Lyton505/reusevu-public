@@ -6,6 +6,14 @@ if (config.NODE_ENV === 'development') {
     logger.info('Initializing Sentry in development mode');
 } else if (config.NODE_ENV === 'production') {
     logger.info('Initializing Sentry in production mode');
+
+    if (!config.SENTRY_DSN || config.SENTRY_DSN === '123') {
+        logger.error(
+            'SENTRY_DSN is not set or is using the default value. Sentry will not be initialized.'
+        );
+        throw new Error('SENTRY_DSN is not configured properly');
+    }
+
     Sentry.init({
         dsn: config.SENTRY_DSN,
         // Setting this option to true will send default PII data to Sentry.

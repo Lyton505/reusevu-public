@@ -12,7 +12,7 @@ dotenv.config({ path: path.resolve(__dirname, '../../.env.local') });
 
 const configSchema = z
     .object({
-        BACKEND_PORT: z.coerce.number().default(3017),
+        BACKEND_PORT: z.coerce.number().default(3045),
         LOG_LEVEL: z.string().default('info'),
         MONGODB_DB_NAME: z.string().default('reusedb'),
 
@@ -22,58 +22,58 @@ const configSchema = z
         REDIS_URL: z.string().min(1, 'Redis URL is required'),
 
         // Resend Email Configuration
-        RESEND_API_KEY: z.string().min(1, 'Resend API Key is required'),
+        // RESEND_API_KEY: z.string().min(1, 'Resend API Key is required'),
 
-        AUTH0_AUDIENCE_MANAGEMENT: z
-            .string()
-            .min(1, 'Auth0 Management Audience is required'),
-        AUTH0_DOMAIN: z.string().min(1, 'Auth0 Domain is required'),
+        // AUTH0_AUDIENCE_MANAGEMENT: z
+        //     .string()
+        //     .min(1, 'Auth0 Management Audience is required'),
+        // AUTH0_DOMAIN: z.string().min(1, 'Auth0 Domain is required'),
 
         // S3 Configuration
-        AWS_REGION: z.string().default('us-east-1'),
-        AWS_S3_BUCKET: z.string().min(1, 'S3 bucket name is required'),
-        AWS_ACCESS_KEY_ID: z.string().min(1, 'AWS access key is required'),
-        AWS_SECRET_ACCESS_KEY: z
-            .string()
-            .min(1, 'AWS secret access key is required'),
+        // AWS_REGION: z.string().default('us-east-1'),
+        // AWS_S3_BUCKET: z.string().min(1, 'S3 bucket name is required'),
+        // AWS_ACCESS_KEY_ID: z.string().min(1, 'AWS access key is required'),
+        // AWS_SECRET_ACCESS_KEY: z
+        //     .string()
+        //     .min(1, 'AWS secret access key is required'),
 
         // CloudFront Configuration
-        AWS_CLOUDFRONT_DISTRIBUTION_DOMAIN: z
-            .string()
-            .min(1, 'CloudFront distribution domain is required'),
-        AWS_CLOUDFRONT_KEY_PAIR_ID: z
-            .string()
-            .min(1, 'CloudFront key pair ID is required'),
-        AWS_CLOUDFRONT_PRIVATE_KEY: z
-            .string()
-            .min(1, 'CloudFront private key is required'),
+        // AWS_CLOUDFRONT_DISTRIBUTION_DOMAIN: z
+        //     .string()
+        //     .min(1, 'CloudFront distribution domain is required'),
+        // AWS_CLOUDFRONT_KEY_PAIR_ID: z
+        //     .string()
+        //     .min(1, 'CloudFront key pair ID is required'),
+        // AWS_CLOUDFRONT_PRIVATE_KEY: z
+        //     .string()
+        //     .min(1, 'CloudFront private key is required'),
 
         // AWS Rekognition Configuration
-        AWS_REKOGNITION_MIN_MODERATION_CONFIDENCE: z.coerce
-            .number()
-            .default(80),
+        // AWS_REKOGNITION_MIN_MODERATION_CONFIDENCE: z.coerce
+        //     .number()
+        //     .default(80),
 
-        NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: z
-            .string()
-            .min(1, 'Google Maps API Key is required'),
+        // NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: z
+        //     .string()
+        //     .min(1, 'Google Maps API Key is required'),
 
         // Discord Webhook Configuration
-        DISCORD_DEVMAP_WEBHOOK_URL: z
-            .string()
-            .url()
-            .min(1, 'Discord Webhook URL is required'),
-        DISCORD_PROD_IMAGES_WEBHOOK: z
-            .string()
-            .url()
-            .min(1, 'Discord Webhook URL is required'),
+        // DISCORD_DEVMAP_WEBHOOK_URL: z
+        //     .string()
+        //     .url()
+        //     .min(1, 'Discord Webhook URL is required'),
+        // DISCORD_PROD_IMAGES_WEBHOOK: z
+        //     .string()
+        //     .url()
+        //     .min(1, 'Discord Webhook URL is required'),
 
-        // Discord Bot Configuration
-        DISCORD_BOT_PUBLIC_KEY: z
-            .string()
-            .min(1, 'Discord Public Key is required'),
-        DISCORD_BOT_TOKEN: z.string().min(1, 'Discord Bot Token is required'),
+        // // Discord Bot Configuration
+        // DISCORD_BOT_PUBLIC_KEY: z
+        //     .string()
+        //     .min(1, 'Discord Public Key is required'),
+        // DISCORD_BOT_TOKEN: z.string().min(1, 'Discord Bot Token is required'),
 
-        SENTRY_DSN: z.string().min(1, 'Sentry DSN is required'),
+        SENTRY_DSN: z.string().default('123'),
     })
     .strip();
 
