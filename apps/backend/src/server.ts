@@ -9,6 +9,7 @@ import { config } from './config/env';
 import notFoundHandlerPlugin from './utils/notFoundHandler';
 import apiPlugin from './routes';
 import bullBoardPlugin from './plugins/bullboard.js';
+import cors from '@fastify/cors';
 
 const server: FastifyInstance = Fastify({
     logger: loggerOptions,
@@ -66,17 +67,27 @@ const start = async () => {
                 'Global onError hook caught error'
             );
         });
+        // Enable CORS
+        await server.register(cors, {
+            // Reflect request origin
+            methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+
+            // toDo: add prod frontend domains
+            origin: ['http://localhost:4040', 'https://frontend-domain.com'],
+        });
 
         // Register security headers with strict CSP
         await server.register(fastifyHelmet, {
-            contentSecurityPolicy: false, // Temporarily disable to test
+            contentSecurityPolicy: false,
             crossOriginEmbedderPolicy: false,
             crossOriginResourcePolicy: { policy: 'cross-origin' },
         });
 
         // rate limiting
         await server.register(rateLimit, {
-            global: false,
+            global: true,
+            max: 1000,
+            timeWindow: '1 minute',
         });
 
         // Register plugins
