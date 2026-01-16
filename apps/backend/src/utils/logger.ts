@@ -1,5 +1,4 @@
-import type { LoggerOptions } from 'pino';
-import pino from 'pino';
+import pino, { type LoggerOptions } from 'pino';
 import { config } from 'src/config/env';
 
 const isProd = config.NODE_ENV === 'production';
