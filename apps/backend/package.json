@@ -5,6 +5,7 @@
     "type": "module",
     "scripts": {
         "dev": "nodemon",
+        "token": "tsx src/scripts/getTestToken.ts",
         "docker:dev": "docker compose -f ../../docker-compose.yml up backend -d",
         "build": "tsup --config tsup.config.ts",
         "start": "node dist/src/server.js",
@@ -21,7 +22,6 @@
         "tsx": "^4.21.0"
     },
     "dependencies": {
-        "@auth0/auth0-fastify-api": "^1.1.0",
         "@bull-board/api": "^6.15.0",
         "@bull-board/express": "^6.15.0",
         "@bull-board/fastify": "^6.15.0",
@@ -34,6 +34,8 @@
         "dotenv": "^17.2.3",
         "fastify": "^5.6.2",
         "fastify-plugin": "^5.1.0",
+        "fastify-print-routes": "^5.0.1",
+        "firebase-admin": "^13.0.3",
         "ioredis": "^5.8.2",
         "mongodb": "^7.0.0",
         "mongoose": "^9.1.3",

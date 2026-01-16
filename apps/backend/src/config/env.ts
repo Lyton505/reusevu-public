@@ -3,6 +3,7 @@ import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import process from 'process';
+import { testServices } from '../utils/testServices.js';
 
 // NOTE: Do NOT import logger here - it creates a circular dependency
 // Use console for early startup validation logs
@@ -11,7 +12,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const envPath = path.resolve(__dirname, '../../.env.local');
-const result = dotenv.config({ path: envPath });
+const result = dotenv.config({ path: envPath, quiet: true });
 
 console.log(`[env] Loading environment variables from ${envPath}`);
 
@@ -24,7 +25,7 @@ if (result.error) {
 const configSchema = z
     .object({
         BODY_LIMIT: z.coerce.number().default(1048576), // 1MB
-        BACKEND_PORT: z.coerce.number().default(3045),
+        BACKEND_PORT: z.coerce.number().default(4040),
         LOG_LEVEL: z.string().default('info'),
         MONGODB_DB_NAME: z.string().default('reusedb'),
 
@@ -36,10 +37,22 @@ const configSchema = z
         // Resend Email Configuration
         // RESEND_API_KEY: z.string().min(1, 'Resend API Key is required'),
 
-        AUTH0_AUDIENCE_MANAGEMENT: z
+        // Firebase Admin SDK Configuration (secrets injected via Doppler)
+        FIREBASE_PROJECT_ID: z
             .string()
-            .min(1, 'Auth0 Management Audience is required'),
-        AUTH0_DOMAIN: z.string().min(1, 'Auth0 Domain is required'),
+            .min(1, 'Firebase Project ID is required'),
+        FIREBASE_CLIENT_EMAIL: z
+            .string()
+            .min(1, 'Firebase Client Email is required'),
+        FIREBASE_PRIVATE_KEY: z
+            .string()
+            .min(1, 'Firebase Private Key is required'),
+        NEXT_PUBLIC_FIREBASE_APIKEY: z
+            .string()
+            .optional()
+            .describe(
+                'Firebase Web API Key for token exchange in test scripts'
+            ),
 
         // S3 Configuration
         // AWS_REGION: z.string().default('us-east-1'),
@@ -101,10 +114,23 @@ if (parsed.data.NODE_ENV === 'production') {
     console.log(
         'Running in production mode. Ensure all environment variables are set correctly.'
     );
+    if (parsed.data.REDIS_URL.includes('6385')) {
+        console.warn(
+            '[env] Warning: REDIS_URL should point to internal Redis docker at port 6379 in production.'
+        );
+        throw new Error('Invalid REDIS_URL for production environment.');
+    }
 } else if (parsed.data.NODE_ENV === 'development') {
     console.log(
         'Running in development mode. Ensure development environment variables are set correctly.'
     );
+
+    if (parsed.data.REDIS_URL.includes('6379')) {
+        console.warn(
+            '[env] Warning: REDIS_URL should point to internal Redis docker at port 6385 in developments.'
+        );
+        throw new Error('Invalid REDIS_URL for development environment.');
+    }
 
     // set mongo url to cloud url(for testing purposes)
     parsed.data.MONGO_URL = parsed.data.MONGO_CLOUD_URL;
@@ -117,5 +143,11 @@ if (parsed.data.NODE_ENV === 'production') {
 }
 
 const config = parsed.data;
+
+// Test service connections on startup
+await testServices({
+    mongoUrl: config.MONGO_URL,
+    redisUrl: config.REDIS_URL,
+});
 
 export { config };

@@ -1,16 +1,26 @@
 import 'fastify';
 import { MongoClient, Db, ObjectId } from 'mongodb';
+import type admin from 'firebase-admin';
 
 declare module 'fastify' {
     interface FastifyRequest {
+        /**
+         * Firebase authenticated user information from decoded ID token
+         */
         user?: {
-            sub?: string;
+            uid: string;
             email?: string;
-            [k: string]: unknown;
+            emailVerified?: boolean;
+            customClaims?: {
+                [key: string]: unknown;
+            };
         };
+        /**
+         * Current user data fetched from database
+         */
         currentUser?: {
             _id: unknown;
-            auth0Id: string;
+            firebaseUid: string;
             email?: string;
             [k: string]: unknown;
         };
@@ -21,5 +31,10 @@ declare module 'fastify' {
             db: Db;
             ObjectId: typeof ObjectId;
         };
+        firebaseAdmin: typeof admin;
+        requireAuth: (
+            request: FastifyRequest,
+            reply: FastifyReply
+        ) => Promise<void>;
     }
 }

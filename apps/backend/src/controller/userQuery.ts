@@ -1,19 +1,22 @@
 import fastify, { FastifyRequest, FastifyReply } from 'fastify';
 
+/**
+ * Query user by Firebase UID
+ * @param req - Fastify request object
+ * @param reply - Fastify reply object
+ */
 export async function queryUserHandler(
     req: FastifyRequest,
     reply: FastifyReply
 ) {
-    const { auth0Id } = req.params as { auth0Id: string };
+    const { firebaseUid } = req.params as { firebaseUid: string };
     const { mongo } = req.server;
 
     const user = await mongo.db
         .collection('users')
-        .findOne({ auth0Id: auth0Id });
+        .findOne({ firebaseUid: firebaseUid });
 
-    req.log.warn(
-        `Queried user with auth0Id: ${auth0Id}, gender: ${user?.gender}, lookingFor: ${JSON.stringify(user?.lookingFor)}`
-    );
+    req.log.warn(`Queried user with firebaseUid: ${firebaseUid}`);
     if (!user) return reply.code(404).send({ error: 'Not found' });
 
     // Check if user is deleted
@@ -26,8 +29,8 @@ export async function queryUserHandler(
     }
 
     // Check if user is requesting their own data
-    const requestingUserAuth0Id = req.user?.sub;
-    const isOwnProfile = requestingUserAuth0Id === auth0Id;
+    const requestingUserFirebaseUid = req.user?.uid;
+    const isOwnProfile = requestingUserFirebaseUid === firebaseUid;
 
     return reply.send(user);
 }

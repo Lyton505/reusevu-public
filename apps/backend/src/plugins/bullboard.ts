@@ -22,9 +22,18 @@ import { logger } from 'src/utils/logger.js';
 
 /**
  * Registers Bull Board dashboard for monitoring GroupMe backfill queues
+ * Only available in development mode for security
  * @param fastify - Fastify instance
  */
 async function bullBoardPlugin(fastify: FastifyInstance) {
+    // Only enable Bull Board in development
+    if (config.NODE_ENV !== 'development') {
+        logger.info(
+            '🐂 Bull Board dashboard disabled (only available in development)'
+        );
+        return;
+    }
+
     const serverAdapter = new FastifyAdapter();
 
     // Initialize queue manager to get queue instances
@@ -50,7 +59,7 @@ async function bullBoardPlugin(fastify: FastifyInstance) {
     });
 
     logger.info(
-        '🐂 Bull Board dashboard available at http://localhost:3045/admin/queues'
+        `🐂 Bull Board dashboard available at http://localhost:${config.BACKEND_PORT}/admin/queues`
     );
 }
 

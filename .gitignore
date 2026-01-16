@@ -48,3 +48,7 @@ docs/ai-summary/
 .turbo/cookies/1.cookie
 .turbo/cookies/2.cookie
 .turbo/
+.pnpm-store/
+.next/
+out/
+build/

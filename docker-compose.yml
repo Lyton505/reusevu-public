@@ -37,7 +37,6 @@ services:
             redis:
                 condition: service_healthy
         volumes:
-            - .:/repo:cached
             - /repo/node_modules # Prevent overwriting node_modules
         environment:
             - NODE_ENV=development

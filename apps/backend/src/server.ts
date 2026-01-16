@@ -3,7 +3,7 @@ import { loggerOptions } from './utils/logger';
 import { fastifyHelmet } from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
 import mongoPlugin from './plugins/mongodb';
-import auth0Plugin from './plugins/auth0';
+import firebasePlugin from './plugins/firebase';
 import errorHandlerPlugin from './utils/errorHandler';
 import { config } from './config/env';
 import notFoundHandlerPlugin from './utils/notFoundHandler';
@@ -81,7 +81,7 @@ const start = async () => {
 
         // Register plugins
         await server.register(mongoPlugin);
-        await server.register(auth0Plugin);
+        await server.register(firebasePlugin);
         await server.register(bullBoardPlugin);
 
         // Register error handler BEFORE routes so it catches all errors
@@ -122,8 +122,9 @@ const start = async () => {
         });
 
         server.log.info(`🚀 Server listening on port ${config.BACKEND_PORT}`);
-        server.log.debug('Registered routes:');
-        server.log.debug(server.printRoutes({ commonPrefix: false }));
+        server.log.info(
+            'Routes: \n' + server.printRoutes({ commonPrefix: false })
+        );
     } catch (err) {
         server.log.error(err);
         process.exit(1);

@@ -7,7 +7,7 @@ import { logger } from 'src/utils/logger';
  */
 const apiPlugin: FastifyPluginAsync = async (server) => {
     // Apply authentication hook to all routes in this plugin
-    server.addHook('preHandler', server.requireAuth());
+    server.addHook('preHandler', server.requireAuth);
 
     // Register individual route plugins here
     await server.register(userRoutes, { prefix: '/user' });
