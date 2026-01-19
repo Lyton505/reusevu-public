@@ -1,0 +1,713 @@
+/**
+ * GroupMe→Marketplace Ingestion Worker
+ *
+ * Processes archived GroupMe messages into marketplace listings.
+ *
+ * Processing Pipeline:
+ * 1. Claim message from MongoDB (atomic update to prevent double-processing)
+ * 2. Skip system messages
+ * 3. Extract image URLs from attachments
+ * 4. Run AWS Rekognition moderation (if text + images)
+ * 5. Run LLM classification (LAST STAGE)
+ * 6. Route to appropriate collection based on classification
+ *
+ * Idempotency: Uses atomic MongoDB updates with `ingested` flag to prevent
+ * duplicate processing across workers and retries.
+ */
+
+import { Worker, Job } from 'bullmq';
+import type { Db, Collection } from 'mongodb';
+import type Redis from 'ioredis';
+import type { Logger } from 'pino';
+
+import type {
+    IngestionJobPayload,
+    IngestionResult,
+    ArchiveItemWithIngestion,
+    VisionLabel,
+} from '../types/ingestion.js';
+import type { GroupMeAttachment } from '../types/groupme.js';
+
+import { IngestionCollections } from '../utils/ingestionSchema.js';
+import { generateListingId, generateDeadLetterId } from '../utils/listingId.js';
+
+import { config as envConfig } from '../config/env.js';
+import {
+    RekognitionService,
+    RekognitionRateLimitError,
+    RekognitionImageError,
+} from '../services/rekognition.js';
+import {
+    LLMService,
+    LLMRateLimitError,
+    LLMParseError,
+    PROMPT_VERSION,
+} from '../services/llm.js';
+
+import { INGESTION_QUEUE_NAMES } from './queues/ingestion.js';
+
+// ==================== Worker Configuration ====================
+
+export interface IngestionWorkerConfig {
+    db: Db;
+    redisConnection: Redis;
+    logger: Logger;
+    concurrency?: number;
+    limiterMax?: number; // Max jobs per duration
+    limiterDuration?: number; // Duration in ms
+}
+
+// ==================== Helper Functions ====================
+
+/**
+ * Extract image URLs from GroupMe attachments
+ */
+function extractImageUrls(
+    attachments: GroupMeAttachment[] | undefined
+): string[] {
+    if (!attachments || !Array.isArray(attachments)) {
+        return [];
+    }
+
+    return attachments
+        .filter((att) => att.type === 'image' && att.url)
+        .map((att) => att.url!);
+}
+
+/**
+ * Generate unique worker ID
+ */
+function generateWorkerId(): string {
+    return `ingestion-worker-${process.pid}-${Date.now()}`;
+}
+
+// ==================== Worker Factory ====================
+
+/**
+ * Creates and configures the ingestion worker
+ */
+export function createIngestionWorker(
+    config: IngestionWorkerConfig
+): Worker<IngestionJobPayload, IngestionResult> {
+    const {
+        db,
+        redisConnection,
+        logger,
+        concurrency = 5,
+        limiterMax = 10,
+        limiterDuration = 60000, // 10 jobs per minute default
+    } = config;
+
+    const collections = new IngestionCollections(db);
+    const rekognitionService = new RekognitionService(logger);
+    const llmService = new LLMService(logger);
+
+    const workerId = generateWorkerId();
+
+    logger.info(
+        {
+            workerId,
+            concurrency,
+            limiterMax,
+            limiterDuration,
+            rekognitionEnabled: rekognitionService.isEnabled(),
+            llmEnabled: llmService.isEnabled(),
+        },
+        'Creating ingestion worker'
+    );
+
+    const worker = new Worker<IngestionJobPayload, IngestionResult>(
+        INGESTION_QUEUE_NAMES.LISTINGS,
+        async (job: Job<IngestionJobPayload>): Promise<IngestionResult> => {
+            const { group_id, message_id, archive_collection } = job.data;
+
+            const jobLogger = logger.child({
+                job_id: job.id,
+                group_id,
+                message_id,
+                archive_collection,
+            });
+
+            jobLogger.info('job_start');
+
+            try {
+                // ==================== STEP 1: Claim and Load ArchiveItem ====================
+                await job.updateProgress(10);
+                jobLogger.info('claiming_message');
+
+                const archiveCollection: Collection<ArchiveItemWithIngestion> =
+                    db.collection(archive_collection);
+
+                // Atomic update to claim the message
+                const claimResult = await archiveCollection.findOneAndUpdate(
+                    {
+                        _id: message_id,
+                        group_id: group_id,
+                        $or: [
+                            { ingested: { $exists: false } },
+                            { ingested: false },
+                        ],
+                    },
+                    {
+                        $set: {
+                            ingested: true,
+                            ingested_stage: 'claimed',
+                            ingested_at: new Date().toISOString(),
+                            ingested_by: workerId,
+                        },
+                    },
+                    { returnDocument: 'after' }
+                );
+
+                // Check if message was found and claimed
+                if (!claimResult) {
+                    // Message either doesn't exist or already processed
+                    const exists = await archiveCollection.findOne({
+                        _id: message_id,
+                        group_id: group_id,
+                    });
+
+                    if (exists) {
+                        jobLogger.info('message_already_processed');
+                        return { success: true, reason: 'already_processed' };
+                    }
+
+                    // Message doesn't exist - write to dead letter
+                    jobLogger.warn('message_not_found');
+                    await collections.deadLetters().updateOne(
+                        { _id: generateDeadLetterId(group_id, message_id) },
+                        {
+                            $setOnInsert: {
+                                _id: generateDeadLetterId(group_id, message_id),
+                                group_id,
+                                message_id,
+                                archive_collection,
+                                error_type: 'not_found',
+                                error_message:
+                                    'ArchiveItem not found in MongoDB',
+                                created_at: new Date().toISOString(),
+                                job_data: job.data,
+                            },
+                        },
+                        { upsert: true }
+                    );
+
+                    return { success: true, reason: 'dead_letter' };
+                }
+
+                const archiveItem = claimResult;
+
+                // Skip system messages
+                if (archiveItem.system) {
+                    jobLogger.info('skipping_system_message');
+
+                    // Update to mark as processed
+                    await archiveCollection.updateOne(
+                        { _id: message_id },
+                        {
+                            $set: {
+                                ingested_stage: 'system_skipped',
+                                ingested_at: new Date().toISOString(),
+                            },
+                        }
+                    );
+
+                    return { success: true, reason: 'system_message' };
+                }
+
+                jobLogger.info(
+                    {
+                        text_length: archiveItem.text?.length || 0,
+                        user_name: archiveItem.name,
+                    },
+                    'claimed'
+                );
+
+                // ==================== STEP 2: Extract Image URLs ====================
+                await job.updateProgress(20);
+
+                const imageUrls = extractImageUrls(
+                    archiveItem.raw?.attachments as GroupMeAttachment[]
+                );
+
+                jobLogger.info(
+                    { image_count: imageUrls.length },
+                    'extracted_images'
+                );
+
+                // ==================== STEP 3: Routing Decision ====================
+                const hasText =
+                    archiveItem.text && archiveItem.text.trim().length > 0;
+                const hasImages = imageUrls.length > 0;
+                const shouldRunRekognition =
+                    hasText && hasImages && rekognitionService.isEnabled();
+
+                if (!rekognitionService.isEnabled()) {
+                    jobLogger.warn('rekognition_disabled_skipping');
+                    throw new Error('Rekognition service is disabled');
+                }
+
+                // ==================== STEP 4: AWS Rekognition (if applicable) ====================
+                if (shouldRunRekognition) {
+                    await job.updateProgress(30);
+                    jobLogger.info('rekognition_start');
+
+                    try {
+                        const moderationResult =
+                            await rekognitionService.moderateImages(imageUrls);
+
+                        if (moderationResult.isFlagged) {
+                            jobLogger.warn(
+                                {
+                                    flagged_count:
+                                        moderationResult.flaggedImages.length,
+                                    labels: moderationResult.allLabels.map(
+                                        (l) => l.Name
+                                    ),
+                                },
+                                'rekognition_reject'
+                            );
+
+                            // Write to aws_rejected_inputs
+                            await collections.awsRejected().updateOne(
+                                {
+                                    _id: generateDeadLetterId(
+                                        group_id,
+                                        message_id
+                                    ),
+                                },
+                                {
+                                    $setOnInsert: {
+                                        _id: generateDeadLetterId(
+                                            group_id,
+                                            message_id
+                                        ),
+                                        group_id,
+                                        message_id,
+                                        created_at: archiveItem.created_at,
+                                        text: archiveItem.text || '',
+                                        image_urls: imageUrls,
+                                        moderation_labels:
+                                            moderationResult.allLabels,
+                                        rejected_at: new Date().toISOString(),
+                                    },
+                                },
+                                { upsert: true }
+                            );
+
+                            // Update archive item
+                            await archiveCollection.updateOne(
+                                { _id: message_id },
+                                {
+                                    $set: {
+                                        ingested_stage: 'rekognition_reject',
+                                        ingested_at: new Date().toISOString(),
+                                    },
+                                }
+                            );
+
+                            return {
+                                success: true,
+                                reason: 'rekognition_reject',
+                                flagged_images:
+                                    moderationResult.flaggedImages.length,
+                            };
+                        }
+
+                        jobLogger.info('rekognition_pass');
+                    } catch (error) {
+                        if (error instanceof RekognitionRateLimitError) {
+                            // Release the lock by resetting ingested flag
+                            await archiveCollection.updateOne(
+                                { _id: message_id },
+                                {
+                                    $set: {
+                                        ingested: false,
+                                        ingested_stage: undefined,
+                                    },
+                                }
+                            );
+                            throw error; // Let BullMQ retry
+                        }
+
+                        if (error instanceof RekognitionImageError) {
+                            // Image error - log and continue to LLM (skip image moderation)
+                            jobLogger.warn(
+                                { error: (error as Error).message },
+                                'rekognition_image_error_skipping'
+                            );
+                        } else {
+                            throw error;
+                        }
+                    }
+                }
+
+                // ==================== STEP 4.5: Detect Vision Labels (for LLM hints) ====================
+                let visionLabels: VisionLabel[] = [];
+                if (hasImages && rekognitionService.isEnabled()) {
+                    await job.updateProgress(45);
+                    jobLogger.info('detecting_vision_labels');
+
+                    // Limit images to process for label detection
+                    const maxLabelImages =
+                        envConfig.AWS_REKOGNITION_MAX_LABEL_IMAGES;
+                    const imagesToAnalyze = imageUrls.slice(0, maxLabelImages);
+
+                    try {
+                        visionLabels =
+                            await rekognitionService.detectLabelsForImages(
+                                imagesToAnalyze,
+                                10, // max labels per image
+                                70 // min confidence
+                            );
+
+                        jobLogger.info(
+                            {
+                                labelCount: visionLabels.length,
+                                topLabels: visionLabels
+                                    .slice(0, 5)
+                                    .map((l) => l.Name),
+                            },
+                            'vision_labels_detected'
+                        );
+                    } catch (error) {
+                        if (error instanceof RekognitionRateLimitError) {
+                            // Release the lock and retry
+                            await archiveCollection.updateOne(
+                                { _id: message_id },
+                                {
+                                    $set: {
+                                        ingested: false,
+                                        ingested_stage: undefined,
+                                    },
+                                }
+                            );
+                            throw error;
+                        }
+
+                        // For other errors, log and continue without labels
+                        jobLogger.warn(
+                            { error: (error as Error).message },
+                            'vision_labels_error_continuing'
+                        );
+                    }
+                }
+
+                // ==================== STEP 5: LLM Classification (LAST STAGE) ====================
+                await job.updateProgress(60);
+                jobLogger.info('llm_start');
+
+                if (!llmService.isEnabled()) {
+                    jobLogger.warn('llm_disabled_skipping');
+
+                    // Update archive item
+                    await archiveCollection.updateOne(
+                        { _id: message_id },
+                        {
+                            $set: {
+                                ingested_stage: 'llm_skipped',
+                                ingested_at: new Date().toISOString(),
+                            },
+                        }
+                    );
+
+                    return { success: true, reason: 'llm_invalid' };
+                }
+
+                const messageText = archiveItem.text || '';
+
+                // Skip empty messages
+                if (!messageText.trim()) {
+                    jobLogger.info('empty_message_skipping');
+
+                    await archiveCollection.updateOne(
+                        { _id: message_id },
+                        {
+                            $set: {
+                                ingested_stage: 'empty_skipped',
+                                ingested_at: new Date().toISOString(),
+                            },
+                        }
+                    );
+
+                    return { success: true, reason: 'llm_invalid' };
+                }
+
+                let llmResult;
+                try {
+                    llmResult = await llmService.classifyMessage(
+                        messageText,
+                        visionLabels
+                    );
+                } catch (error) {
+                    if (error instanceof LLMRateLimitError) {
+                        // Release the lock by resetting ingested flag
+                        await archiveCollection.updateOne(
+                            { _id: message_id },
+                            {
+                                $set: {
+                                    ingested: false,
+                                    ingested_stage: undefined,
+                                },
+                            }
+                        );
+                        throw error; // Let BullMQ retry
+                    }
+
+                    if (error instanceof LLMParseError) {
+                        // Permanent parse error - write to dead letter
+                        jobLogger.error(
+                            {
+                                error: error.message,
+                                raw_response: error.rawResponse,
+                            },
+                            'llm_parse_error'
+                        );
+
+                        await collections.deadLetters().updateOne(
+                            { _id: generateDeadLetterId(group_id, message_id) },
+                            {
+                                $setOnInsert: {
+                                    _id: generateDeadLetterId(
+                                        group_id,
+                                        message_id
+                                    ),
+                                    group_id,
+                                    message_id,
+                                    archive_collection,
+                                    error_type: 'parse_error',
+                                    error_message: error.message,
+                                    created_at: new Date().toISOString(),
+                                    job_data: job.data,
+                                },
+                            },
+                            { upsert: true }
+                        );
+
+                        // Still mark as processed to avoid infinite retries
+                        await archiveCollection.updateOne(
+                            { _id: message_id },
+                            {
+                                $set: {
+                                    ingested_stage: 'llm_parse_error',
+                                    ingested_at: new Date().toISOString(),
+                                },
+                            }
+                        );
+
+                        return { success: false, reason: 'parse_error' };
+                    }
+
+                    throw error;
+                }
+
+                jobLogger.info(
+                    {
+                        intent: llmResult.output.intent,
+                        model: llmResult.model,
+                        tokens_used: llmResult.tokensUsed,
+                        vision_labels_count: visionLabels.length,
+                    },
+                    'llm_complete'
+                );
+
+                // ==================== STEP 6: Store LLM Output for Audit ====================
+                await job.updateProgress(80);
+
+                const listingId = generateListingId(group_id, message_id);
+
+                await collections.llmOutputs().updateOne(
+                    { _id: listingId },
+                    {
+                        $setOnInsert: {
+                            _id: listingId,
+                            group_id,
+                            message_id,
+                            prompt_version: PROMPT_VERSION,
+                            model: llmResult.model,
+                            input: {
+                                text: messageText,
+                                has_images: hasImages,
+                                image_count: imageUrls.length,
+                                vision_labels: visionLabels,
+                            },
+                            raw_response: llmResult.rawResponse,
+                            parsed_output: llmResult.output,
+                            created_at: new Date().toISOString(),
+                            tokens_used: llmResult.tokensUsed,
+                        },
+                    },
+                    { upsert: true }
+                );
+
+                // ==================== STEP 7: Route Based on Classification ====================
+
+                if (llmResult.output.intent === 'invalid') {
+                    jobLogger.info(
+                        { reason: llmResult.output.reason },
+                        'llm_invalid'
+                    );
+
+                    // Write to invalid_listings
+                    await collections.invalidListings().updateOne(
+                        { _id: listingId },
+                        {
+                            $setOnInsert: {
+                                _id: listingId,
+                                group_id,
+                                message_id,
+                                text: messageText,
+                                created_at: archiveItem.created_at,
+                                llm_reason: llmResult.output.reason,
+                                rejected_at: new Date().toISOString(),
+                            },
+                        },
+                        { upsert: true }
+                    );
+
+                    // Update archive item
+                    await archiveCollection.updateOne(
+                        { _id: message_id },
+                        {
+                            $set: {
+                                ingested_stage: 'llm_invalid',
+                                ingested_at: new Date().toISOString(),
+                            },
+                        }
+                    );
+
+                    return { success: true, reason: 'llm_invalid' };
+                }
+
+                // Valid listing (buy or sell)
+                jobLogger.info(
+                    {
+                        intent: llmResult.output.intent,
+                        title: llmResult.output.title,
+                        price: llmResult.output.price,
+                        productCategory: llmResult.output.productCategory,
+                    },
+                    'creating_listing'
+                );
+
+                await collections.listings().updateOne(
+                    { _id: listingId },
+                    {
+                        $setOnInsert: {
+                            _id: listingId,
+                            source: 'groupme',
+                            source_id: message_id,
+                            group_id,
+
+                            // Listing metadata from LLM
+                            intent: llmResult.output.intent as 'buy' | 'sell',
+                            title:
+                                llmResult.output.title ||
+                                messageText.substring(0, 60),
+                            description:
+                                llmResult.output.description || messageText,
+                            price: llmResult.output.price ?? null,
+                            condition: llmResult.output.condition ?? null,
+                            productCategory:
+                                llmResult.output.productCategory || [],
+
+                            // Original message data
+                            original_text: messageText,
+                            image_urls: imageUrls,
+                            created_at: archiveItem.created_at,
+
+                            // User info from GroupMe
+                            user_id: archiveItem.user_id,
+                            user_name: archiveItem.name,
+                            user_avatar_url: archiveItem.avatar_url,
+
+                            // Processing metadata
+                            ingested_at: new Date().toISOString(),
+                            llm_model: llmResult.model,
+                            llm_prompt_version: PROMPT_VERSION,
+
+                            // Marketplace status
+                            status: 'active',
+                        },
+                    },
+                    { upsert: true }
+                );
+
+                // Update archive item
+                await archiveCollection.updateOne(
+                    { _id: message_id },
+                    {
+                        $set: {
+                            ingested_stage: 'listing_created',
+                            ingested_at: new Date().toISOString(),
+                        },
+                    }
+                );
+
+                await job.updateProgress(100);
+
+                jobLogger.info(
+                    {
+                        listing_id: listingId,
+                        intent: llmResult.output.intent,
+                    },
+                    'job_done'
+                );
+
+                return {
+                    success: true,
+                    reason: 'listing_created',
+                    intent: llmResult.output.intent as 'buy' | 'sell',
+                    listing_id: listingId,
+                };
+            } catch (error) {
+                jobLogger.error({ error }, 'job_failed');
+
+                // For rate limit errors, they've already been handled above
+                // For other errors, let BullMQ handle retries
+                throw error;
+            }
+        },
+        {
+            connection: redisConnection,
+            concurrency,
+            limiter: {
+                max: limiterMax,
+                duration: limiterDuration,
+            },
+        }
+    );
+
+    // ==================== Worker Event Handlers ====================
+
+    worker.on('completed', (job, result) => {
+        logger.info(
+            {
+                job_id: job.id,
+                result_reason: result.reason,
+            },
+            'worker_job_completed'
+        );
+    });
+
+    worker.on('failed', (job, err) => {
+        logger.error(
+            {
+                job_id: job?.id,
+                error: err.message,
+                attempts: job?.attemptsMade,
+            },
+            'worker_job_failed'
+        );
+    });
+
+    worker.on('error', (err) => {
+        logger.error({ error: err.message }, 'worker_error');
+    });
+
+    worker.on('stalled', (jobId) => {
+        logger.warn({ job_id: jobId }, 'worker_job_stalled');
+    });
+
+    return worker;
+}

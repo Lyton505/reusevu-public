@@ -37,11 +37,9 @@ services:
             redis:
                 condition: service_healthy
         volumes:
-            - /repo/node_modules # Prevent overwriting node_modules
+            - /repo/node_modules
         environment:
             - NODE_ENV=development
-            - CHOKIDAR_USEPOLLING=true
-            - WATCHPACK_POLLING=true
             - TSX_TSCONFIG_PATH=/repo/apps/backend/tsconfig.json
         mem_limit: 1g
         mem_reservation: 512m
@@ -61,6 +59,24 @@ services:
             timeout: 2s
             retries: 3
             start_period: 10s
+
+    ingestion-worker:
+        build:
+            context: .
+            dockerfile: apps/backend/dockerfile.dev
+        image: lyton505/reusevu-backend-dev
+        restart: unless-stopped
+        depends_on:
+            redis:
+                condition: service_healthy
+        volumes:
+            - /repo/node_modules
+        environment:
+            - NODE_ENV=development
+            - TSX_TSCONFIG_PATH=/repo/apps/backend/tsconfig.json
+        mem_limit: 1g
+        mem_reservation: 512m
+        command: ["pnpm", "exec", "tsx", "src/scripts/startIngestionWorker.ts"]
 
     redis:
         image: redis:7-alpine

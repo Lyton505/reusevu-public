@@ -23,3 +23,50 @@ services:
             - backend
         mem_limit: 1g
         mem_reservation: 512m
+
+    backend:
+        build:
+            context: .
+            dockerfile: apps/backend/dockerfile.prod
+            secrets:
+                - doppler_token
+        image: lyton505/reusevu-backend-prod
+        container_name: reusevu-backend
+        restart: unless-stopped
+        ports:
+            - "127.0.0.1:4040:3045"
+        volumes: []
+        working_dir: /app/apps/backend
+        environment:
+            - NODE_ENV=production
+            - DOPPLER_TOKEN=${DOPPLER_BACKEND_TOKEN}
+            - DOPPLER_PROJECT=reusevu
+            - DOPPLER_CONFIG=prd_backend
+            - TZ=America/Chicago
+        mem_limit: 1g
+        mem_reservation: 512m
+
+    ingestion-worker:
+        build:
+            context: .
+            dockerfile: apps/backend/dockerfile.prod
+            secrets:
+                - doppler_token
+        image: lyton505/reusevu-backend-prod
+        container_name: reusevu-ingestion-worker
+        restart: unless-stopped
+        volumes: []
+        working_dir: /app/apps/backend
+        environment:
+            - NODE_ENV=production
+            - DOPPLER_TOKEN=${DOPPLER_BACKEND_TOKEN}
+            - DOPPLER_PROJECT=reusevu
+            - DOPPLER_CONFIG=prd_backend
+            - TZ=America/Chicago
+        mem_limit: 1g
+        mem_reservation: 512m
+        command: ["node", "dist/src/scripts/startIngestionWorker.js"]
+
+secrets:
+    doppler_token:
+        environment: DOPPLER_TOKEN

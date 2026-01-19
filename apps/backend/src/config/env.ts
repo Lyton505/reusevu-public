@@ -100,6 +100,21 @@ const configSchema = z
 
         SENTRY_DSN: z.string().default('123'),
         GROUPME_TOKEN: z.string().min(1, 'GroupMe Token is required'),
+
+        // AWS Rekognition Configuration
+        AWS_REGION: z.string().default('us-east-1'),
+        AWS_ACCESS_KEY_ID: z.string().min(1, 'AWS access key is required'),
+        AWS_SECRET_ACCESS_KEY: z
+            .string()
+            .min(1, 'AWS secret access key is required'),
+        AWS_REKOGNITION_MIN_MODERATION_CONFIDENCE: z.coerce
+            .number()
+            .default(80),
+        AWS_REKOGNITION_MAX_LABEL_IMAGES: z.coerce.number().default(5),
+
+        // OpenRouter LLM Configuration
+        OPENROUTER_API_KEY: z.string().min(1, 'OpenRouter API Key is required'),
+        OPENROUTER_MODEL: z.string().default('xiaomi/mimo-v2-flash:free'),
     })
     .strip();
 

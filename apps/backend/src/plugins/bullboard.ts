@@ -17,6 +17,7 @@ import { FastifyAdapter } from '@bull-board/fastify';
 import fastifyPlugin from 'fastify-plugin';
 import type { FastifyInstance } from 'fastify';
 import { GroupMeQueueManager } from '../workers/queues/groupme.js';
+import { IngestionQueueManager } from '../workers/queues/ingestion.js';
 import { config } from '../config/env.js';
 import { logger } from 'src/utils/logger.js';
 
@@ -36,15 +37,19 @@ async function bullBoardPlugin(fastify: FastifyInstance) {
 
     const serverAdapter = new FastifyAdapter();
 
-    // Initialize queue manager to get queue instances
-    const queueManager = new GroupMeQueueManager(config.REDIS_URL);
+    // Initialize queue managers to get queue instances
+    const groupMeQueueManager = new GroupMeQueueManager(config.REDIS_URL);
+    const ingestionQueueManager = new IngestionQueueManager(config.REDIS_URL);
 
-    // Create Bull Board with all GroupMe queues
+    // Create Bull Board with all queues
     createBullBoard({
         queues: [
-            new BullMQAdapter(queueManager.groups.getQueue()),
-            new BullMQAdapter(queueManager.messages.getQueue()),
-            new BullMQAdapter(queueManager.members.getQueue()),
+            // GroupMe backfill queues
+            new BullMQAdapter(groupMeQueueManager.groups.getQueue()),
+            new BullMQAdapter(groupMeQueueManager.messages.getQueue()),
+            new BullMQAdapter(groupMeQueueManager.members.getQueue()),
+            // Ingestion pipeline queues
+            new BullMQAdapter(ingestionQueueManager.listings.getQueue()),
         ],
         // @ts-expect-error - Bull Board types don't match perfectly with our setup
         serverAdapter,
