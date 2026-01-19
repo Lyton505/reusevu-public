@@ -82,8 +82,9 @@ export default function RootLayout({
                         function gtag(){dataLayer.push(arguments);}
                         gtag('js', new Date());
                         gtag('config', 'G-P5BDXF2K07');
-                    `}
+                        `}
                 </Script>
+                {children}
             </body>
         </html>
     );
