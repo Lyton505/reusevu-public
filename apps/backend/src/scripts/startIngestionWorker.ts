@@ -7,7 +7,12 @@
  * classifies content via LLM, and creates marketplace listings.
  *
  * Usage:
- *   tsx src/scripts/startIngestionWorker.ts [--concurrency=5] [--rate-limit=10]
+ *   tsx src/scripts/startIngestionWorker.ts --daemon [--concurrency=5] [--rate-limit=10]
+ *   tsx src/scripts/startIngestionWorker.ts --sync [--sync-interval=60000] [--sync-batch=100]
+ *
+ * Modes:
+ *   --daemon  Start worker only, wait for jobs from queue (default)
+ *   --sync    Start worker AND continuously scan archive collections for unprocessed items
  *
  * Environment variables required:
  *   - MONGO_URL / MONGO_CLOUD_URL
@@ -16,10 +21,10 @@
  *   - AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY (optional, for Rekognition)
  */
 
-import { MongoClient } from 'mongodb';
+import { MongoClient, type Db } from 'mongodb';
 import Redis from 'ioredis';
 import process from 'process';
-import pino from 'pino';
+import pino, { type Logger } from 'pino';
 
 import { config } from '../config/env.js';
 import { createIngestionWorker } from '../workers/ingestionWorker.js';
@@ -27,11 +32,17 @@ import {
     createIngestionIndexes,
     createArchiveIngestionIndex,
 } from '../utils/ingestionSchema.js';
+import { IngestionQueueManager } from '../workers/queues/ingestion.js';
+import { COLLECTIONS } from '../utils/groupmeSchema.js';
+import type { ArchivedMessagesCollection } from '../types/groupme.js';
 
 // ==================== Configuration ====================
 
 // Parse command line arguments
 const args = process.argv.slice(2);
+
+const getFlag = (name: string): boolean => args.includes(`--${name}`);
+
 const getArg = (name: string, defaultValue: number): number => {
     const arg = args.find((a) => a.startsWith(`--${name}=`));
     if (arg) {
@@ -41,8 +52,99 @@ const getArg = (name: string, defaultValue: number): number => {
     return defaultValue;
 };
 
-const CONCURRENCY = getArg('concurrency', 5);
-const RATE_LIMIT = getArg('rate-limit', 10); // Jobs per minute
+// Mode: --sync or --daemon (default)
+const MODE: 'daemon' | 'sync' = getFlag('sync') ? 'sync' : 'daemon';
+
+// Worker configuration
+const CONCURRENCY = getArg('concurrency', 3); // Number of concurrent jobs
+const RATE_LIMIT = getArg('rate-limit', 18); // Jobs per minute
+
+// Sync mode configuration
+const SYNC_INTERVAL = getArg('sync-interval', 60000); // Default 60 seconds
+const SYNC_BATCH_SIZE = getArg('sync-batch', 100); // Messages per sync cycle
+
+// Archive collections to scan in sync mode
+const ARCHIVE_COLLECTIONS: ArchivedMessagesCollection[] = [
+    COLLECTIONS.ARCHIVED_MESSAGES_1,
+    COLLECTIONS.ARCHIVED_MESSAGES_2,
+];
+
+// ==================== Helper Functions ====================
+
+/**
+ * Sleep for a given number of milliseconds
+ */
+function sleep(ms: number): Promise<void> {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/**
+ * Scan archive collections for unprocessed messages and enqueue them
+ * @returns Number of messages enqueued
+ */
+async function syncArchiveItems(
+    db: Db,
+    queueManager: IngestionQueueManager,
+    logger: Logger,
+    batchSize: number,
+    collections: ArchivedMessagesCollection[]
+): Promise<number> {
+    let totalEnqueued = 0;
+
+    for (const collectionName of collections) {
+        if (totalEnqueued >= batchSize) break;
+
+        const archiveCollection = db.collection(collectionName);
+        const remaining = batchSize - totalEnqueued;
+
+        // Build query filter
+        const filter: Record<string, unknown> = {
+            system: false,
+            $or: [{ ingested: { $exists: false } }, { ingested: false }],
+        };
+
+        // Optional: Filter by specific group IDs if configured
+        if (
+            config.INGESTION_GROUP_IDS &&
+            config.INGESTION_GROUP_IDS.length > 0
+        ) {
+            filter.group_id = { $in: config.INGESTION_GROUP_IDS };
+        }
+
+        // Find unprocessed messages
+        const unprocessedMessages = await archiveCollection
+            .find(filter)
+            .sort({ created_at: 1, _id: 1 })
+            .limit(remaining)
+            .project({ _id: 1, group_id: 1 })
+            .toArray();
+
+        if (unprocessedMessages.length === 0) {
+            logger.debug(
+                { collection: collectionName },
+                'No unprocessed messages'
+            );
+            continue;
+        }
+
+        // Enqueue jobs
+        const items = unprocessedMessages.map((msg) => ({
+            groupId: msg.group_id as string,
+            messageId: msg._id as string,
+            archiveCollection: collectionName,
+        }));
+
+        await queueManager.listings.addBulk(items);
+        totalEnqueued += items.length;
+
+        logger.info(
+            { collection: collectionName, enqueued: items.length },
+            'Enqueued messages'
+        );
+    }
+
+    return totalEnqueued;
+}
 
 // ==================== Logger Setup ====================
 
@@ -69,15 +171,23 @@ const logger = pino(
 async function main() {
     logger.info(
         {
+            mode: MODE,
             concurrency: CONCURRENCY,
             rateLimit: RATE_LIMIT,
+            ...(MODE === 'sync' && {
+                syncInterval: SYNC_INTERVAL,
+                syncBatchSize: SYNC_BATCH_SIZE,
+            }),
             nodeEnv: config.NODE_ENV,
         },
         'Starting Ingestion Worker...'
     );
 
     // Connect to MongoDB
-    logger.info({ url: config.MONGO_URL.substring(0, 30) + '...' }, 'Connecting to MongoDB...');
+    logger.info(
+        { url: config.MONGO_URL.substring(0, 30) + '...' },
+        'Connecting to MongoDB...'
+    );
     const mongoClient = new MongoClient(config.MONGO_URL);
     await mongoClient.connect();
     const db = mongoClient.db(config.MONGODB_DB_NAME);
@@ -90,7 +200,10 @@ async function main() {
     await createArchiveIngestionIndex(db, 'archived_messages2');
 
     // Connect to Redis
-    logger.info({ url: config.REDIS_URL.substring(0, 30) + '...' }, 'Connecting to Redis...');
+    logger.info(
+        { url: config.REDIS_URL.substring(0, 30) + '...' },
+        'Connecting to Redis...'
+    );
     const redisConnection = new Redis(config.REDIS_URL, {
         maxRetriesPerRequest: null, // Required for BullMQ
         retryStrategy: (times: number) => {
@@ -137,6 +250,27 @@ async function main() {
         'Worker started and ready to process jobs'
     );
 
+    // ==================== Sync Mode Setup ====================
+
+    let queueManager: IngestionQueueManager | null = null;
+
+    if (MODE === 'sync') {
+        logger.info('Initializing queue manager for sync mode...');
+        queueManager = new IngestionQueueManager(config.REDIS_URL);
+
+        logger.info(
+            {
+                interval: `${SYNC_INTERVAL}ms`,
+                batchSize: SYNC_BATCH_SIZE,
+                collections: ARCHIVE_COLLECTIONS,
+                groupFilter: config.INGESTION_GROUP_IDS?.length
+                    ? config.INGESTION_GROUP_IDS
+                    : 'all groups',
+            },
+            'Starting sync loop'
+        );
+    }
+
     // ==================== Graceful Shutdown ====================
 
     let isShuttingDown = false;
@@ -154,6 +288,12 @@ async function main() {
             // Close worker (waits for active jobs to complete)
             logger.info('Closing worker...');
             await worker.close();
+
+            // Close queue manager if in sync mode
+            if (queueManager) {
+                logger.info('Closing queue manager...');
+                await queueManager.closeAll();
+            }
 
             // Close Redis
             logger.info('Closing Redis...');
@@ -184,6 +324,51 @@ async function main() {
         logger.fatal({ reason }, 'Unhandled rejection');
         cleanup('unhandledRejection');
     });
+
+    // ==================== Sync Loop ====================
+
+    if (MODE === 'sync' && queueManager) {
+        const runSyncLoop = async () => {
+            while (!isShuttingDown) {
+                try {
+                    const enqueued = await syncArchiveItems(
+                        db,
+                        queueManager,
+                        logger,
+                        SYNC_BATCH_SIZE,
+                        ARCHIVE_COLLECTIONS
+                    );
+
+                    if (enqueued > 0) {
+                        logger.info({ enqueued }, 'Sync cycle complete');
+                    } else {
+                        logger.debug('Sync cycle complete - no new items');
+                    }
+                } catch (error) {
+                    logger.error(
+                        {
+                            error:
+                                error instanceof Error
+                                    ? error.message
+                                    : String(error),
+                            stack:
+                                error instanceof Error
+                                    ? error.stack
+                                    : undefined,
+                            errorObj: error,
+                        },
+                        'Sync cycle failed'
+                    );
+                }
+
+                // Wait before next sync cycle
+                await sleep(SYNC_INTERVAL);
+            }
+        };
+
+        // Start sync loop (don't await - runs in background)
+        runSyncLoop();
+    }
 }
 
 main().catch((error) => {

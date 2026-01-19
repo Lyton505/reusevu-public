@@ -185,11 +185,24 @@ ${formattedLabels}
 
 // ==================== Service ====================
 
+export interface JobContext {
+    job_id?: string;
+    group_id?: string;
+    message_id?: string;
+}
+
 export interface LLMClassificationResult {
     output: LLMClassifierOutput;
     rawResponse: string;
     model: string;
     tokensUsed?: number;
+    rateLimit?: {
+        limitRequests?: number;
+        remainingRequests?: number;
+        limitTokens?: number;
+        remainingTokens?: number;
+        resetTime?: string;
+    };
 }
 
 export class LLMService {
@@ -235,11 +248,13 @@ export class LLMService {
      * Classify a message using OpenRouter LLM
      * @param messageText - The GroupMe message text to classify
      * @param visionLabels - Optional vision labels from AWS Rekognition DetectLabels
+     * @param jobContext - Optional job context for logging (job_id, group_id, message_id)
      * @returns Classification result with parsed output and metadata
      */
     async classifyMessage(
         messageText: string,
-        visionLabels?: VisionLabel[]
+        visionLabels?: VisionLabel[],
+        jobContext?: JobContext
     ): Promise<LLMClassificationResult> {
         if (!this.client) {
             throw new Error('LLM service not enabled - missing API key');
@@ -269,6 +284,7 @@ export class LLMService {
 
             let rawResponse = '';
             let tokensUsed: number | undefined;
+            let rateLimit: LLMClassificationResult['rateLimit'];
 
             for await (const chunk of stream) {
                 const content = chunk.choices[0]?.delta?.content;
@@ -282,28 +298,56 @@ export class LLMService {
                         (chunk.usage.promptTokens || 0) +
                         (chunk.usage.completionTokens || 0);
                 }
+
+                // Extract rate limit info from response headers (if available)
+                // Note: OpenRouter SDK may expose these via chunk metadata
+                if ((chunk as any).rateLimitHeaders) {
+                    const headers = (chunk as any).rateLimitHeaders;
+                    rateLimit = {
+                        limitRequests: headers['x-ratelimit-limit-requests']
+                            ? parseInt(headers['x-ratelimit-limit-requests'])
+                            : undefined,
+                        remainingRequests: headers[
+                            'x-ratelimit-remaining-requests'
+                        ]
+                            ? parseInt(
+                                  headers['x-ratelimit-remaining-requests']
+                              )
+                            : undefined,
+                        limitTokens: headers['x-ratelimit-limit-tokens']
+                            ? parseInt(headers['x-ratelimit-limit-tokens'])
+                            : undefined,
+                        remainingTokens: headers['x-ratelimit-remaining-tokens']
+                            ? parseInt(headers['x-ratelimit-remaining-tokens'])
+                            : undefined,
+                        resetTime: headers['x-ratelimit-reset'],
+                    };
+                }
             }
 
             const duration = Date.now() - startTime;
 
             this.logger.info(
                 {
+                    ...jobContext,
                     model: this.model,
                     tokensUsed,
                     durationMs: duration,
                     responseLength: rawResponse.length,
+                    rateLimit,
                 },
                 'LLM classification completed'
             );
 
             // Parse JSON response
-            const output = this.parseResponse(rawResponse);
+            const output = this.parseResponse(rawResponse, jobContext);
 
             return {
                 output,
                 rawResponse,
                 model: this.model,
                 tokensUsed,
+                rateLimit,
             };
         } catch (error) {
             // Handle rate limiting
@@ -329,10 +373,14 @@ export class LLMService {
     /**
      * Parse LLM response into structured output
      * @param rawResponse - Raw string response from LLM
+     * @param jobContext - Optional job context for logging
      * @returns Parsed LLMClassifierOutput
      * @throws LLMParseError if response cannot be parsed
      */
-    private parseResponse(rawResponse: string): LLMClassifierOutput {
+    private parseResponse(
+        rawResponse: string,
+        jobContext?: JobContext
+    ): LLMClassifierOutput {
         // Clean up response - remove markdown code blocks if present
         let cleaned = rawResponse.trim();
 
@@ -423,6 +471,7 @@ export class LLMService {
                 );
             } else if (parsed.intent === 'invalid') {
                 this.logger.info(
+                    jobContext,
                     'LLM returned invalid intent without productCategory - setting to empty array'
                 );
             } else {

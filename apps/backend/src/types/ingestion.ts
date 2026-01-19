@@ -158,6 +158,13 @@ export interface LLMOutputDocument {
     parse_error?: string;
     created_at: string; // ISO timestamp
     tokens_used?: number;
+    rate_limit?: {
+        limit_requests?: number;
+        remaining_requests?: number;
+        limit_tokens?: number;
+        remaining_tokens?: number;
+        reset_time?: string;
+    };
 }
 
 // ==================== Marketplace Listings ====================

@@ -135,8 +135,10 @@ export async function createArchiveIngestionIndex(
 ): Promise<void> {
     const collection = db.collection(collectionName);
 
+    // Index optimized for query pattern: system=false, ingested=false, sort by created_at+_id
+    // Also supports optional group_id filter
     await collection.createIndex(
-        { ingested: 1, system: 1, created_at: 1 },
+        { system: 1, ingested: 1, group_id: 1, created_at: 1, _id: 1 },
         { name: 'ingestion_tracking' }
     );
 

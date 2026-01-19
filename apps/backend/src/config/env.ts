@@ -114,7 +114,21 @@ const configSchema = z
 
         // OpenRouter LLM Configuration
         OPENROUTER_API_KEY: z.string().min(1, 'OpenRouter API Key is required'),
-        OPENROUTER_MODEL: z.string().default('xiaomi/mimo-v2-flash:free'),
+        OPENROUTER_MODEL: z.string().default('qwen/qwen3-embedding-8b'),
+
+        // Ingestion Worker Configuration
+        INGESTION_GROUP_IDS: z
+            .string()
+            .optional()
+            .transform((val) =>
+                val
+                    ?.split(',')
+                    .map((id) => id.trim())
+                    .filter(Boolean)
+            )
+            .describe(
+                'Comma-separated list of GroupMe group IDs to process. If empty, processes all groups.'
+            ),
     })
     .strip();
 

@@ -89,17 +89,22 @@ export class IngestionListingsQueue {
             archiveCollection: ArchivedMessagesCollection;
         }>
     ) {
-        const jobs = items.map((item) => ({
-            name: `ingestion-${item.groupId}:${item.messageId}`,
-            data: {
-                group_id: item.groupId,
-                message_id: item.messageId,
-                archive_collection: item.archiveCollection,
-            },
-            opts: {
-                jobId: `${item.groupId}:${item.messageId}`,
-            },
-        }));
+        const jobs = items.map((item) => {
+            // Use hyphens instead of colons in job ID (BullMQ restriction)
+            const jobId = `${item.groupId}-${item.messageId}`;
+
+            return {
+                name: `ingestion-${jobId}`,
+                data: {
+                    group_id: item.groupId,
+                    message_id: item.messageId,
+                    archive_collection: item.archiveCollection,
+                },
+                opts: {
+                    jobId,
+                },
+            };
+        });
 
         return this.queue.addBulk(jobs);
     }

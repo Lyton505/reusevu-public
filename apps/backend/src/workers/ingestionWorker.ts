@@ -398,20 +398,10 @@ export function createIngestionWorker(
                 jobLogger.info('llm_start');
 
                 if (!llmService.isEnabled()) {
-                    jobLogger.warn('llm_disabled_skipping');
-
-                    // Update archive item
-                    await archiveCollection.updateOne(
-                        { _id: message_id },
-                        {
-                            $set: {
-                                ingested_stage: 'llm_skipped',
-                                ingested_at: new Date().toISOString(),
-                            },
-                        }
+                    jobLogger.error('llm_disabled_critical_error');
+                    throw new Error(
+                        'LLM service is disabled - cannot process messages without classification'
                     );
-
-                    return { success: true, reason: 'llm_invalid' };
                 }
 
                 const messageText = archiveItem.text || '';
@@ -437,7 +427,12 @@ export function createIngestionWorker(
                 try {
                     llmResult = await llmService.classifyMessage(
                         messageText,
-                        visionLabels
+                        visionLabels,
+                        {
+                            job_id: job.id,
+                            group_id,
+                            message_id,
+                        }
                     );
                 } catch (error) {
                     if (error instanceof LLMRateLimitError) {
@@ -455,13 +450,13 @@ export function createIngestionWorker(
                     }
 
                     if (error instanceof LLMParseError) {
-                        // Permanent parse error - write to dead letter
+                        // Permanent parse error - log and throw to crash
                         jobLogger.error(
                             {
                                 error: error.message,
                                 raw_response: error.rawResponse,
                             },
-                            'llm_parse_error'
+                            'llm_parse_error_critical'
                         );
 
                         await collections.deadLetters().updateOne(
@@ -484,7 +479,7 @@ export function createIngestionWorker(
                             { upsert: true }
                         );
 
-                        // Still mark as processed to avoid infinite retries
+                        // Mark as processed but throw to stop processing
                         await archiveCollection.updateOne(
                             { _id: message_id },
                             {
@@ -495,7 +490,7 @@ export function createIngestionWorker(
                             }
                         );
 
-                        return { success: false, reason: 'parse_error' };
+                        throw error; // Crash the program
                     }
 
                     throw error;
@@ -535,6 +530,19 @@ export function createIngestionWorker(
                             parsed_output: llmResult.output,
                             created_at: new Date().toISOString(),
                             tokens_used: llmResult.tokensUsed,
+                            rate_limit: llmResult.rateLimit
+                                ? {
+                                      limit_requests:
+                                          llmResult.rateLimit.limitRequests,
+                                      remaining_requests:
+                                          llmResult.rateLimit.remainingRequests,
+                                      limit_tokens:
+                                          llmResult.rateLimit.limitTokens,
+                                      remaining_tokens:
+                                          llmResult.rateLimit.remainingTokens,
+                                      reset_time: llmResult.rateLimit.resetTime,
+                                  }
+                                : undefined,
                         },
                     },
                     { upsert: true }
