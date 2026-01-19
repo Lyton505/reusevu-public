@@ -52,3 +52,4 @@ docs/ai-summary/
 .next/
 out/
 build/
+.claude/
