@@ -8,7 +8,7 @@
  * Represents a reply attachment within an archived message
  */
 export interface ArchiveReplyAttachment {
-    type: 'reply';
+    type: 'file' | 'image' | 'mentions' | 'reply' | 'video';
     user_id: string;
     reply_id: string;
     base_reply_id: string;
