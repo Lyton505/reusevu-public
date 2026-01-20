@@ -119,6 +119,7 @@ INVALID POSTS
 If intent = "invalid":
 - Do NOT return title, description, price, condition or productCategory fields
 - Provide a short deterministic reason explaining why it is not a listing (one line)
+- if the labels indicate that the image is a person, mark as invalid listing.
 
 ────────────────────────────────
 STRICT OUTPUT FORMAT
@@ -152,6 +153,7 @@ QUALITY RULES
 - Prefer null over guessing.
 - Output must be deterministic and replay-safe.
 - Assume this output is written directly to a database.
+
 
 `;
 
@@ -268,6 +270,17 @@ export class LLMService {
             ? `${messageText}\n${visionLabelSection}`
             : messageText;
 
+        // Log input for debugging
+        this.logger.debug(
+            {
+                ...jobContext,
+                messageTextLength: messageText.length,
+                visionLabelsCount: visionLabels?.length || 0,
+                userContentPreview: userContent.substring(0, 100),
+            },
+            'Sending to LLM'
+        );
+
         try {
             // Stream the response to get usage information
             const stream = await this.client.chat.send({
@@ -363,7 +376,12 @@ export class LLMService {
             }
 
             this.logger.error(
-                { error, messageText: messageText.substring(0, 100) },
+                {
+                    ...jobContext,
+                    error,
+                    messageText: messageText.substring(0, 100),
+                    messageTextLength: messageText.length,
+                },
                 'LLM classification failed'
             );
             throw error;

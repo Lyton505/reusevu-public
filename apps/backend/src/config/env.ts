@@ -114,7 +114,7 @@ const configSchema = z
 
         // OpenRouter LLM Configuration
         OPENROUTER_API_KEY: z.string().min(1, 'OpenRouter API Key is required'),
-        OPENROUTER_MODEL: z.string().default('mistralai/ministral-8b'),
+        OPENROUTER_MODEL: z.string().default('z-ai/glm-4-32b'),
 
         // Ingestion Worker Configuration
         INGESTION_GROUP_IDS: z
