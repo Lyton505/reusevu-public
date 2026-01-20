@@ -129,6 +129,32 @@ const configSchema = z
             .describe(
                 'Comma-separated list of GroupMe group IDs to process. If empty, processes all groups.'
             ),
+
+        // Polling Worker Configuration
+        POLLING_ENABLED: z
+            .string()
+            .optional()
+            .default('false')
+            .transform((val) => val === 'true')
+            .describe('Enable continuous polling for new GroupMe messages'),
+        POLLING_INTERVAL: z.coerce
+            .number()
+            .default(20000)
+            .describe(
+                'Interval in milliseconds between polling cycles (default: 20 seconds)'
+            ),
+        POLLING_GROUP_IDS: z
+            .string()
+            .optional()
+            .transform((val) =>
+                val
+                    ?.split(',')
+                    .map((id) => id.trim())
+                    .filter(Boolean)
+            )
+            .describe(
+                'Comma-separated list of GroupMe group IDs to poll for new messages'
+            ),
     })
     .strip();
 

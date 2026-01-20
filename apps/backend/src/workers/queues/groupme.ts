@@ -21,6 +21,7 @@ export const QUEUE_NAMES = {
     GROUPS: 'groupme.backfill.groups',
     MESSAGES: 'groupme.backfill.messages',
     MEMBERS: 'groupme.backfill.members',
+    POLLING: 'groupme.polling',
 } as const;
 
 // ==================== Redis Connection ====================
@@ -241,6 +242,62 @@ export class MembersBackfillQueue {
     }
 }
 
+/**
+ * Queue for polling new messages from GroupMe
+ * Continuously monitors groups for new messages using after_id
+ */
+export class PollingQueue {
+    private queue: Queue<{ group_id: string; after_id: string }>;
+
+    constructor(redisUrl: string) {
+        const connection = getRedisConnection(redisUrl);
+
+        this.queue = new Queue<{ group_id: string; after_id: string }>(
+            QUEUE_NAMES.POLLING,
+            {
+                connection,
+                defaultJobOptions: {
+                    attempts: 5,
+                    backoff: {
+                        type: 'exponential',
+                        delay: 2000,
+                    },
+                    removeOnComplete: {
+                        count: 1000,
+                        age: 24 * 3600,
+                    },
+                    removeOnFail: {
+                        count: 100,
+                    },
+                },
+            }
+        );
+    }
+
+    /**
+     * Enqueue a polling job for a group
+     * @param groupId - GroupMe group ID
+     * @param afterId - Last known message ID to poll after
+     */
+    async add(groupId: string, afterId: string) {
+        return this.queue.add(
+            `poll-${groupId}`,
+            { group_id: groupId, after_id: afterId },
+            {
+                jobId: `poll-${groupId}-${Date.now()}`, // Allow multiple jobs per group
+            }
+        );
+    }
+
+    getQueue(): Queue<{ group_id: string; after_id: string }> {
+        return this.queue;
+    }
+
+    async close(): Promise<void> {
+        await this.queue.close();
+    }
+}
+
 // ==================== Queue Manager ====================
 
 /**
@@ -251,11 +308,13 @@ export class GroupMeQueueManager {
     public groups: GroupsBackfillQueue;
     public messages: MessagesBackfillQueue;
     public members: MembersBackfillQueue;
+    public polling: PollingQueue;
 
     constructor(redisUrl: string) {
         this.groups = new GroupsBackfillQueue(redisUrl);
         this.messages = new MessagesBackfillQueue(redisUrl);
         this.members = new MembersBackfillQueue(redisUrl);
+        this.polling = new PollingQueue(redisUrl);
     }
 
     /**
@@ -266,6 +325,7 @@ export class GroupMeQueueManager {
             this.groups.close(),
             this.messages.close(),
             this.members.close(),
+            this.polling.close(),
         ]);
         await closeRedisConnection();
     }
@@ -278,6 +338,7 @@ export class GroupMeQueueManager {
             this.groups.getQueue().pause(),
             this.messages.getQueue().pause(),
             this.members.getQueue().pause(),
+            this.polling.getQueue().pause(),
         ]);
     }
 
@@ -289,6 +350,7 @@ export class GroupMeQueueManager {
             this.groups.getQueue().resume(),
             this.messages.getQueue().resume(),
             this.members.getQueue().resume(),
+            this.polling.getQueue().resume(),
         ]);
     }
 
@@ -296,16 +358,19 @@ export class GroupMeQueueManager {
      * Get status of all queues
      */
     async getStatus() {
-        const [groupsStats, messagesStats, membersStats] = await Promise.all([
-            this.groups.getQueue().getJobCounts(),
-            this.messages.getQueue().getJobCounts(),
-            this.members.getQueue().getJobCounts(),
-        ]);
+        const [groupsStats, messagesStats, membersStats, pollingStats] =
+            await Promise.all([
+                this.groups.getQueue().getJobCounts(),
+                this.messages.getQueue().getJobCounts(),
+                this.members.getQueue().getJobCounts(),
+                this.polling.getQueue().getJobCounts(),
+            ]);
 
         return {
             groups: groupsStats,
             messages: messagesStats,
             members: membersStats,
+            polling: pollingStats,
         };
     }
 }

@@ -195,6 +195,34 @@ export class GroupMeClient {
     }
 
     /**
+     * Fetches messages created after a specific message ID (for polling)
+     * @param groupId - GroupMe group ID
+     * @param afterId - Message ID to fetch messages after
+     * @param limit - Number of messages to fetch (default 1 for polling)
+     * @returns Array of messages and count
+     */
+    async getMessagesAfter(
+        groupId: string,
+        afterId: string,
+        limit: number = 1
+    ): Promise<{ messages: GroupMeMessage[]; count: number }> {
+        const params: Record<string, string> = {
+            limit: Math.min(limit, MAX_MESSAGES_PER_REQUEST).toString(),
+            after_id: afterId,
+        };
+
+        const response = await this.request<GroupMeMessagesResponse>(
+            `/groups/${groupId}/messages`,
+            params
+        );
+
+        return {
+            messages: response.response.messages,
+            count: response.response.count,
+        };
+    }
+
+    /**
      * Fetches all messages for a group up to a limit
      * Uses pagination internally
      * @param groupId - GroupMe group ID
