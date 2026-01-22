@@ -204,6 +204,11 @@ export interface ListingDocument {
     // Marketplace status
     status: 'active' | 'archived' | 'deleted';
     archived_at?: string;
+
+    // S3 and CloudFront
+    listing_img_s3_keys?: string[]; // S3 keys for dynamic URL generation
+    listing_img_urls?: string[]; // Deprecated: Pre-generated CloudFront URLs
+    last_url_refresh?: string; // Deprecated: Last refresh timestamp
 }
 
 // ==================== Worker Result Types ====================

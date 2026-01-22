@@ -89,4 +89,7 @@ export interface PublicListingItem {
     user_avatar_url: string;
     user_id: string;
     user_name: string;
+    listing_img_s3_keys?: string[]; // S3 keys for dynamic URL generation
+    listing_img_urls?: string[]; // Deprecated: Pre-generated CloudFront URLs
+    last_url_refresh?: string; // Deprecated: Last refresh timestamp
 }

@@ -286,3 +286,53 @@ export function needsUrlRefresh(
         return true;
     }
 }
+
+/**
+ * Generates signed CloudFront URLs from S3 keys
+ * Returns array of URL strings for convenience in API responses
+ *
+ * @param s3Keys - Array of S3 keys
+ * @returns Array of signed CloudFront URL strings
+ *
+ * @example
+ * ```typescript
+ * const urls = generateSignedUrlsForListing(['jpegs/user123/img1.webp', 'jpegs/user123/img2.webp']);
+ * // ['https://d123.cloudfront.net/jpegs/user123/img1.webp?Expires=...', ...]
+ * ```
+ */
+export function generateSignedUrlsForListing(s3Keys: string[]): string[] {
+    return s3Keys.map((s3Key) => generateCloudFrontSignedUrl(s3Key).url);
+}
+
+/**
+ * Interface for listing with S3 keys
+ */
+interface ListingWithS3Keys {
+    listing_img_s3_keys?: string[];
+    image_urls: string[];
+}
+
+/**
+ * Gets signed CloudFront URLs for a listing
+ * Generates fresh signed URLs from S3 keys if available,
+ * otherwise falls back to original image_urls
+ *
+ * @param listing - Listing object with S3 keys and/or image URLs
+ * @returns Array of image URLs (signed CloudFront URLs or original URLs)
+ *
+ * @example
+ * ```typescript
+ * const listing = await db.collection('listings').findOne({ _id: listingId });
+ * const imageUrls = getSignedListingImages(listing);
+ * // Fresh CloudFront signed URLs valid for 2 days
+ * ```
+ */
+export function getSignedListingImages(listing: ListingWithS3Keys): string[] {
+    // If S3 keys exist, generate fresh signed URLs
+    if (listing.listing_img_s3_keys && listing.listing_img_s3_keys.length > 0) {
+        return generateSignedUrlsForListing(listing.listing_img_s3_keys);
+    }
+
+    // Fall back to original image URLs (for non-migrated listings)
+    return listing.image_urls;
+}

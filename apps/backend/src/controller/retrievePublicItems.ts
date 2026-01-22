@@ -1,6 +1,7 @@
 import { FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import type { PublicListingItem } from '../types/archive';
+import { getSignedListingImages } from '../services/s3.js';
 
 /**
  * Get the public items from the archive
@@ -23,7 +24,7 @@ export async function getPublicItems(req: FastifyRequest, reply: FastifyReply) {
                     created_at: { $gte: durationDaysAgo },
                     hide: { $ne: true },
                     intent: 'sell',
-                    image_urls: { $exists: true, $ne: [] },
+                    listing_img_s3_keys: { $exists: true, $ne: [] },
 
                     // be ready to uncomment this filter if we want to exclude
                     // GroupMe listings
@@ -45,7 +46,7 @@ export async function getPublicItems(req: FastifyRequest, reply: FastifyReply) {
             id: (Number(item._id.toString().slice(19)) * 23).toString(), // Convert ObjectId to string
             title: item.title,
             price: item.price,
-            image_urls: item.image_urls,
+            image_urls: getSignedListingImages(item),
             productCategory: item.productCategory,
             condition: item.condition,
             status: item.status,
