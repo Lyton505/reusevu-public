@@ -71,6 +71,7 @@ export default function RootLayout({
     return (
         <html lang="en">
             <body className={` ${inter.variable} antialiased`}>
+                {children}
                 {/* toDo: use actual reuse vandy items */}
                 <Script
                     src="https://www.googletagmanager.com/gtag/js?id=G-P5BDXF2K07"

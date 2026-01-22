@@ -13,6 +13,7 @@ module.exports = {
             colors: {
                 primary: 'var(--color-primary)',
                 'primary-foreground': 'var(--color-primary-foreground)',
+                accent: '#FFC857',
             },
         },
     },

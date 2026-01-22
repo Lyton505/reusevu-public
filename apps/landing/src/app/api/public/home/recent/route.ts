@@ -1,0 +1,652 @@
+import { NextResponse } from 'next/server';
+import type { Listing } from '@/types/listing';
+
+/**
+ * Mock listings data for development
+ * In production, this will proxy to the backend API
+ */
+const MOCK_LISTINGS: Listing[] = [
+    {
+        _id: 'gm:98899089:171477475883486742',
+        category: 'sell',
+        condition: null,
+        created_at: Date.now() / 1000 - 7200, // 2 hours ago
+        description: 'Zara XS/S',
+        group_id: '98899089',
+        image_urls: [
+            'https://i.groupme.com/4032x3024.jpeg.07c3542d82b14e15979512a618b4dc59',
+        ],
+        ingested_at: new Date().toISOString(),
+        llm_model: 'xiaomi/mimo-v2-flash:free',
+        llm_prompt_version: 'v1.0',
+        original_text: 'zara xs/s $10',
+        price: 10,
+        productCategory: ['clothing'],
+        source: 'groupme',
+        source_id: '171477475883486742',
+        status: 'active',
+        title: 'Zara XS/S',
+        user_avatar_url:
+            'https://i.groupme.com/1024x1024.jpeg.29c746e7f9ba42768b09de7e5b4466fb',
+        user_id: '66482202',
+        user_name: 'Maya Blanks',
+    },
+    {
+        _id: 'gm:98899089:171477475883486743',
+        category: 'sell',
+        condition: 'like-new',
+        created_at: Date.now() / 1000 - 3600, // 1 hour ago
+        description:
+            'MacBook Pro 13-inch 2020, M1 chip, 8GB RAM, 256GB SSD. Great condition, includes charger.',
+        group_id: '98899089',
+        image_urls: [
+            'https://i.groupme.com/4032x3024.jpeg.a1b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6',
+        ],
+        ingested_at: new Date().toISOString(),
+        llm_model: 'xiaomi/mimo-v2-flash:free',
+        llm_prompt_version: 'v1.0',
+        original_text: 'MacBook Pro M1 $650',
+        price: 650,
+        productCategory: ['electronics'],
+        source: 'groupme',
+        source_id: '171477475883486743',
+        status: 'active',
+        title: 'MacBook Pro M1 13"',
+        user_avatar_url:
+            'https://i.groupme.com/1024x1024.jpeg.a1b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6',
+        user_id: '66482203',
+        user_name: 'Alex Johnson',
+    },
+    {
+        _id: 'gm:98899089:171477475883486744',
+        category: 'sell',
+        condition: 'good',
+        created_at: Date.now() / 1000 - 86400, // 1 day ago
+        description:
+            'IKEA desk, white, perfect for small dorm room. Some minor scratches.',
+        group_id: '98899089',
+        image_urls: [
+            'https://i.groupme.com/4032x3024.jpeg.b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6q7',
+        ],
+        ingested_at: new Date().toISOString(),
+        llm_model: 'xiaomi/mimo-v2-flash:free',
+        llm_prompt_version: 'v1.0',
+        original_text: 'ikea desk $40',
+        price: 40,
+        productCategory: ['furniture'],
+        source: 'groupme',
+        source_id: '171477475883486744',
+        status: 'active',
+        title: 'IKEA White Desk',
+        user_avatar_url:
+            'https://i.groupme.com/1024x1024.jpeg.b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6q7',
+        user_id: '66482204',
+        user_name: 'Sarah Lee',
+    },
+    {
+        _id: 'gm:98899089:171477475883486745',
+        category: 'sell',
+        condition: 'new',
+        created_at: Date.now() / 1000 - 1800, // 30 min ago
+        description: 'Calculus textbook, never opened. Still in shrink wrap.',
+        group_id: '98899089',
+        image_urls: [
+            'https://i.groupme.com/4032x3024.jpeg.c3d4e5f6g7h8i9j0k1l2m3n4o5p6q7r8',
+        ],
+        ingested_at: new Date().toISOString(),
+        llm_model: 'xiaomi/mimo-v2-flash:free',
+        llm_prompt_version: 'v1.0',
+        original_text: 'calc textbook brand new $80',
+        price: 80,
+        productCategory: ['textbooks'],
+        source: 'groupme',
+        source_id: '171477475883486745',
+        status: 'active',
+        title: 'Calculus Textbook (New)',
+        user_avatar_url:
+            'https://i.groupme.com/1024x1024.jpeg.c3d4e5f6g7h8i9j0k1l2m3n4o5p6q7r8',
+        user_id: '66482205',
+        user_name: 'Mike Chen',
+    },
+    {
+        _id: 'gm:98899089:171477475883486746',
+        category: 'sell',
+        condition: null,
+        created_at: Date.now() / 1000 - 172800, // 2 days ago
+        description: 'Mini fridge, works great. Moving out, need gone ASAP.',
+        group_id: '98899089',
+        image_urls: [],
+        ingested_at: new Date().toISOString(),
+        llm_model: 'xiaomi/mimo-v2-flash:free',
+        llm_prompt_version: 'v1.0',
+        original_text: 'mini fridge free must pick up',
+        price: null,
+        productCategory: ['appliances'],
+        source: 'groupme',
+        source_id: '171477475883486746',
+        status: 'active',
+        title: 'Mini Fridge - FREE',
+        user_avatar_url:
+            'https://i.groupme.com/1024x1024.jpeg.d4e5f6g7h8i9j0k1l2m3n4o5p6q7r8s9',
+        user_id: '66482206',
+        user_name: 'Emily Davis',
+    },
+    {
+        _id: 'gm:98899089:171477475883486747',
+        category: 'sell',
+        condition: 'good',
+        created_at: Date.now() / 1000 - 259200, // 3 days ago
+        description: 'Adjustable dumbbells set, 5-25 lbs.',
+        group_id: '98899089',
+        image_urls: [
+            'https://i.groupme.com/4032x3024.jpeg.e5f6g7h8i9j0k1l2m3n4o5p6q7r8s9t0',
+        ],
+        ingested_at: new Date().toISOString(),
+        llm_model: 'xiaomi/mimo-v2-flash:free',
+        llm_prompt_version: 'v1.0',
+        original_text: 'adjustable dumbbells $60',
+        price: 60,
+        productCategory: ['sports-equipment'],
+        source: 'groupme',
+        source_id: '171477475883486747',
+        status: 'active',
+        title: 'Adjustable Dumbbells Set',
+        user_avatar_url:
+            'https://i.groupme.com/1024x1024.jpeg.e5f6g7h8i9j0k1l2m3n4o5p6q7r8s9t0',
+        user_id: '66482207',
+        user_name: 'Chris Martinez',
+    },
+    {
+        _id: 'gm:98899089:171477475883486748',
+        category: 'sell',
+        condition: 'like-new',
+        created_at: Date.now() / 1000 - 10800, // 3 hours ago
+        description: 'Fender acoustic guitar with case and tuner.',
+        group_id: '98899089',
+        image_urls: [
+            'https://i.groupme.com/4032x3024.jpeg.f6g7h8i9j0k1l2m3n4o5p6q7r8s9t0u1',
+        ],
+        ingested_at: new Date().toISOString(),
+        llm_model: 'xiaomi/mimo-v2-flash:free',
+        llm_prompt_version: 'v1.0',
+        original_text: 'fender guitar $200 with case',
+        price: 200,
+        productCategory: ['musical-instruments'],
+        source: 'groupme',
+        source_id: '171477475883486748',
+        status: 'active',
+        title: 'Fender Acoustic Guitar',
+        user_avatar_url:
+            'https://i.groupme.com/1024x1024.jpeg.f6g7h8i9j0k1l2m3n4o5p6q7r8s9t0u1',
+        user_id: '66482208',
+        user_name: 'Jordan Taylor',
+    },
+    {
+        _id: 'gm:98899089:171477475883486749',
+        category: 'sell',
+        condition: 'good',
+        created_at: Date.now() / 1000 - 43200, // 12 hours ago
+        description: 'Power drill set with bits and carrying case.',
+        group_id: '98899089',
+        image_urls: [
+            'https://i.groupme.com/4032x3024.jpeg.g7h8i9j0k1l2m3n4o5p6q7r8s9t0u1v2',
+        ],
+        ingested_at: new Date().toISOString(),
+        llm_model: 'xiaomi/mimo-v2-flash:free',
+        llm_prompt_version: 'v1.0',
+        original_text: 'power drill $45',
+        price: 45,
+        productCategory: ['tools'],
+        source: 'groupme',
+        source_id: '171477475883486749',
+        status: 'active',
+        title: 'Power Drill Set',
+        user_avatar_url:
+            'https://i.groupme.com/1024x1024.jpeg.g7h8i9j0k1l2m3n4o5p6q7r8s9t0u1v2',
+        user_id: '66482209',
+        user_name: 'Ashley Brown',
+    },
+    {
+        _id: 'gm:98899089:171477475883486750',
+        category: 'sell',
+        condition: 'new',
+        created_at: Date.now() / 1000 - 21600, // 6 hours ago
+        description: 'LEGO Star Wars set, still sealed.',
+        group_id: '98899089',
+        image_urls: [
+            'https://i.groupme.com/4032x3024.jpeg.h8i9j0k1l2m3n4o5p6q7r8s9t0u1v2w3',
+        ],
+        ingested_at: new Date().toISOString(),
+        llm_model: 'xiaomi/mimo-v2-flash:free',
+        llm_prompt_version: 'v1.0',
+        original_text: 'lego star wars sealed $90',
+        price: 90,
+        productCategory: ['toys'],
+        source: 'groupme',
+        source_id: '171477475883486750',
+        status: 'active',
+        title: 'LEGO Star Wars Set',
+        user_avatar_url:
+            'https://i.groupme.com/1024x1024.jpeg.h8i9j0k1l2m3n4o5p6q7r8s9t0u1v2w3',
+        user_id: '66482210',
+        user_name: 'Tyler Wilson',
+    },
+    {
+        _id: 'gm:98899089:171477475883486751',
+        category: 'sell',
+        condition: 'good',
+        created_at: Date.now() / 1000 - 14400, // 4 hours ago
+        description: 'Nintendo Switch with Joy-Cons and 3 games.',
+        group_id: '98899089',
+        image_urls: [
+            'https://i.groupme.com/4032x3024.jpeg.i9j0k1l2m3n4o5p6q7r8s9t0u1v2w3x4',
+        ],
+        ingested_at: new Date().toISOString(),
+        llm_model: 'xiaomi/mimo-v2-flash:free',
+        llm_prompt_version: 'v1.0',
+        original_text: 'nintendo switch $250 with games',
+        price: 250,
+        productCategory: ['games'],
+        source: 'groupme',
+        source_id: '171477475883486751',
+        status: 'active',
+        title: 'Nintendo Switch Bundle',
+        user_avatar_url:
+            'https://i.groupme.com/1024x1024.jpeg.i9j0k1l2m3n4o5p6q7r8s9t0u1v2w3x4',
+        user_id: '66482211',
+        user_name: 'Rachel Anderson',
+    },
+    {
+        _id: 'gm:98899089:171477475883486752',
+        category: 'sell',
+        condition: 'fair',
+        created_at: Date.now() / 1000 - 345600, // 4 days ago
+        description:
+            'Electric scooter, battery holds charge. Some wear on handlebars.',
+        group_id: '98899089',
+        image_urls: [
+            'https://i.groupme.com/4032x3024.jpeg.j0k1l2m3n4o5p6q7r8s9t0u1v2w3x4y5',
+        ],
+        ingested_at: new Date().toISOString(),
+        llm_model: 'xiaomi/mimo-v2-flash:free',
+        llm_prompt_version: 'v1.0',
+        original_text: 'electric scooter $120',
+        price: 120,
+        productCategory: ['vehicles'],
+        source: 'groupme',
+        source_id: '171477475883486752',
+        status: 'active',
+        title: 'Electric Scooter',
+        user_avatar_url:
+            'https://i.groupme.com/1024x1024.jpeg.j0k1l2m3n4o5p6q7r8s9t0u1v2w3x4y5',
+        user_id: '66482212',
+        user_name: 'Kevin Moore',
+    },
+    {
+        _id: 'gm:98899089:171477475883486753',
+        category: 'sell',
+        condition: null,
+        created_at: Date.now() / 1000 - 5400, // 90 min ago
+        description: 'Assorted office supplies, binders, notebooks, pens.',
+        group_id: '98899089',
+        image_urls: [],
+        ingested_at: new Date().toISOString(),
+        llm_model: 'xiaomi/mimo-v2-flash:free',
+        llm_prompt_version: 'v1.0',
+        original_text: 'office supplies $15 obo',
+        price: 15,
+        productCategory: ['other'],
+        source: 'groupme',
+        source_id: '171477475883486753',
+        status: 'active',
+        title: 'Office Supplies Bundle',
+        user_avatar_url:
+            'https://i.groupme.com/1024x1024.jpeg.k1l2m3n4o5p6q7r8s9t0u1v2w3x4y5z6',
+        user_id: '66482213',
+        user_name: 'Jessica White',
+    },
+    {
+        _id: 'gm:98899089:171477475883486754',
+        category: 'sell',
+        condition: 'like-new',
+        created_at: Date.now() / 1000 - 28800, // 8 hours ago
+        description: 'AirPods Pro 2nd Gen with charging case.',
+        group_id: '98899089',
+        image_urls: [
+            'https://i.groupme.com/4032x3024.jpeg.l2m3n4o5p6q7r8s9t0u1v2w3x4y5z6a7',
+        ],
+        ingested_at: new Date().toISOString(),
+        llm_model: 'xiaomi/mimo-v2-flash:free',
+        llm_prompt_version: 'v1.0',
+        original_text: 'airpods pro 2 $180',
+        price: 180,
+        productCategory: ['electronics'],
+        source: 'groupme',
+        source_id: '171477475883486754',
+        status: 'active',
+        title: 'AirPods Pro 2nd Gen',
+        user_avatar_url:
+            'https://i.groupme.com/1024x1024.jpeg.l2m3n4o5p6q7r8s9t0u1v2w3x4y5z6a7',
+        user_id: '66482214',
+        user_name: 'Daniel Garcia',
+    },
+    {
+        _id: 'gm:98899089:171477475883486755',
+        category: 'sell',
+        condition: 'good',
+        created_at: Date.now() / 1000 - 36000, // 10 hours ago
+        description: 'Bean bag chair, navy blue, comfy for gaming or studying.',
+        group_id: '98899089',
+        image_urls: [
+            'https://i.groupme.com/4032x3024.jpeg.m3n4o5p6q7r8s9t0u1v2w3x4y5z6a7b8',
+        ],
+        ingested_at: new Date().toISOString(),
+        llm_model: 'xiaomi/mimo-v2-flash:free',
+        llm_prompt_version: 'v1.0',
+        original_text: 'bean bag chair $35',
+        price: 35,
+        productCategory: ['furniture'],
+        source: 'groupme',
+        source_id: '171477475883486755',
+        status: 'active',
+        title: 'Navy Bean Bag Chair',
+        user_avatar_url:
+            'https://i.groupme.com/1024x1024.jpeg.m3n4o5p6q7r8s9t0u1v2w3x4y5z6a7b8',
+        user_id: '66482215',
+        user_name: 'Olivia Thomas',
+    },
+    {
+        _id: 'gm:98899089:171477475883486756',
+        category: 'sell',
+        condition: 'new',
+        created_at: Date.now() / 1000 - 9000, // 2.5 hours ago
+        description: 'North Face jacket, size M, tags still on.',
+        group_id: '98899089',
+        image_urls: [
+            'https://i.groupme.com/4032x3024.jpeg.n4o5p6q7r8s9t0u1v2w3x4y5z6a7b8c9',
+        ],
+        ingested_at: new Date().toISOString(),
+        llm_model: 'xiaomi/mimo-v2-flash:free',
+        llm_prompt_version: 'v1.0',
+        original_text: 'north face jacket new $110',
+        price: 110,
+        productCategory: ['clothing'],
+        source: 'groupme',
+        source_id: '171477475883486756',
+        status: 'active',
+        title: 'North Face Jacket (M)',
+        user_avatar_url:
+            'https://i.groupme.com/1024x1024.jpeg.n4o5p6q7r8s9t0u1v2w3x4y5z6a7b8c9',
+        user_id: '66482216',
+        user_name: 'Brandon Harris',
+    },
+    {
+        _id: 'gm:98899089:171477475883486757',
+        category: 'sell',
+        condition: 'good',
+        created_at: Date.now() / 1000 - 54000, // 15 hours ago
+        description: 'Biology textbook for BIO 101. Highlighted but clean.',
+        group_id: '98899089',
+        image_urls: [
+            'https://i.groupme.com/4032x3024.jpeg.o5p6q7r8s9t0u1v2w3x4y5z6a7b8c9d0',
+        ],
+        ingested_at: new Date().toISOString(),
+        llm_model: 'xiaomi/mimo-v2-flash:free',
+        llm_prompt_version: 'v1.0',
+        original_text: 'bio 101 textbook $55',
+        price: 55,
+        productCategory: ['textbooks'],
+        source: 'groupme',
+        source_id: '171477475883486757',
+        status: 'active',
+        title: 'Biology 101 Textbook',
+        user_avatar_url:
+            'https://i.groupme.com/1024x1024.jpeg.o5p6q7r8s9t0u1v2w3x4y5z6a7b8c9d0',
+        user_id: '66482217',
+        user_name: 'Sophia Martinez',
+    },
+    {
+        _id: 'gm:98899089:171477475883486758',
+        category: 'sell',
+        condition: 'fair',
+        created_at: Date.now() / 1000 - 432000, // 5 days ago
+        description: 'Coffee maker with thermal carafe. Works fine.',
+        group_id: '98899089',
+        image_urls: [
+            'https://i.groupme.com/4032x3024.jpeg.p6q7r8s9t0u1v2w3x4y5z6a7b8c9d0e1',
+        ],
+        ingested_at: new Date().toISOString(),
+        llm_model: 'xiaomi/mimo-v2-flash:free',
+        llm_prompt_version: 'v1.0',
+        original_text: 'coffee maker $25',
+        price: 25,
+        productCategory: ['appliances'],
+        source: 'groupme',
+        source_id: '171477475883486758',
+        status: 'active',
+        title: 'Coffee Maker',
+        user_avatar_url:
+            'https://i.groupme.com/1024x1024.jpeg.p6q7r8s9t0u1v2w3x4y5z6a7b8c9d0e1',
+        user_id: '66482218',
+        user_name: 'Ethan Jackson',
+    },
+    {
+        _id: 'gm:98899089:171477475883486759',
+        category: 'sell',
+        condition: 'like-new',
+        created_at: Date.now() / 1000 - 18000, // 5 hours ago
+        description: 'Yoga mat and blocks, barely used.',
+        group_id: '98899089',
+        image_urls: [],
+        ingested_at: new Date().toISOString(),
+        llm_model: 'xiaomi/mimo-v2-flash:free',
+        llm_prompt_version: 'v1.0',
+        original_text: 'yoga mat and blocks $20',
+        price: 20,
+        productCategory: ['sports-equipment'],
+        source: 'groupme',
+        source_id: '171477475883486759',
+        status: 'active',
+        title: 'Yoga Mat & Blocks',
+        user_avatar_url:
+            'https://i.groupme.com/1024x1024.jpeg.q7r8s9t0u1v2w3x4y5z6a7b8c9d0e1f2',
+        user_id: '66482219',
+        user_name: 'Isabella Lopez',
+    },
+    {
+        _id: 'gm:98899089:171477475883486760',
+        category: 'sell',
+        condition: 'good',
+        created_at: Date.now() / 1000 - 12600, // 3.5 hours ago
+        description: 'Keyboard MIDI controller, 49 keys.',
+        group_id: '98899089',
+        image_urls: [
+            'https://i.groupme.com/4032x3024.jpeg.r8s9t0u1v2w3x4y5z6a7b8c9d0e1f2g3',
+        ],
+        ingested_at: new Date().toISOString(),
+        llm_model: 'xiaomi/mimo-v2-flash:free',
+        llm_prompt_version: 'v1.0',
+        original_text: 'midi keyboard $75',
+        price: 75,
+        productCategory: ['musical-instruments'],
+        source: 'groupme',
+        source_id: '171477475883486760',
+        status: 'active',
+        title: 'MIDI Keyboard Controller',
+        user_avatar_url:
+            'https://i.groupme.com/1024x1024.jpeg.r8s9t0u1v2w3x4y5z6a7b8c9d0e1f2g3',
+        user_id: '66482220',
+        user_name: 'Matthew Clark',
+    },
+    {
+        _id: 'gm:98899089:171477475883486761',
+        category: 'sell',
+        condition: 'good',
+        created_at: Date.now() / 1000 - 32400, // 9 hours ago
+        description: 'Socket wrench set, metric and standard.',
+        group_id: '98899089',
+        image_urls: [
+            'https://i.groupme.com/4032x3024.jpeg.s9t0u1v2w3x4y5z6a7b8c9d0e1f2g3h4',
+        ],
+        ingested_at: new Date().toISOString(),
+        llm_model: 'xiaomi/mimo-v2-flash:free',
+        llm_prompt_version: 'v1.0',
+        original_text: 'wrench set $30',
+        price: 30,
+        productCategory: ['tools'],
+        source: 'groupme',
+        source_id: '171477475883486761',
+        status: 'active',
+        title: 'Socket Wrench Set',
+        user_avatar_url:
+            'https://i.groupme.com/1024x1024.jpeg.s9t0u1v2w3x4y5z6a7b8c9d0e1f2g3h4',
+        user_id: '66482221',
+        user_name: 'Ava Rodriguez',
+    },
+    {
+        _id: 'gm:98899089:171477475883486762',
+        category: 'sell',
+        condition: 'new',
+        created_at: Date.now() / 1000 - 25200, // 7 hours ago
+        description: 'Board game collection: Catan, Ticket to Ride, Pandemic.',
+        group_id: '98899089',
+        image_urls: [
+            'https://i.groupme.com/4032x3024.jpeg.t0u1v2w3x4y5z6a7b8c9d0e1f2g3h4i5',
+        ],
+        ingested_at: new Date().toISOString(),
+        llm_model: 'xiaomi/mimo-v2-flash:free',
+        llm_prompt_version: 'v1.0',
+        original_text: 'board games $70 for all 3',
+        price: 70,
+        productCategory: ['toys'],
+        source: 'groupme',
+        source_id: '171477475883486762',
+        status: 'active',
+        title: 'Board Game Bundle',
+        user_avatar_url:
+            'https://i.groupme.com/1024x1024.jpeg.t0u1v2w3x4y5z6a7b8c9d0e1f2g3h4i5',
+        user_id: '66482222',
+        user_name: 'Noah Lewis',
+    },
+    {
+        _id: 'gm:98899089:171477475883486763',
+        category: 'sell',
+        condition: 'good',
+        created_at: Date.now() / 1000 - 16200, // 4.5 hours ago
+        description: 'PS5 controller, DualSense, cosmic red.',
+        group_id: '98899089',
+        image_urls: [
+            'https://i.groupme.com/4032x3024.jpeg.u1v2w3x4y5z6a7b8c9d0e1f2g3h4i5j6',
+        ],
+        ingested_at: new Date().toISOString(),
+        llm_model: 'xiaomi/mimo-v2-flash:free',
+        llm_prompt_version: 'v1.0',
+        original_text: 'ps5 controller red $50',
+        price: 50,
+        productCategory: ['games'],
+        source: 'groupme',
+        source_id: '171477475883486763',
+        status: 'active',
+        title: 'PS5 DualSense Controller',
+        user_avatar_url:
+            'https://i.groupme.com/1024x1024.jpeg.u1v2w3x4y5z6a7b8c9d0e1f2g3h4i5j6',
+        user_id: '66482223',
+        user_name: 'Mia Walker',
+    },
+    {
+        _id: 'gm:98899089:171477475883486764',
+        category: 'sell',
+        condition: 'fair',
+        created_at: Date.now() / 1000 - 518400, // 6 days ago
+        description: 'Mountain bike, 21-speed, needs tune-up.',
+        group_id: '98899089',
+        image_urls: [
+            'https://i.groupme.com/4032x3024.jpeg.v2w3x4y5z6a7b8c9d0e1f2g3h4i5j6k7',
+        ],
+        ingested_at: new Date().toISOString(),
+        llm_model: 'xiaomi/mimo-v2-flash:free',
+        llm_prompt_version: 'v1.0',
+        original_text: 'mountain bike $85',
+        price: 85,
+        productCategory: ['vehicles'],
+        source: 'groupme',
+        source_id: '171477475883486764',
+        status: 'active',
+        title: 'Mountain Bike 21-Speed',
+        user_avatar_url:
+            'https://i.groupme.com/1024x1024.jpeg.v2w3x4y5z6a7b8c9d0e1f2g3h4i5j6k7',
+        user_id: '66482224',
+        user_name: 'Liam Hall',
+    },
+    {
+        _id: 'gm:98899089:171477475883486765',
+        category: 'sell',
+        condition: null,
+        created_at: Date.now() / 1000 - 39600, // 11 hours ago
+        description: 'Poster frames, assorted sizes, some minor scratches.',
+        group_id: '98899089',
+        image_urls: [],
+        ingested_at: new Date().toISOString(),
+        llm_model: 'xiaomi/mimo-v2-flash:free',
+        llm_prompt_version: 'v1.0',
+        original_text: 'poster frames $12',
+        price: 12,
+        productCategory: ['other'],
+        source: 'groupme',
+        source_id: '171477475883486765',
+        status: 'active',
+        title: 'Assorted Poster Frames',
+        user_avatar_url:
+            'https://i.groupme.com/1024x1024.jpeg.w3x4y5z6a7b8c9d0e1f2g3h4i5j6k7l8',
+        user_id: '66482225',
+        user_name: 'Emma Young',
+    },
+    {
+        _id: 'gm:98899089:171477475883486766',
+        category: 'sell',
+        condition: 'like-new',
+        created_at: Date.now() / 1000 - 6300, // 1 hour 45 min ago
+        description: 'iPad 9th Gen 64GB WiFi with case.',
+        group_id: '98899089',
+        image_urls: [
+            'https://i.groupme.com/4032x3024.jpeg.x4y5z6a7b8c9d0e1f2g3h4i5j6k7l8m9',
+        ],
+        ingested_at: new Date().toISOString(),
+        llm_model: 'xiaomi/mimo-v2-flash:free',
+        llm_prompt_version: 'v1.0',
+        original_text: 'ipad 9th gen $280',
+        price: 280,
+        productCategory: ['electronics'],
+        source: 'groupme',
+        source_id: '171477475883486766',
+        status: 'active',
+        title: 'iPad 9th Gen 64GB',
+        user_avatar_url:
+            'https://i.groupme.com/1024x1024.jpeg.x4y5z6a7b8c9d0e1f2g3h4i5j6k7l8m9',
+        user_id: '66482226',
+        user_name: 'William King',
+    },
+];
+
+/**
+ * GET /api/public/home/recent
+ * Returns recent active listings for the landing page
+ * Query params:
+ *   - limit: number of listings to return (default 25)
+ */
+export async function GET(request: Request) {
+    const { searchParams } = new URL(request.url);
+    const limit = parseInt(searchParams.get('limit') || '25', 10);
+
+    // TODO: In production, proxy this request to the backend API
+    // const response = await fetch(`${process.env.BACKEND_URL}/api/public/listings/recent?limit=${limit}`);
+    // const data = await response.json();
+
+    // For now, return mock data
+    const listings = MOCK_LISTINGS.slice(0, limit);
+
+    return NextResponse.json({
+        listings,
+        total: listings.length,
+    });
+}
