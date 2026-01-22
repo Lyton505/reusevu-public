@@ -63,3 +63,30 @@ export interface ArchiveItem {
     user_id: string;
     ingested?: boolean; // Set to true by the ingestion engine once processed
 }
+
+/**
+ * Represents a public listing item created from ingested messages
+ */
+export interface PublicListingItem {
+    _id: string; // Format: "gm:group_id:source_id"
+    condition: string | null;
+    created_at: number; // Unix timestamp
+    description: string;
+    group_id: string;
+    hide?: boolean; // Optional field to hide item from public view
+    image_urls: string[];
+    ingested_at: string; // ISO timestamp
+    intent: 'sell' | 'buy' | null;
+    llm_model: string;
+    llm_prompt_version: string;
+    original_text: string;
+    price: number;
+    productCategory: string[];
+    source: 'groupme' | string;
+    source_id: string;
+    status: 'active' | 'sold' | 'inactive';
+    title: string;
+    user_avatar_url: string;
+    user_id: string;
+    user_name: string;
+}

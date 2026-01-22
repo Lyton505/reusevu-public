@@ -10,6 +10,7 @@ import notFoundHandlerPlugin from './utils/notFoundHandler';
 import apiPlugin from './routes';
 import bullBoardPlugin from './plugins/bullboard.js';
 import cors from '@fastify/cors';
+import publicItemsRoutes from './routes/listings';
 
 const server: FastifyInstance = Fastify({
     logger: loggerOptions,
@@ -43,7 +44,7 @@ const start = async () => {
             methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
 
             // toDo: add prod frontend domains
-            origin: ['http://localhost:4040', 'https://frontend-domain.com'],
+            origin: ['http://localhost:4085', 'https://frontend-domain.com'],
         });
 
         // Register security headers with strict CSP
@@ -89,6 +90,9 @@ const start = async () => {
                 return reply.code(200).send({ status: 'ok' });
             },
         });
+
+        // public listings route without auth
+        await server.register(publicItemsRoutes, { prefix: '/apiv1/public' });
 
         // Register routes (with auth protection)
         await server.register(apiPlugin, { prefix: '/apiv1' });

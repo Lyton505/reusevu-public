@@ -37,23 +37,38 @@ export const metadata: Metadata = {
  */
 async function getRecentListings(): Promise<RecentListingsResponse> {
     try {
-        const baseUrl =
-            process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:4085';
+        const baseUrl = process.env.NEXT_PUBLIC_BACKEND_BASE_URL;
+
+        const response = await fetch(`${baseUrl}/public/publicItems`, {
+            cache: 'no-store', // Always fetch fresh data
+        });
+
+        if (!response.ok) {
+            console.error(
+                'Failed to fetch recent listings:',
+                response.statusText
+            );
+            throw new Error('Failed to fetch listings');
+        }
+
+        const data = await response.json();
+        console.log('Fetched recent listings successfully');
+
+        // Backend returns { items: [] }, map to { listings: [], total: 0 }
+        return {
+            listings: data.items || [],
+            total: data.items?.length || 0,
+        };
+    } catch (error) {
         const response = await fetch(
-            `${baseUrl}/api/public/home/recent?limit=25`,
+            `https://localhost:4085/api/public/home/recent?limit=25`,
             {
                 cache: 'no-store', // Always fetch fresh data
             }
         );
 
-        if (!response.ok) {
-            throw new Error('Failed to fetch listings');
-        }
-
-        return response.json();
-    } catch (error) {
         console.error('Error fetching recent listings:', error);
-        return { listings: [], total: 0 };
+        return response.json();
     }
 }
 

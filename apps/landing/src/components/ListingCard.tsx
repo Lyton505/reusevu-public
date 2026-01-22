@@ -26,10 +26,10 @@ function getRelativeTime(timestamp: number): string {
  */
 export function ListingCard({ listing }: ListingCardProps) {
     const imageUrl =
-        listing.image_urls[0] || 'https://placehold.co/600x400.png';
+        listing.image_urls?.[0] || 'https://placehold.co/600x400.png';
     const isFree = listing.price === null || listing.price === 0;
     const category = CATEGORIES.find((c) =>
-        listing.productCategory.includes(c.slug)
+        listing.productCategory?.includes(c.slug)
     );
 
     return (
@@ -39,10 +39,11 @@ export function ListingCard({ listing }: ListingCardProps) {
                 <div className="relative aspect-4/5 bg-gray-100 overflow-hidden">
                     <Image
                         src={imageUrl}
-                        alt={listing.title}
+                        alt={'Listing image'}
                         fill
                         className="object-cover transition-transform duration-300 group-hover:scale-110"
                         sizes="(max-width: 768px) 80vw, (max-width: 1200px) 40vw, 300px"
+                        unoptimized={imageUrl.includes('groupme.com')}
                     />
                     {/* Free badge */}
                     {isFree && (
@@ -55,9 +56,9 @@ export function ListingCard({ listing }: ListingCardProps) {
                 {/* Content */}
                 <div className="p-3">
                     {/* Title */}
-                    <h3 className="font-semibold text-sm line-clamp-2 mb-2 min-h-10">
+                    {/* <h3 className="font-semibold text-sm line-clamp-2 mb-2 min-h-10">
                         {listing.title}
-                    </h3>
+                    </h3> */}
 
                     {/* Price */}
                     <p className="text-lg font-bold mb-2">

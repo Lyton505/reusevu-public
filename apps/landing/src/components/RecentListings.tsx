@@ -41,7 +41,7 @@ export function RecentListings({ listings }: RecentListingsProps) {
         if (emblaApi) emblaApi.scrollNext();
     }, [emblaApi]);
 
-    if (listings.length === 0) {
+    if (!listings || listings.length === 0) {
         return null;
     }
 
@@ -81,7 +81,7 @@ export function RecentListings({ listings }: RecentListingsProps) {
                 <div className="overflow-hidden" ref={emblaRef}>
                     <div className="flex gap-4">
                         {listings.map((listing) => (
-                            <div key={listing._id} className="flex-none w-64">
+                            <div key={listing.id} className="flex-none w-64">
                                 <ListingCard listing={listing} />
                             </div>
                         ))}

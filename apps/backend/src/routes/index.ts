@@ -1,6 +1,7 @@
 import { FastifyPluginAsync } from 'fastify';
 import userRoutes from './users';
 import itemsRoutes from './items';
+import publicItemsRoutes from './listings';
 
 /**
  * API plugin to register all API routes
