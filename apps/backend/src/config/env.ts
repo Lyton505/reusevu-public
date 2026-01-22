@@ -55,23 +55,23 @@ const configSchema = z
             ),
 
         // S3 Configuration
-        // AWS_REGION: z.string().default('us-east-1'),
-        // AWS_S3_BUCKET: z.string().min(1, 'S3 bucket name is required'),
-        // AWS_ACCESS_KEY_ID: z.string().min(1, 'AWS access key is required'),
-        // AWS_SECRET_ACCESS_KEY: z
-        //     .string()
-        //     .min(1, 'AWS secret access key is required'),
+        AWS_REGION: z.string().default('us-east-1'),
+        AWS_S3_BUCKET: z.string().min(1, 'S3 bucket name is required'),
+        AWS_ACCESS_KEY_ID: z.string().min(1, 'AWS access key is required'),
+        AWS_SECRET_ACCESS_KEY: z
+            .string()
+            .min(1, 'AWS secret access key is required'),
 
         // CloudFront Configuration
-        // AWS_CLOUDFRONT_DISTRIBUTION_DOMAIN: z
-        //     .string()
-        //     .min(1, 'CloudFront distribution domain is required'),
-        // AWS_CLOUDFRONT_KEY_PAIR_ID: z
-        //     .string()
-        //     .min(1, 'CloudFront key pair ID is required'),
-        // AWS_CLOUDFRONT_PRIVATE_KEY: z
-        //     .string()
-        //     .min(1, 'CloudFront private key is required'),
+        AWS_CLOUDFRONT_DISTRIBUTION_DOMAIN: z
+            .string()
+            .min(1, 'CloudFront distribution domain is required'),
+        AWS_CLOUDFRONT_KEY_PAIR_ID: z
+            .string()
+            .min(1, 'CloudFront key pair ID is required'),
+        AWS_CLOUDFRONT_PRIVATE_KEY: z
+            .string()
+            .min(1, 'CloudFront private key is required'),
 
         // AWS Rekognition Configuration
         // AWS_REKOGNITION_MIN_MODERATION_CONFIDENCE: z.coerce
@@ -102,11 +102,6 @@ const configSchema = z
         GROUPME_TOKEN: z.string().min(1, 'GroupMe Token is required'),
 
         // AWS Rekognition Configuration
-        AWS_REGION: z.string().default('us-east-1'),
-        AWS_ACCESS_KEY_ID: z.string().min(1, 'AWS access key is required'),
-        AWS_SECRET_ACCESS_KEY: z
-            .string()
-            .min(1, 'AWS secret access key is required'),
         AWS_REKOGNITION_MIN_MODERATION_CONFIDENCE: z.coerce
             .number()
             .default(80),
