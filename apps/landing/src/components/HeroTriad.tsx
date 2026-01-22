@@ -49,12 +49,22 @@ export function HeroTriad() {
                         >
                             {/* Image */}
                             <div className="relative h-80 bg-gray-200">
+                                {/* Mobile image */}
+                                <Image
+                                    src={hero.imageMobile}
+                                    alt={hero.title}
+                                    fill
+                                    className="object-cover md:hidden"
+                                    sizes="100vw"
+                                    priority
+                                />
+                                {/* Desktop image */}
                                 <Image
                                     src={hero.imageDesktop}
                                     alt={hero.title}
                                     fill
-                                    className="object-cover"
-                                    sizes="(max-width: 768px) 100vw, 33vw"
+                                    className="object-cover hidden md:block"
+                                    sizes="33vw"
                                     priority
                                 />
                                 {/* Overlay gradient */}
