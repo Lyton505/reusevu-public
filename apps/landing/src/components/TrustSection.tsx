@@ -31,7 +31,7 @@ export function TrustSection() {
                         </div>
                         <h3 className="font-semibold mb-2">Verified sellers</h3>
                         <p className="text-sm text-gray-600">
-                            All sellers verified with Vanderbilt email addresses
+                            All sellers verified students
                         </p>
                     </div>
 
@@ -46,7 +46,8 @@ export function TrustSection() {
                             Reuse and recycle
                         </h3>
                         <p className="text-sm text-gray-600">
-                            Give preloved items a second life and reduce waste on campus
+                            Give preloved items a second life and reduce waste
+                            on campus
                         </p>
                     </div>
 

@@ -3,6 +3,7 @@
  */
 export interface Listing {
     id: string; // Format: "gm:group_id:source_id"
+    title: string;
     condition: string | null;
     created_at: number; // Unix timestamp
     image_urls: string[];

@@ -56,9 +56,9 @@ export function ListingCard({ listing }: ListingCardProps) {
                 {/* Content */}
                 <div className="p-3">
                     {/* Title */}
-                    {/* <h3 className="font-semibold text-sm line-clamp-2 mb-2 min-h-10">
+                    <h3 className="font-semibold text-sm line-clamp-2 mb-2 min-h-10">
                         {listing.title}
-                    </h3> */}
+                    </h3>
 
                     {/* Price */}
                     <p className="text-lg font-bold mb-2">
