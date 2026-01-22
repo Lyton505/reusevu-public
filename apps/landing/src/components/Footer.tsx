@@ -20,8 +20,9 @@ export function Footer() {
                         <p className="text-sm max-w-md">
                             The student-to-student marketplace at Vanderbilt
                             University. Buy, sell, and reuse everything from
-                            textbooks to furniture. By students, for students.
+                            textbooks to furniture.
                         </p>
+                        <div className="mt-2">By students, for students.</div>
                     </div>
 
                     {/* Categories */}
