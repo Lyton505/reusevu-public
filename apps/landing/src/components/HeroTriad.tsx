@@ -17,24 +17,24 @@ export function HeroTriad() {
             title: 'Closet cleanout finds',
             subtitle: 'Refresh your wardrobe without breaking the bank',
             cta: 'Shop Clothing',
-            imageMobile: '/heroMobile_360x450.png',
-            imageDesktop: '/heroDesktop_448x252.png',
+            imageMobile: '/clothing_small.jpg',
+            imageDesktop: '/clothing_small.jpg',
         },
         {
             slug: 'electronics',
             title: 'Electronics deals',
             subtitle: 'Find phones, laptops, and tech at student prices',
             cta: 'Shop Electronics',
-            imageMobile: '/heroMobile_360x450.png',
-            imageDesktop: '/heroDesktop_448x252.png',
+            imageMobile: '/category_electronics.svg',
+            imageDesktop: '/category_electronics.svg',
         },
         {
             slug: 'furniture',
-            title: 'Furnish your place',
+            title: 'Furnish your dorm',
             subtitle: 'Outfit your dorm or apartment with quality finds',
             cta: 'Shop Furniture',
-            imageMobile: '/heroMobile_360x450.png',
-            imageDesktop: '/heroDesktop_448x252.png',
+            imageMobile: '/category_dorm.jpg',
+            imageDesktop: '/category_dorm.jpg',
         },
     ];
 
@@ -76,9 +76,9 @@ export function HeroTriad() {
                                 <h2 className="text-2xl font-bold mb-2">
                                     {hero.title}
                                 </h2>
-                                <p className="text-sm mb-4 opacity-90">
+                                {/* <p className="text-sm mb-4 opacity-90">
                                     {hero.subtitle}
-                                </p>
+                                </p> */}
                                 <Link
                                     href={getCategoryUrl(hero.slug)}
                                     className="inline-block bg-accent text-black font-semibold px-6 py-3 rounded-lg hover:bg-yellow-400 transition-colors w-fit"
