@@ -38,13 +38,13 @@ export async function verifyUserHandler(
     const db = mongo.db;
     const collection = db.collection<VerificationRecord>(COLLECTION_NAME);
 
-    logger.info(
-        {
-            ip: req.ip,
-            user: req.user,
-        },
-        'Received user verification request'
-    );
+    // logger.info(
+    //     {
+    //         ip: req.ip,
+    //         user: req.user,
+    //     },
+    //     'Received user verification request'
+    // );
 
     try {
         // Validate request body using Zod

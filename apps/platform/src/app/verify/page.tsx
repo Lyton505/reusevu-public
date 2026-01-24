@@ -162,6 +162,29 @@ export default function VerifyPage() {
     };
 
     /**
+     * Handle paste event - distribute pasted content across all inputs
+     */
+    const handlePinPaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
+        e.preventDefault();
+        const pastedData = e.clipboardData.getData('text').trim();
+
+        // Only accept digits
+        const digits = pastedData.replace(/\D/g, '').slice(0, 5);
+
+        if (digits.length > 0) {
+            const newPin = [...pin];
+            for (let i = 0; i < 5; i++) {
+                newPin[i] = digits[i] || '';
+            }
+            setPin(newPin);
+
+            // Focus the last filled input or the first empty one
+            const lastFilledIndex = Math.min(digits.length - 1, 4);
+            pinRefs.current[lastFilledIndex]?.focus();
+        }
+    };
+
+    /**
      * Handle PIN submission
      */
     const handlePinSubmit = async (e: React.FormEvent) => {
@@ -348,6 +371,7 @@ export default function VerifyPage() {
                                         onKeyDown={(e) =>
                                             handlePinKeyDown(index, e)
                                         }
+                                        onPaste={handlePinPaste}
                                         className="w-14 h-14 text-center text-2xl font-bold border-2 border-gray-300 rounded-lg focus:border-blue-500 focus:ring-2 focus:ring-blue-500 focus:outline-none"
                                         disabled={isLoading}
                                     />
