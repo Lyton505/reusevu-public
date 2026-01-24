@@ -27,10 +27,12 @@ import process from 'process';
 import pino from 'pino';
 import { config } from '../config/env.js';
 import { createGroupMeClient } from '../utils/groupmeClient.js';
-import { initializeGroupMeCollections } from '../utils/groupmeSchema.js';
+import {
+    initializeGroupMeCollections,
+    GroupMeCollections,
+} from '../utils/groupmeSchema.js';
 import { GroupMeQueueManager } from '../workers/queues/groupme.js';
 import { createPollingWorker } from '../workers/pollingWorker.js';
-import { GroupMeCollections } from '../utils/groupmeSchema.js';
 
 // ==================== Configuration ====================
 

@@ -1,6 +1,5 @@
 import Link from 'next/link';
-import type { Category } from '@/lib/constants';
-import { getCategoryUrl } from '@/lib/constants';
+import { getCategoryUrl, type Category } from '@/lib/constants';
 
 interface CategoryCardProps {
     category: Category;
