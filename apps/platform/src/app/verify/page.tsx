@@ -206,7 +206,7 @@ export default function VerifyPage() {
             }
 
             const API_BASE_URL = appConfig.backendBaseUrl;
-            const response = await fetch(`${API_BASE_URL}/apiv1/user/verify`, {
+            const response = await fetch(`${API_BASE_URL}/user/verify`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -221,8 +221,8 @@ export default function VerifyPage() {
             if (!response.ok) {
                 const errorData = await response
                     .json()
-                    .catch(() => ({ message: 'Invalid PIN' }));
-                throw new Error(errorData.message || 'Invalid PIN');
+                    .catch(() => ({ message: 'Invalid or expired pin' }));
+                throw new Error('Invalid or expired pin');
             }
 
             // Verification successful - refresh token to get updated claims
@@ -236,7 +236,7 @@ export default function VerifyPage() {
             router.push('/');
         } catch (err: any) {
             console.error('Error verifying PIN:', err);
-            setError(err.message || 'Invalid PIN. Please try again.');
+            setError('Invalid or expired pin');
             setPin(['', '', '', '', '']);
             pinRefs.current[0]?.focus();
         } finally {
