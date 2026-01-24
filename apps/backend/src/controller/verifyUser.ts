@@ -14,6 +14,7 @@ import {
     verifyPin,
     calculateExpiryDate,
     isExpired,
+    validateEmail,
 } from '../utils/pinHelpers.js';
 import { sendPinEmail } from '../services/zeptomail.js';
 import { config } from '../config/env.js';
@@ -37,6 +38,14 @@ export async function verifyUserHandler(
     const db = mongo.db;
     const collection = db.collection<VerificationRecord>(COLLECTION_NAME);
 
+    logger.info(
+        {
+            ip: req.ip,
+            user: req.user,
+        },
+        'Received user verification request'
+    );
+
     try {
         // Validate request body using Zod
         const validationResult = verificationBodySchema.safeParse(req.body);
@@ -50,11 +59,28 @@ export async function verifyUserHandler(
 
         const body: VerificationBody = validationResult.data;
 
-        // Determine the canonical identifier (prefer firebaseUid over email)
-        const identifier = body.firebaseUid || body.email!;
-        const kind: 'email' | 'firebaseUid' = body.firebaseUid
-            ? 'firebaseUid'
-            : 'email';
+        // Use vandy email as id
+        const identifier = body.email!;
+        const kind = 'email';
+
+        // Check if email has already been verified (applies to both modes)
+        const verifiedRecord = await collection.findOne({
+            identifier,
+            consumed: true,
+            valid: true,
+        });
+
+        if (verifiedRecord) {
+            return reply.status(400).send({
+                error: 'Error occured. Contact support',
+            });
+        }
+
+        if (validateEmail(identifier) === false) {
+            return reply.status(400).send({
+                error: 'Invalid email domain. Please use a Vanderbilt University email address.',
+            });
+        }
 
         // Check if PIN is provided (verification mode) or not (request mode)
         if (!body.pin) {
@@ -72,7 +98,15 @@ export async function verifyUserHandler(
                 reply,
                 collection,
                 identifier,
-                body.pin
+                body.pin,
+                req.user?.email,
+                req.user?.uid,
+                typeof req.user?.customClaims?.name === 'string'
+                    ? req.user.customClaims.name
+                    : '',
+                typeof req.user?.customClaims?.picture === 'string'
+                    ? req.user.customClaims.picture
+                    : ''
             );
         }
     } catch (error) {
@@ -98,7 +132,20 @@ async function handlePinRequest(
     identifier: string,
     kind: 'email' | 'firebaseUid',
     email?: string
-): Promise<VerificationSuccessResponse> {
+): Promise<VerificationSuccessResponse | VerificationErrorResponse> {
+    // Check if email has already been verified
+    const verifiedRecord = await collection.findOne({
+        identifier,
+        consumed: true,
+        valid: true,
+    });
+
+    if (verifiedRecord) {
+        return reply.status(400).send({
+            error: 'Email already verified',
+        });
+    }
+
     // Check for existing unconsumed, unexpired, valid record
     const existingRecord = await collection.findOne({
         identifier,
@@ -199,8 +246,25 @@ async function handlePinVerification(
     reply: FastifyReply,
     collection: any,
     identifier: string,
-    pin: string
+    pin: string,
+    gmail?: string,
+    firebaseUid?: string,
+    name?: string,
+    picture?: string
 ): Promise<VerificationSuccessResponse | VerificationErrorResponse> {
+    // Check if email has already been verified
+    const verifiedRecord = await collection.findOne({
+        identifier,
+        consumed: true,
+        valid: true,
+    });
+
+    if (verifiedRecord) {
+        return reply.status(400).send({
+            error: 'Email already verified',
+        });
+    }
+
     // Look up the verification record
     const record = await collection.findOne({
         identifier,
@@ -244,6 +308,22 @@ async function handlePinVerification(
         await collection.updateOne(
             { _id: record._id },
             { $set: { consumed: true } }
+        );
+
+        // add user to users collection if not already present
+        await collection.db.collection('users').updateOne(
+            { email: identifier },
+            {
+                $setOnInsert: {
+                    vanderbiltEmail: identifier,
+                    createdAt: new Date(),
+                    firebaseUid: firebaseUid,
+                    gmail: gmail,
+                    name: name,
+                    picture: picture,
+                },
+            },
+            { upsert: true }
         );
 
         return reply.status(200).send({ ok: true });

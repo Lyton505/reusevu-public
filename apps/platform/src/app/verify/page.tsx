@@ -56,7 +56,8 @@ export default function VerifyPage() {
         }
 
         if (!emailValue.includes('.')) {
-            setEmailError('Email must contain a dot (e.g., john.doe)');
+            setEmailError('Internal error, please try again later');
+            // setEmailError('Email must contain a dot (e.g., john.doe)');
             return false;
         }
 
@@ -282,7 +283,7 @@ export default function VerifyPage() {
                                         setEmail(e.target.value);
                                         setEmailError(null);
                                     }}
-                                    placeholder="john.doe"
+                                    placeholder="amazing.commodore"
                                     className={`flex-1 px-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
                                         emailError
                                             ? 'border-red-500'

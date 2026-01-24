@@ -76,9 +76,13 @@ ReuseVU
             'Sending email with zepto'
         );
 
-        // toDo: remove test error logging and return
-        logger.error('Test error logging - before sending email');
-        return; // please remove sir
+        if (config.NODE_ENV === 'development') {
+            // toDo: remove test error logging and return
+            logger.error(
+                'Test error logging - before sending email'
+            );
+            return; // please remove sir
+        }
 
         await zeptoMailClient.sendMail(emailPayload);
     } catch (error) {

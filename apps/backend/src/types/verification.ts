@@ -48,8 +48,8 @@ export const verificationBodySchema = z
             .regex(/^\d{4,8}$/, 'PIN must be a numeric string of 4-8 digits')
             .optional(),
     })
-    .refine((data) => data.email || data.firebaseUid, {
-        message: 'Either email or firebaseUid must be provided',
+    .refine((data) => data.email, {
+        message: 'Email must be provided',
     });
 
 export type RequestPinBody = z.infer<typeof requestPinBodySchema>;

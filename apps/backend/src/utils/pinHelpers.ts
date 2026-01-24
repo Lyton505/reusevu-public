@@ -104,3 +104,36 @@ export function calculateExpiryDate(
 export function isExpired(expiresAt: Date): boolean {
     return new Date() > expiresAt;
 }
+
+/**
+ * Validate if the email belongs to Vanderbilt University domain
+ * Requirements:
+ * - Must contain exactly one @ symbol
+ * - Local part (before @) must contain at least one dot (.)
+ * - Domain must be @vanderbilt.edu
+ * @param email - The email address to validate
+ * @returns True if valid, false otherwise
+ */
+export function validateEmail(email: string): boolean {
+    // Check for exactly one @ symbol
+    const atCount = (email.match(/@/g) || []).length;
+    if (atCount !== 1) {
+        return false;
+    }
+
+    const parts = email.split('@');
+    const localPart = parts[0];
+    const domain = parts[1]?.toLowerCase();
+
+    // Check domain is vanderbilt.edu
+    if (domain !== 'vanderbilt.edu') {
+        return false;
+    }
+
+    // Check local part contains at least one dot
+    if (!localPart?.includes('.')) {
+        return false;
+    }
+
+    return true;
+}
