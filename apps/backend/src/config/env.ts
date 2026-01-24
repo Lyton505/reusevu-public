@@ -38,7 +38,7 @@ const configSchema = z
         // RESEND_API_KEY: z.string().min(1, 'Resend API Key is required'),
 
         // Firebase Admin SDK Configuration (secrets injected via Doppler)
-        FIREBASE_PROJECT_ID: z
+        NEXT_PUBLIC_FIREBASE_PROJECT_ID: z
             .string()
             .min(1, 'Firebase Project ID is required'),
         FIREBASE_CLIENT_EMAIL: z
@@ -100,6 +100,32 @@ const configSchema = z
 
         SENTRY_DSN: z.string().default('123'),
         GROUPME_TOKEN: z.string().min(1, 'GroupMe Token is required'),
+
+        // ZeptoMail Configuration
+        ZEPTO_URL: z.string().default('https://api.zeptomail.com/v1.1/email'),
+        ZEPTO_TOKEN: z.string().min(1, 'ZeptoMail token is required'),
+
+        // PIN Verification Configuration
+        PIN_LENGTH: z.coerce
+            .number()
+            .default(6)
+            .describe('PIN length (4-8 digits)'),
+        PIN_TTL_SECONDS: z.coerce
+            .number()
+            .default(300)
+            .describe('PIN expiry time in seconds (default: 5 minutes)'),
+        PIN_ATTEMPTS: z.coerce
+            .number()
+            .default(3)
+            .describe('Maximum PIN verification attempts'),
+        PBKDF2_ITER: z.coerce
+            .number()
+            .default(120000)
+            .describe('PBKDF2 iteration count for PIN hashing'),
+        PIN_PEPPER: z
+            .string()
+            .min(32, 'PIN pepper must be at least 32 characters')
+            .describe('Server-side pepper for additional PIN security'),
 
         // AWS Rekognition Configuration
         AWS_REKOGNITION_MIN_MODERATION_CONFIDENCE: z.coerce

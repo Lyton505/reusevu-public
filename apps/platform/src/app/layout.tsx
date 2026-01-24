@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
 import { ReactNode } from 'react';
 import Script from 'next/script';
+import { AuthProvider } from '@/context/AuthContext';
 
 const inter = Inter({
     variable: '--font-inter',
@@ -71,20 +72,22 @@ export default function RootLayout({
     return (
         <html lang="en">
             <body className={` ${inter.variable} antialiased`}>
-                {/* toDo: use actual reuse vandy items */}
-                <Script
-                    src="https://www.googletagmanager.com/gtag/js?id=G-P5BDXF2K07"
-                    strategy="afterInteractive"
-                />
-                <Script id="google-analytics" strategy="afterInteractive">
-                    {`
+                <AuthProvider>
+                    {/* toDo: use actual reuse vandy items */}
+                    <Script
+                        src="https://www.googletagmanager.com/gtag/js?id=G-P5BDXF2K07"
+                        strategy="afterInteractive"
+                    />
+                    <Script id="google-analytics" strategy="afterInteractive">
+                        {`
                         window.dataLayer = window.dataLayer || [];
                         function gtag(){dataLayer.push(arguments);}
                         gtag('js', new Date());
                         gtag('config', 'G-P5BDXF2K07');
                         `}
-                </Script>
-                {children}
+                    </Script>
+                    {children}
+                </AuthProvider>
             </body>
         </html>
     );

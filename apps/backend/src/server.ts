@@ -44,7 +44,7 @@ const start = async () => {
             methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
 
             // toDo: add prod frontend domains
-            origin: ['http://localhost:4085', 'https://frontend-domain.com'],
+            origin: ['http://localhost:4080', 'https://frontend-domain.com'],
         });
 
         // Register security headers with strict CSP

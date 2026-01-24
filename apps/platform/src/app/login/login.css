@@ -1,0 +1,14 @@
+/* @keyframes blink {
+  0%, 96%, 100% { opacity: 1; }
+  97%, 99% { opacity: 0; }
+} */
+
+/* .blink-open {
+  animation: blink 3s infinite;
+} */
+
+/* .blink-closed {
+  opacity: 0; */
+  /* animation: blink 3s infinite; */
+  /* animation-delay: 0.08s; */
+/* } */

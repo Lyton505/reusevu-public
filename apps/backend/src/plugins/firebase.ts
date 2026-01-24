@@ -13,7 +13,7 @@ const firebasePlugin: FastifyPluginAsync = async (fastify) => {
     // Secrets are injected via Doppler
     admin.initializeApp({
         credential: admin.credential.cert({
-            projectId: config.FIREBASE_PROJECT_ID,
+            projectId: config.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
             clientEmail: config.FIREBASE_CLIENT_EMAIL,
             // Private key may contain escaped newlines, ensure they're properly formatted
             privateKey: config.FIREBASE_PRIVATE_KEY.replace(/\\n/g, '\n'),
@@ -52,6 +52,8 @@ const firebasePlugin: FastifyPluginAsync = async (fastify) => {
                 });
             }
 
+            logger.debug({ uid: 'unknown' }, 'Verifying Firebase ID token');
+
             // Verify the ID token with Firebase Admin
             const decodedToken = await admin.auth().verifyIdToken(idToken);
 
@@ -63,7 +65,7 @@ const firebasePlugin: FastifyPluginAsync = async (fastify) => {
                 customClaims: decodedToken,
             };
 
-            request.log.debug(
+            logger.debug(
                 {
                     uid: decodedToken.uid,
                     email: decodedToken.email,
@@ -80,7 +82,7 @@ const firebasePlugin: FastifyPluginAsync = async (fastify) => {
             );
 
             if (config.NODE_ENV === 'development') {
-                request.log.error(
+                logger.error(
                     { error },
                     'Error details for Firebase token verification'
                 );
@@ -103,7 +105,8 @@ const firebasePlugin: FastifyPluginAsync = async (fastify) => {
     fastify.addHook('onReady', async () => {
         logger.info(
             {
-                projectId: config.FIREBASE_PROJECT_ID.slice(0, 4) + '...',
+                projectId:
+                    config.NEXT_PUBLIC_FIREBASE_PROJECT_ID.slice(0, 4) + '...',
                 clientEmail: config.FIREBASE_CLIENT_EMAIL.slice(0, 4) + '...',
             },
             'Firebase Admin plugin configured and ready'

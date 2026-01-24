@@ -8,6 +8,7 @@ import { WhyReuseVU } from '@/components/WhyReuseVU';
 import { RecentListings } from '@/components/RecentListings';
 import { Footer } from '@/components/Footer';
 import type { RecentListingsResponse } from '@/types/listing';
+import { appConfig } from '@/lib/config';
 
 /**
  * SEO metadata for landing page
@@ -37,7 +38,7 @@ export const metadata: Metadata = {
  */
 async function getRecentListings(): Promise<RecentListingsResponse> {
     try {
-        const baseUrl = process.env.NEXT_PUBLIC_BACKEND_BASE_URL;
+        const baseUrl = appConfig.backendBaseUrl;
 
         const response = await fetch(`${baseUrl}/public/publicItems`, {
             cache: 'no-store', // Always fetch fresh data

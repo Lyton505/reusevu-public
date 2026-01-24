@@ -56,3 +56,6 @@ build/
 apps/backend/src/scripts/POLLING_WORKER.md
 apps/backend/src/scripts/IMAGE_MIGRATION_GUIDE.md
 allow-putobject-reusevu.json
+QUICK_START.md
+IMPLEMENTATION_SUMMARY.md
+apps/backend/src/controller/README_VERIFICATION.md

@@ -1,0 +1,281 @@
+import { FastifyRequest, FastifyReply } from 'fastify';
+import { z } from 'zod';
+import {
+    verificationBodySchema,
+    VerificationBody,
+    VerificationRecord,
+    VerificationSuccessResponse,
+    VerificationErrorResponse,
+} from '../types/verification.js';
+import {
+    generatePin,
+    generateSalt,
+    hashPin,
+    verifyPin,
+    calculateExpiryDate,
+    isExpired,
+} from '../utils/pinHelpers.js';
+import { sendPinEmail } from '../services/zeptomail.js';
+import { config } from '../config/env.js';
+import { logger } from 'src/utils/logger.js';
+
+const COLLECTION_NAME = 'verifications';
+const RATE_LIMIT_WINDOW = 60000; // 60 seconds
+
+/**
+ * Verify User Handler
+ * Handles both PIN request (no pin provided) and PIN verification (pin provided)
+ *
+ * @param req - Fastify request object
+ * @param reply - Fastify reply object
+ */
+export async function verifyUserHandler(
+    req: FastifyRequest,
+    reply: FastifyReply
+): Promise<VerificationSuccessResponse | VerificationErrorResponse> {
+    const { mongo } = req.server;
+    const db = mongo.db;
+    const collection = db.collection<VerificationRecord>(COLLECTION_NAME);
+
+    try {
+        // Validate request body using Zod
+        const validationResult = verificationBodySchema.safeParse(req.body);
+
+        if (!validationResult.success) {
+            return reply.status(400).send({
+                error: 'Validation failed',
+                details: validationResult.error.format(),
+            });
+        }
+
+        const body: VerificationBody = validationResult.data;
+
+        // Determine the canonical identifier (prefer firebaseUid over email)
+        const identifier = body.firebaseUid || body.email!;
+        const kind: 'email' | 'firebaseUid' = body.firebaseUid
+            ? 'firebaseUid'
+            : 'email';
+
+        // Check if PIN is provided (verification mode) or not (request mode)
+        if (!body.pin) {
+            // REQUEST PIN MODE
+            return await handlePinRequest(
+                reply,
+                collection,
+                identifier,
+                kind,
+                body.email
+            );
+        } else {
+            // VERIFY PIN MODE
+            return await handlePinVerification(
+                reply,
+                collection,
+                identifier,
+                body.pin
+            );
+        }
+    } catch (error) {
+        req.server.log.error({ err: error }, 'Verification handler error');
+        return reply.status(500).send({
+            error: 'Internal server error',
+        });
+    }
+}
+
+/**
+ * Handle PIN request - Generate and send a new PIN
+ *
+ * @param reply - Fastify reply object
+ * @param collection - MongoDB collection
+ * @param identifier - User identifier (email or firebaseUid)
+ * @param kind - Type of identifier
+ * @param email - Email address (may be undefined if using firebaseUid)
+ */
+async function handlePinRequest(
+    reply: FastifyReply,
+    collection: any,
+    identifier: string,
+    kind: 'email' | 'firebaseUid',
+    email?: string
+): Promise<VerificationSuccessResponse> {
+    // Check for existing unconsumed, unexpired, valid record
+    const existingRecord = await collection.findOne({
+        identifier,
+        consumed: false,
+        valid: true,
+        expiresAt: { $gt: new Date() },
+    });
+
+    // Rate limiting: If a record was created less than 60 seconds ago, don't send another email
+    if (existingRecord) {
+        const createdAt = new Date(existingRecord.createdAt);
+        const timeSinceCreation = Date.now() - createdAt.getTime();
+
+        if (timeSinceCreation < RATE_LIMIT_WINDOW) {
+            // Return success without sending another email (prevent spam)
+            return reply.status(200).send({ ok: true });
+        }
+
+        // If record exists but is older than rate limit window, update it
+        const pin = generatePin();
+        const salt = generateSalt();
+        const pinHash = hashPin(pin, salt);
+        const expiresAt = calculateExpiryDate();
+
+        await collection.updateOne(
+            { _id: existingRecord._id },
+            {
+                $set: {
+                    salt,
+                    pinHash,
+                    attemptsLeft: config.PIN_ATTEMPTS,
+                    createdAt: new Date(),
+                    expiresAt,
+                },
+            }
+        );
+
+        // Send email if email is available
+        if (kind === 'email' && email) {
+            try {
+                logger.debug(
+                    { email, pin },
+                    'Sending PIN email to existing user'
+                );
+                await sendPinEmail(email, pin);
+            } catch (error) {
+                // Log error but don't expose to user
+                reply.log.error({ err: error }, 'Failed to send PIN email');
+            }
+        }
+
+        return reply.status(200).send({ ok: true });
+    }
+
+    // Create new verification record
+    const pin = generatePin();
+    const salt = generateSalt();
+    const pinHash = hashPin(pin, salt);
+    const expiresAt = calculateExpiryDate();
+
+    const newRecord: VerificationRecord = {
+        identifier,
+        kind,
+        salt,
+        pinHash,
+        attemptsLeft: config.PIN_ATTEMPTS,
+        createdAt: new Date(),
+        expiresAt,
+        consumed: false,
+        valid: true,
+    };
+
+    await collection.insertOne(newRecord);
+
+    // Send email if email is available
+    if (kind === 'email' && email) {
+        try {
+            await sendPinEmail(email, pin);
+        } catch (error) {
+            // Log error but don't expose to user
+            reply.log.error({ err: error }, 'Failed to send PIN email');
+        }
+    }
+
+    // Always return success to avoid user enumeration
+    return reply.status(200).send({ ok: true });
+}
+
+/**
+ * Handle PIN verification - Verify a provided PIN
+ *
+ * @param reply - Fastify reply object
+ * @param collection - MongoDB collection
+ * @param identifier - User identifier (email or firebaseUid)
+ * @param pin - PIN to verify
+ */
+async function handlePinVerification(
+    reply: FastifyReply,
+    collection: any,
+    identifier: string,
+    pin: string
+): Promise<VerificationSuccessResponse | VerificationErrorResponse> {
+    // Look up the verification record
+    const record = await collection.findOne({
+        identifier,
+        consumed: false,
+        valid: true,
+    });
+
+    // Generic error message to avoid user enumeration
+    const genericError = 'Invalid or expired code';
+
+    // Check if record exists
+    if (!record) {
+        return reply.status(400).send({ error: genericError });
+    }
+
+    // Check if expired
+    if (isExpired(record.expiresAt)) {
+        // Mark expired record as invalid
+        await collection.updateOne(
+            { _id: record._id },
+            { $set: { valid: false } }
+        );
+        return reply.status(400).send({ error: genericError });
+    }
+
+    // Check if attempts exhausted
+    if (record.attemptsLeft <= 0) {
+        // Mark exhausted record as invalid
+        await collection.updateOne(
+            { _id: record._id },
+            { $set: { valid: false } }
+        );
+        return reply.status(400).send({ error: genericError });
+    }
+
+    // Verify the PIN using constant-time comparison
+    const isValid = verifyPin(pin, record.salt, record.pinHash);
+
+    if (isValid) {
+        // PIN is correct - mark as consumed
+        await collection.updateOne(
+            { _id: record._id },
+            { $set: { consumed: true } }
+        );
+
+        return reply.status(200).send({ ok: true });
+    } else {
+        // PIN is incorrect - decrement attempts
+        let newAttemptsLeft = record.attemptsLeft - 1;
+
+        if (config.NODE_ENV === 'development') {
+            newAttemptsLeft += 1; // Don't decrement in dev for easier testing
+            logger.debug(
+                {
+                    identifier,
+                    attemptsLeft: newAttemptsLeft,
+                },
+                'Incorrect PIN attempt'
+            );
+        }
+
+        if (newAttemptsLeft <= 0) {
+            // No more attempts - mark as invalid
+            await collection.updateOne(
+                { _id: record._id },
+                { $set: { attemptsLeft: 0, valid: false } }
+            );
+        } else {
+            // Update attempts left
+            await collection.updateOne(
+                { _id: record._id },
+                { $set: { attemptsLeft: newAttemptsLeft } }
+            );
+        }
+
+        return reply.status(400).send({ error: genericError });
+    }
+}
