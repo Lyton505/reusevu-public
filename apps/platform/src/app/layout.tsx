@@ -30,7 +30,7 @@ export const metadata: Metadata = {
     creator: 'ReuseVU',
     publisher: 'ReuseVU',
     icons: {
-        icon: '/icon.png',
+        icon: '/rv_section_logo_v2.png',
     },
 
     openGraph: {
