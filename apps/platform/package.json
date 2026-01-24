@@ -15,6 +15,7 @@
     "dependencies": {
         "@auth0/nextjs-auth0": "^4.8.0",
         "firebase": "^12.8.0",
+        "ldrs": "^1.1.9",
         "lucide-react": "^0.562.0",
         "next": "15.5.9",
         "react": "^18.2.0",

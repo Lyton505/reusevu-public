@@ -326,6 +326,27 @@ async function handlePinVerification(
             { upsert: true }
         );
 
+        // Set custom claim in Firebase Auth to indicate Vanderbilt email is verified
+        if (firebaseUid) {
+            try {
+                await reply.server.firebaseAdmin
+                    .auth()
+                    .setCustomUserClaims(firebaseUid, {
+                        schoolEmailVerified: true,
+                    });
+                logger.info(
+                    { firebaseUid, vanderbiltEmail: identifier },
+                    'Set schoolEmailVerified custom claim'
+                );
+            } catch (error) {
+                logger.error(
+                    { err: error, firebaseUid },
+                    'Failed to set custom claim'
+                );
+                // Continue despite error - user is verified in DB
+            }
+        }
+
         return reply.status(200).send({ ok: true });
     } else {
         // PIN is incorrect - decrement attempts

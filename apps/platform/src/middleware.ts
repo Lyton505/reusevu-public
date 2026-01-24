@@ -36,7 +36,7 @@ export async function middleware(request: NextRequest) {
 
     if (firebaseToken && !isPublicPath) {
         try {
-            // Decode the JWT to check for isVanderbiltEmailVerified claim
+            // Decode the JWT to check for schoolEmailVerified claim
             // Note: This is a simple base64 decode - not cryptographically verified
             // Actual verification happens on the backend
             const payload = JSON.parse(
@@ -44,7 +44,9 @@ export async function middleware(request: NextRequest) {
             );
 
             // If not verified, redirect to /verify
-            if (!payload.isVanderbiltEmailVerified) {
+            if (!payload.schoolEmailVerified) {
+                console.log('Redirecting to /verify - email not verified');
+                console.log(payload);
                 return NextResponse.redirect(new URL('/verify', request.url));
             }
         } catch (error) {

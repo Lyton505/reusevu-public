@@ -5,6 +5,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { appConfig } from '@/lib/config';
+import { LoadingWithFact } from '@/components/LoadingWithFact';
 
 /**
  * Email verification page
@@ -201,8 +202,14 @@ export default function VerifyPage() {
                 throw new Error(errorData.message || 'Invalid PIN');
             }
 
-            // Verification successful - refresh token and redirect
-            await refreshToken(); // Refresh token to get updated claims
+            // Verification successful - refresh token to get updated claims
+            await refreshToken();
+
+            // Force token refresh to get the new custom claim
+            if (user) {
+                await user.getIdToken(true);
+            }
+
             router.push('/');
         } catch (err: any) {
             console.error('Error verifying PIN:', err);
@@ -225,14 +232,7 @@ export default function VerifyPage() {
 
     // Show loading while auth initializes
     if (loading) {
-        return (
-            <div className="min-h-screen bg-linear-to-br from-blue-50 via-purple-50 to-pink-50 flex items-center justify-center">
-                <div className="text-center">
-                    <div className="w-16 h-16 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-                    <p className="text-gray-600">Loading...</p>
-                </div>
-            </div>
-        );
+        return <LoadingWithFact />;
     }
 
     if (!user) {
