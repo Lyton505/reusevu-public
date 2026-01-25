@@ -289,7 +289,7 @@ export default function VerifyPage() {
                 <p className="text-gray-600 text-center mb-8">
                     {step === 'email'
                         ? 'Enter your Vanderbilt email to receive a verification PIN'
-                        : 'Enter the 5-digit PIN sent to your email'}
+                        : `Enter the 5-digit PIN sent to ${email}@vanderbilt.edu`}
                 </p>
 
                 {/* Email Step */}
@@ -351,8 +351,16 @@ export default function VerifyPage() {
                     <form onSubmit={handlePinSubmit} className="space-y-6">
                         <div>
                             <p className="text-sm text-gray-600 mb-4">
-                                We sent a 5-digit PIN to{' '}
-                                <strong>{email}@vanderbilt.edu</strong>
+                                Check spam if you don't see it shortly, <br />{' '}
+                                or your Vandy Microsoft Quarantine at
+                                <a
+                                    href="https://security.microsoft.com/quarantine"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="text-blue-600 hover:text-blue-800 ml-1"
+                                >
+                                    https://security.microsoft.com/quarantine.
+                                </a>
                             </p>
 
                             {/* PIN Input Boxes */}
@@ -425,7 +433,7 @@ export default function VerifyPage() {
                             }}
                             className="w-full text-gray-600 hover:text-gray-800 text-sm"
                         >
-                            ← Change email
+                            Change email
                         </button>
                     </form>
                 )}
