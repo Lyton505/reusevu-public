@@ -108,7 +108,7 @@ const configSchema = z
         // PIN Verification Configuration
         PIN_LENGTH: z.coerce
             .number()
-            .default(6)
+            .default(5)
             .describe('PIN length (4-8 digits)'),
         PIN_TTL_SECONDS: z.coerce
             .number()
