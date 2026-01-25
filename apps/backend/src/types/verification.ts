@@ -70,6 +70,7 @@ export interface VerificationRecord {
     expiresAt: Date;
     consumed: boolean;
     valid: boolean;
+    exceedRetries?: boolean;
 }
 
 /**

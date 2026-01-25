@@ -70,12 +70,20 @@ export async function verifyUserHandler(
         });
 
         if (verifiedRecord) {
+            logger.debug(
+                { identifier },
+                'Verification attempt blocked - already verified'
+            );
             return reply.status(400).send({
                 error: 'Error occured. Contact support',
             });
         }
 
         if (validateEmail(identifier) === false) {
+            logger.debug(
+                { identifier },
+                'Verification attempt blocked - invalid email domain'
+            );
             return reply.status(400).send({
                 error: 'Invalid email domain. Please use a Vanderbilt University email address.',
             });
@@ -84,6 +92,7 @@ export async function verifyUserHandler(
         // Check if PIN is provided (verification mode) or not (request mode)
         if (!body.pin) {
             // REQUEST PIN MODE
+            logger.info({ identifier }, 'Processing PIN request for user');
             return await handlePinRequest(
                 reply,
                 collection,
@@ -140,17 +149,38 @@ async function handlePinRequest(
     });
 
     if (verifiedRecord) {
+        logger.debug(
+            { identifier },
+            'PIN request fn blocked - already verified'
+        );
         return reply.status(400).send({
             error: 'Email already verified',
         });
     }
 
-    // Check for existing unconsumed, unexpired, valid record
+    // Check if user has exceeded retries
+    const exceededRetriesRecord = await collection.findOne({
+        identifier,
+        exceedRetries: true,
+    });
+
+    if (exceededRetriesRecord) {
+        logger.debug(
+            { identifier },
+            'PIN request fn blocked - exceeded retries'
+        );
+        return reply.status(400).send({
+            error: 'Too many failed attempts. Please contact support.',
+        });
+    }
+
+    // Check for existing unconsumed record (valid or invalid, expired or not)
+    // We'll reuse this record instead of creating duplicates
+    // Exclude records that have exceeded retries - those should remain blocked
     const existingRecord = await collection.findOne({
         identifier,
         consumed: false,
-        valid: true,
-        expiresAt: { $gt: new Date() },
+        exceedRetries: { $ne: true },
     });
 
     // Rate limiting: If a record was created less than 60 seconds ago, don't send another email
@@ -163,7 +193,7 @@ async function handlePinRequest(
             return reply.status(200).send({ ok: true });
         }
 
-        // If record exists but is older than rate limit window, update it
+        // If record exists but is older than rate limit window, update and reset it
         const pin = generatePin();
         const salt = generateSalt();
         const pinHash = hashPin(pin, salt);
@@ -178,6 +208,8 @@ async function handlePinRequest(
                     attemptsLeft: config.PIN_ATTEMPTS,
                     createdAt: new Date(),
                     expiresAt,
+                    valid: true,
+                    consumed: false,
                 },
             }
         );
@@ -261,6 +293,22 @@ async function handlePinVerification(
     if (verifiedRecord) {
         return reply.status(400).send({
             error: 'Email already verified',
+        });
+    }
+
+    // Check if user has exceeded retries
+    const exceededRetriesRecord = await collection.findOne({
+        identifier,
+        exceedRetries: true,
+    });
+
+    if (exceededRetriesRecord) {
+        logger.debug(
+            { identifier },
+            'Verification attempt blocked - exceeded retries'
+        );
+        return reply.status(400).send({
+            error: 'Too many failed attempts. Please contact support.',
         });
     }
 
@@ -352,22 +400,25 @@ async function handlePinVerification(
         let newAttemptsLeft = record.attemptsLeft - 1;
 
         if (config.NODE_ENV === 'development') {
-            newAttemptsLeft += 1; // Don't decrement in dev for easier testing
+            // newAttemptsLeft += 1; // Don't decrement in dev for easier testing
             logger.debug(
                 {
                     identifier,
                     attemptsLeft: newAttemptsLeft,
                 },
-                'Incorrect PIN attempt'
+                'Development: Incorrect PIN attempt'
             );
         }
 
         if (newAttemptsLeft <= 0) {
-            // No more attempts - mark as invalid
+            // No more attempts - mark as exceeded retries
             await collection.updateOne(
                 { _id: record._id },
-                { $set: { attemptsLeft: 0, valid: false } }
+                { $set: { attemptsLeft: 0, exceedRetries: true } }
             );
+            return reply.status(400).send({
+                error: 'Too many failed attempts. Please contact support.',
+            });
         } else {
             // Update attempts left
             await collection.updateOne(

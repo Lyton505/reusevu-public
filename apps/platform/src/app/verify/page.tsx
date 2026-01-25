@@ -111,7 +111,8 @@ export default function VerifyPage() {
 
             if (!response.ok) {
                 const errorData = await response.json().catch(() => ({
-                    message: 'Failed to send verification email',
+                    message:
+                        'Failed to send verification email. Please contact support.',
                 }));
                 throw new Error(
                     errorData.message || 'Failed to send verification email'
@@ -123,7 +124,7 @@ export default function VerifyPage() {
             setCountdown(30);
             setCanResend(false);
         } catch (err: any) {
-            console.error('Error sending verification email:', err);
+            // console.error('Error sending verification email:', err);
             setError(err.message || 'Failed to send verification email');
         } finally {
             setIsLoading(false);
@@ -219,10 +220,9 @@ export default function VerifyPage() {
             });
 
             if (!response.ok) {
-                const errorData = await response
-                    .json()
-                    .catch(() => ({ message: 'Invalid or expired pin' }));
-                throw new Error('Invalid or expired pin');
+                const errorData = await response.json().catch(() => ({}));
+                // console.error('Verification error data:', errorData);
+                throw new Error(errorData.error || 'Failed to verify PIN');
             }
 
             // Verification successful - refresh token to get updated claims
@@ -235,10 +235,15 @@ export default function VerifyPage() {
 
             router.push('/');
         } catch (err: any) {
-            console.error('Error verifying PIN:', err);
-            setError('Invalid or expired pin');
-            setPin(['', '', '', '', '']);
-            pinRefs.current[0]?.focus();
+            // console.error('Error verifying PIN:', err);
+
+            if (err.message.includes('Too many failed attempts')) {
+                setError('Too many failed attempts. Please contact support.');
+                setPin(['', '', '', '', '']);
+                pinRefs.current[0]?.focus();
+            } else {
+                setError('Invalid or expired pin');
+            }
         } finally {
             setIsLoading(false);
         }
