@@ -34,7 +34,7 @@ export async function middleware(request: NextRequest) {
             : 'No token'
     );
 
-    if (firebaseToken && !isPublicPath) {
+    if (firebaseToken) {
         try {
             // Decode the JWT to check for schoolEmailVerified claim
             // Note: This is a simple base64 decode - not cryptographically verified
@@ -43,8 +43,14 @@ export async function middleware(request: NextRequest) {
                 Buffer.from(firebaseToken.split('.')[1], 'base64').toString()
             );
 
-            // If not verified, redirect to /verify
-            if (!payload.schoolEmailVerified) {
+            // If verified user tries to access /verify, redirect to home
+            if (payload.schoolEmailVerified && pathname === '/verify') {
+                console.log('Redirecting to / - user already verified');
+                return NextResponse.redirect(new URL('/', request.url));
+            }
+
+            // If not verified and trying to access protected path, redirect to /verify
+            if (!payload.schoolEmailVerified && !isPublicPath) {
                 console.log('Redirecting to /verify - email not verified');
                 console.log(payload);
                 return NextResponse.redirect(new URL('/verify', request.url));
