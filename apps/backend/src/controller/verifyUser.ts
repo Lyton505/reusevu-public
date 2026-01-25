@@ -199,13 +199,20 @@ async function handlePinRequest(
         const pinHash = hashPin(pin, salt);
         const expiresAt = calculateExpiryDate();
 
+        // Only reset attemptsLeft if it hasn't been decremented (no failed attempts yet)
+        // This prevents users from gaming the system by going back and requesting a new PIN
+        const shouldResetAttempts =
+            existingRecord.attemptsLeft === config.PIN_ATTEMPTS;
+
         await collection.updateOne(
             { _id: existingRecord._id },
             {
                 $set: {
                     salt,
                     pinHash,
-                    attemptsLeft: config.PIN_ATTEMPTS,
+                    ...(shouldResetAttempts && {
+                        attemptsLeft: config.PIN_ATTEMPTS,
+                    }),
                     createdAt: new Date(),
                     expiresAt,
                     valid: true,
