@@ -90,7 +90,7 @@ export function RecentListings({ listings }: RecentListingsProps) {
 
                 {/* Mobile navigation hint */}
                 <div className="md:hidden text-center mt-6 text-sm text-gray-500">
-                    Swipe to browse more →
+                    Swipe to browse more
                 </div>
             </div>
         </section>
