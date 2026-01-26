@@ -27,7 +27,8 @@ function getRelativeTime(timestamp: number): string {
 export function ListingCard({ listing }: ListingCardProps) {
     const imageUrl =
         listing.image_urls?.[0] || 'https://placehold.co/600x400.png';
-    const isFree = listing.price === null || listing.price === 0;
+    const isFree = listing.price === 0;
+    const isBestOffer = listing.price === null;
     const category = CATEGORIES.find((c) =>
         listing.productCategory?.includes(c.slug)
     );
@@ -62,7 +63,11 @@ export function ListingCard({ listing }: ListingCardProps) {
 
                     {/* Price */}
                     <p className="text-lg font-bold mb-2">
-                        {isFree ? 'Free' : `$${listing.price}`}
+                        {isFree
+                            ? 'FREE'
+                            : isBestOffer
+                              ? 'Best Offer'
+                              : `$${listing.price}`}
                     </p>
 
                     {/* Footer: Category + Time */}

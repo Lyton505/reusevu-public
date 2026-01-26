@@ -1,0 +1,7 @@
+/**
+ * Shared types for ReuseVU platform
+ * Used across frontend (landing, platform) and backend services
+ */
+
+export * from './listings';
+export * from './categories';

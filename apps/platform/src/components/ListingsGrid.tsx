@@ -1,0 +1,115 @@
+'use client';
+
+import { ListingCard } from './ListingCard';
+import type { Listing } from '@reusevu/shared-types';
+
+interface ListingsGridProps {
+    listings: Listing[];
+    isLoading?: boolean;
+    isEmpty?: boolean;
+    onViewAll?: () => void;
+}
+
+/**
+ * Loading skeleton for listing cards
+ */
+function ListingCardSkeleton() {
+    return (
+        <div className="bg-white rounded-xl overflow-hidden border border-gray-200 shadow-sm animate-pulse">
+            <div className="aspect-square bg-[#f6f6f6]" />
+            <div className="p-4 space-y-3">
+                <div className="h-4 bg-gray-200 rounded w-3/4" />
+                <div className="h-4 bg-gray-200 rounded w-1/2" />
+                <div className="flex justify-between">
+                    <div className="h-3 bg-gray-200 rounded w-1/4" />
+                    <div className="h-3 bg-gray-200 rounded w-1/4" />
+                </div>
+            </div>
+        </div>
+    );
+}
+
+/**
+ * Empty state component
+ */
+function EmptyState({ onViewAll }: { onViewAll?: () => void }) {
+    return (
+        <div className="col-span-full flex flex-col items-center justify-center py-16 px-4">
+            <div className="text-center max-w-md">
+                <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-gray-100 flex items-center justify-center">
+                    <svg
+                        className="w-8 h-8 text-gray-400"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                    >
+                        <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"
+                        />
+                    </svg>
+                </div>
+                <h3 className="text-xl font-semibold text-gray-900 mb-2">
+                    No listings available
+                </h3>
+                <p className="text-gray-600 mb-6">
+                    No listings are available for that category.
+                </p>
+                {onViewAll && (
+                    <button
+                        onClick={onViewAll}
+                        className="px-6 py-2.5 bg-gray-900 text-white rounded-lg hover:bg-gray-800 transition-colors font-medium"
+                    >
+                        View All
+                    </button>
+                )}
+            </div>
+        </div>
+    );
+}
+
+/**
+ * Grid component for displaying marketplace listings
+ */
+export function ListingsGrid({
+    listings,
+    isLoading = false,
+    isEmpty = false,
+    onViewAll,
+}: ListingsGridProps) {
+    // Show loading state
+    if (isLoading) {
+        return (
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
+                {Array.from({ length: 12 }).map((_, i) => (
+                    <ListingCardSkeleton key={i} />
+                ))}
+            </div>
+        );
+    }
+
+    // Show empty state
+    if (isEmpty || listings.length === 0) {
+        return (
+            <div className="grid grid-cols-1">
+                <EmptyState onViewAll={onViewAll} />
+            </div>
+        );
+    }
+
+    // Show listings grid
+    return (
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
+            {listings.map((listing, index) => (
+                <ListingCard
+                    key={listing.id}
+                    listing={listing}
+                    showCarousel={true} // Desktop carousel, mobile first image
+                    priority={index === 0} // First image gets priority for LCP
+                />
+            ))}
+        </div>
+    );
+}

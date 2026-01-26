@@ -25,14 +25,14 @@ export async function middleware(request: NextRequest) {
     // Check for Firebase token in cookie
     const firebaseToken = request.cookies.get('firebase-token')?.value;
 
-    console.log('Middleware check for path:', pathname);
-    console.log('Middleware check for path:', pathname);
-    console.log(
-        'Middleware check for path:',
-        firebaseToken
-            ? `Token found: \n ${firebaseToken.slice(0, 30)}...`
-            : 'No token'
-    );
+    // console.log('Middleware check for path:', pathname);
+    // console.log('Middleware check for path:', pathname);
+    // console.log(
+    //     'Middleware check for path:',
+    //     firebaseToken
+    //         ? `Token found: \n ${firebaseToken.slice(0, 30)}...`
+    //         : 'No token'
+    // );
 
     if (firebaseToken) {
         try {

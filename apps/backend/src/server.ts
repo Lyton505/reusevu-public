@@ -10,7 +10,7 @@ import notFoundHandlerPlugin from './utils/notFoundHandler';
 import apiPlugin from './routes';
 import bullBoardPlugin from './plugins/bullboard.js';
 import cors from '@fastify/cors';
-import publicItemsRoutes from './routes/listings';
+import { publicListingsRoutes } from './routes/listings';
 
 const server: FastifyInstance = Fastify({
     logger: loggerOptions,
@@ -92,7 +92,9 @@ const start = async () => {
         });
 
         // public listings route without auth
-        await server.register(publicItemsRoutes, { prefix: '/apiv1/public' });
+        await server.register(publicListingsRoutes, {
+            prefix: '/apiv1/public',
+        });
 
         // Register routes (with auth protection)
         await server.register(apiPlugin, { prefix: '/apiv1' });

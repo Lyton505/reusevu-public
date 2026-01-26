@@ -37,6 +37,7 @@
         "@fastify/mongodb": "^9.0.2",
         "@fastify/rate-limit": "^10.3.0",
         "@openrouter/sdk": "^0.1.0",
+        "@reusevu/shared-types": "workspace:*",
         "@sentry/node": "^10.32.1",
         "bullmq": "^5.66.2",
         "dotenv": "^17.2.3",

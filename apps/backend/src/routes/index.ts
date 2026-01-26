@@ -1,7 +1,7 @@
 import { FastifyPluginAsync } from 'fastify';
 import userRoutes from './users';
 import itemsRoutes from './items';
-import publicItemsRoutes from './listings';
+import listingsRoutes from './listings';
 
 /**
  * API plugin to register all API routes
@@ -13,6 +13,9 @@ const apiPlugin: FastifyPluginAsync = async (server) => {
     // Register individual route plugins here
     await server.register(userRoutes, { prefix: '/user' });
     await server.register(itemsRoutes, { prefix: '/items' });
+
+    // Register authenticated listings routes (requires auth)
+    await server.register(listingsRoutes);
 };
 
 export default apiPlugin;

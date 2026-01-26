@@ -1,0 +1,85 @@
+import { FastifyRequest, FastifyReply } from 'fastify';
+import { z } from 'zod';
+import type { PublicListingItem } from '../types/archive';
+import { getSignedListingImages } from '../services/s3.js';
+import type { ListingDetailResponse } from '@reusevu/shared-types';
+import { ObjectId } from 'mongodb';
+
+/**
+ * Params schema for listing detail route
+ */
+const paramsSchema = z.object({
+    id: z.string(),
+});
+
+/**
+ * Get a single listing by its ID
+ * The ID is derived from source_id by removing the first 2 digits
+ * @param req - Fastify request object
+ * @param reply - Fastify reply object
+ */
+export async function getListingById(req: FastifyRequest, reply: FastifyReply) {
+    const { mongo } = req.server;
+
+    try {
+        // Parse and validate params
+        const paramsResult = paramsSchema.safeParse(req.params);
+
+        if (!paramsResult.success) {
+            return reply.code(400).send({
+                error: 'Invalid listing ID',
+            });
+        }
+
+        const { id } = paramsResult.data;
+
+        // The ID in the URL is derived from source_id with first 2 digits removed
+        // We need to search by source_id that starts with any 2 digits followed by this ID
+        // Format: source_id is like "172186344345595361", URL id is "2186344345595361"
+
+        // Find the listing by matching the source_id pattern
+        const item = await mongo.db
+            .collection<PublicListingItem>('listings')
+            .findOne({
+                source_id: new RegExp(`^\\d{2}${id}$`),
+                hide: { $ne: true },
+                intent: 'sell',
+            });
+
+        if (!item) {
+            return reply.code(404).send({
+                error: 'Listing not found',
+            });
+        }
+
+        // Transform to public format
+        const listing = {
+            id: (Number(item._id.toString().slice(19)) * 23).toString(),
+            source_id: item.source_id,
+            title: item.title,
+            price: item.price,
+            image_urls: getSignedListingImages(item),
+            productCategory: item.productCategory,
+            condition: item.condition as any,
+            status: item.status,
+            created_at: item.created_at,
+            description: item.description,
+            seller: {
+                name: item.user_name,
+                user_id: item.user_id,
+                avatar_url: item.user_avatar_url,
+            },
+        };
+
+        const response: ListingDetailResponse = {
+            listing,
+        };
+
+        return reply.code(200).send(response);
+    } catch (error) {
+        console.error('Error retrieving listing:', error);
+        return reply.code(500).send({
+            error: 'An error occurred while retrieving the listing',
+        });
+    }
+}

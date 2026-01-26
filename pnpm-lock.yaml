@@ -74,6 +74,9 @@ importers:
       '@openrouter/sdk':
         specifier: ^0.1.0
         version: 0.1.27
+      '@reusevu/shared-types':
+        specifier: workspace:*
+        version: link:../../packages/shared-types
       '@sentry/node':
         specifier: ^10.32.1
         version: 10.32.1
@@ -199,6 +202,9 @@ importers:
       '@auth0/nextjs-auth0':
         specifier: ^4.8.0
         version: 4.14.0(next@15.5.9(@opentelemetry/api@1.9.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@reusevu/shared-types':
+        specifier: workspace:*
+        version: link:../../packages/shared-types
       embla-carousel-react:
         specifier: ^8.6.0
         version: 8.6.0(react@18.3.1)
@@ -256,6 +262,12 @@ importers:
         version: 1.4.0
       typescript:
         specifier: ^5
+        version: 5.9.3
+
+  packages/shared-types:
+    devDependencies:
+      typescript:
+        specifier: ^5.6.3
         version: 5.9.3
 
 packages:

@@ -14,6 +14,15 @@ module.exports = {
                 primary: 'var(--color-primary)',
                 'primary-foreground': 'var(--color-primary-foreground)',
             },
+            keyframes: {
+                slideUp: {
+                    '0%': { transform: 'translateY(100%)' },
+                    '100%': { transform: 'translateY(0)' },
+                },
+            },
+            animation: {
+                'slide-up': 'slideUp 0.3s ease-out',
+            },
         },
     },
     plugins: [],
