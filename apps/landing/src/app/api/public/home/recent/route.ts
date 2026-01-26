@@ -8,6 +8,7 @@ import type { Listing } from '@/types/listing';
 const MOCK_LISTINGS: Listing[] = [
     {
         id: '1920933504506',
+        title: 'Mock item 1',
         price: 45,
         image_urls: [
             'https://m.groupme.com/uploads/16b8ff24b84c4076a33cf06393545b7d/4284x5712.original.jpeg',
@@ -20,6 +21,7 @@ const MOCK_LISTINGS: Listing[] = [
     },
     {
         id: '751448166660',
+        title: 'Mock item 2',
         price: 10,
         image_urls: [
             'https://m.groupme.com/uploads/9a82ed81a63145a191d4446ec4148ba1/1206x1509.original.jpeg',
@@ -31,6 +33,7 @@ const MOCK_LISTINGS: Listing[] = [
     },
     {
         id: '340043606858',
+        title: 'Mock item 3',
         price: 2,
         image_urls: [
             'https://m.groupme.com/uploads/dcaea49c44a64423846a0436f2601e94/4284x5712.original.jpeg',
@@ -42,6 +45,7 @@ const MOCK_LISTINGS: Listing[] = [
     },
     {
         id: '2295905114408',
+        title: 'Mock item 4',
         price: 8,
         image_urls: [
             'https://m.groupme.com/uploads/e66d00786f074ec19ff5d1192a3d17ed/4284x5712.original.jpeg',
@@ -54,6 +58,7 @@ const MOCK_LISTINGS: Listing[] = [
     },
     {
         id: '1546154784357',
+        title: 'Mock item 5',
         price: 5,
         image_urls: [
             'https://m.groupme.com/uploads/d73eed280a85441f9b75b00e018716d7/4284x5712.original.jpeg',
@@ -68,6 +73,7 @@ const MOCK_LISTINGS: Listing[] = [
     },
     {
         id: '839130526137',
+        title: 'Mock item 6',
         price: 2,
         image_urls: [
             'https://m.groupme.com/uploads/ccce1b406e464d0bba339e4d98b23159/4284x5712.original.jpeg',
@@ -79,6 +85,7 @@ const MOCK_LISTINGS: Listing[] = [
     },
     {
         id: '622125034489',
+        title: 'Mock item 7',
         price: 5,
         image_urls: [
             'https://m.groupme.com/uploads/df14ebfd4caa4ec6b960d1918a4b1d91/5712x4284.original.jpeg',
@@ -91,6 +98,7 @@ const MOCK_LISTINGS: Listing[] = [
     },
     {
         id: '482759567545',
+        title: 'Mock item 8',
         price: 10,
         image_urls: [
             'https://m.groupme.com/uploads/91a79c9d8e9b4c04bc2bc35beddedafd/5712x4284.original.jpeg',
@@ -104,6 +112,7 @@ const MOCK_LISTINGS: Listing[] = [
     },
     {
         id: '142882755353',
+        title: 'Mock item 9',
         price: 30,
         image_urls: [
             'https://m.groupme.com/uploads/b07ca9a95cf3433db0745861a458e083/3024x4032.original.jpeg',
@@ -115,6 +124,7 @@ const MOCK_LISTINGS: Listing[] = [
     },
     {
         id: '1248736504408',
+        title: 'Mock item 10',
         price: 125,
         image_urls: [
             'https://m.groupme.com/uploads/abdfb2d4f6f047018823214cd1354110/4154x4058.original.jpeg',
@@ -126,6 +136,7 @@ const MOCK_LISTINGS: Listing[] = [
     },
     {
         id: '391730131665',
+        title: 'Mock item 11',
         price: 8,
         image_urls: [
             'https://m.groupme.com/uploads/e2aca56fc02d49f88238b0e95fb6d42c/4284x5712.original.jpeg',
@@ -137,6 +148,7 @@ const MOCK_LISTINGS: Listing[] = [
     },
     {
         id: '17351224357',
+        title: 'Mock item 12',
         price: 10,
         image_urls: [
             'https://m.groupme.com/uploads/3ef060af3e384f508efa967f2f5e720c/4284x5712.original.jpeg',
@@ -149,6 +161,7 @@ const MOCK_LISTINGS: Listing[] = [
     },
     {
         id: '1708995289920',
+        title: 'Mock item 13',
         price: 10,
         image_urls: [
             'https://m.groupme.com/uploads/e30195d1df844d15a4c5b3291529a041/4284x5712.original.jpeg',
@@ -161,6 +174,7 @@ const MOCK_LISTINGS: Listing[] = [
     },
     {
         id: '149453357955',
+        title: 'Mock item 14',
         price: 80,
         image_urls: [
             'https://m.groupme.com/uploads/94f1964d233440cc8aca1ff2765c4067/4284x5712.original.jpeg',
@@ -173,6 +187,7 @@ const MOCK_LISTINGS: Listing[] = [
     },
     {
         id: '1745900727578',
+        title: 'Mock item 15',
         price: 5,
         image_urls: [
             'https://m.groupme.com/uploads/8078ec29fe3e48a4ab3b4b6f6655ece8/3024x4032.original.jpeg',
@@ -185,6 +200,7 @@ const MOCK_LISTINGS: Listing[] = [
     },
     {
         id: '1707495655673',
+        title: 'Mock item 16',
         price: 10,
         image_urls: [
             'https://m.groupme.com/uploads/8ebcc6ba8941477b933806d1fd6f5cfd/5712x4284.original.jpeg',
@@ -196,6 +212,7 @@ const MOCK_LISTINGS: Listing[] = [
     },
     {
         id: '132940003358',
+        title: 'Mock item 17',
         price: 20,
         image_urls: [
             'https://m.groupme.com/uploads/6b37728270554441add5703e571dcea4/4284x5712.original.jpeg',
@@ -207,6 +224,7 @@ const MOCK_LISTINGS: Listing[] = [
     },
     {
         id: '1540532377432',
+        title: 'Mock item 18',
         price: 20,
         image_urls: [
             'https://m.groupme.com/uploads/2c028d9ef13648be957c36b28df2e95b/4284x5712.original.jpeg',
@@ -218,6 +236,7 @@ const MOCK_LISTINGS: Listing[] = [
     },
     {
         id: '951652714816',
+        title: 'Mock item 19',
         price: 40,
         image_urls: [
             'https://m.groupme.com/uploads/ca8e2300306e49c199c12cf8100e8c1f/4284x5712.original.jpeg',
@@ -229,6 +248,7 @@ const MOCK_LISTINGS: Listing[] = [
     },
     {
         id: '477445684506',
+        title: 'Mock item 20',
         price: 15,
         image_urls: [
             'https://m.groupme.com/uploads/577d75771c3d46609ef10e5ba0d8954c/4284x5712.original.jpeg',
@@ -240,6 +260,7 @@ const MOCK_LISTINGS: Listing[] = [
     },
     {
         id: '1205103846660',
+        title: 'Mock item 21',
         price: 8,
         image_urls: [
             'https://m.groupme.com/uploads/c22bd33f63b24e9383bfb81ea29e304a/884x1920.original.jpeg',
@@ -252,6 +273,7 @@ const MOCK_LISTINGS: Listing[] = [
     },
     {
         id: '1621689983358',
+        title: 'Mock item 22',
         price: 5,
         image_urls: [
             'https://m.groupme.com/uploads/dacf4f90148648b4bc54e990aa9f34a2/4284x5712.original.jpeg',
@@ -263,6 +285,7 @@ const MOCK_LISTINGS: Listing[] = [
     },
     {
         id: '1333686955257',
+        title: 'Mock item 23',
         price: 100,
         image_urls: [
             'https://m.groupme.com/uploads/bb84d3fcf19248ceb5e006b1f30b2306/4032x3024.original.jpeg',
@@ -277,6 +300,7 @@ const MOCK_LISTINGS: Listing[] = [
     },
     {
         id: '611901536858',
+        title: 'Mock item 24',
         price: 10,
         image_urls: [
             'https://m.groupme.com/uploads/1d4a16535479464696822502c1ee909c/4284x5712.original.jpeg',
@@ -289,6 +313,7 @@ const MOCK_LISTINGS: Listing[] = [
     },
     {
         id: '166759888574',
+        title: 'Mock item 25',
         price: 25,
         image_urls: [
             'https://m.groupme.com/uploads/c4a7ff969bbe4ae795a18e4375d2ceed/1320x2868.original.jpeg',
