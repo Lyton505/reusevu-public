@@ -45,6 +45,7 @@ const start = async () => {
                 'http://localhost:4080',
                 'https://reusevu.com',
                 'https://app.reusevu.com',
+                'https://apiv1.reusevu.com',
             ],
             methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
             allowedHeaders: [
