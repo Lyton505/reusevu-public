@@ -157,6 +157,9 @@ export function ListingCard({
                                             className="object-cover"
                                             sizes="(max-width: 768px) 50vw, 25vw"
                                             priority={priority && index === 0}
+                                            unoptimized={url.includes(
+                                                'cloudfront.net'
+                                            )}
                                         />
                                     </div>
                                 ))}
@@ -206,6 +209,9 @@ export function ListingCard({
                         className="object-cover"
                         sizes="(max-width: 768px) 50vw, 25vw"
                         priority={priority}
+                        unoptimized={listing.image_urls[0].includes(
+                            'cloudfront.net'
+                        )}
                     />
                 )}
 

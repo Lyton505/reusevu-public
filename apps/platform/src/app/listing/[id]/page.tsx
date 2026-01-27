@@ -237,6 +237,9 @@ export default function ListingDetailPage() {
                                                 className="object-contain"
                                                 sizes="(max-width: 1024px) 100vw, 50vw"
                                                 priority={index === 0}
+                                                unoptimized={url.includes(
+                                                    'cloudfront.net'
+                                                )}
                                             />
                                         </div>
                                     ))}
@@ -295,6 +298,9 @@ export default function ListingDetailPage() {
                                             width={80}
                                             height={80}
                                             className="object-cover w-full h-full"
+                                            unoptimized={url.includes(
+                                                'cloudfront.net'
+                                            )}
                                         />
                                     </button>
                                 ))}
