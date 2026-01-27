@@ -40,6 +40,13 @@ async function getRecentListings(): Promise<RecentListingsResponse> {
     try {
         const baseUrl = appConfig.dockerBackendBaseUrl;
 
+        if (!baseUrl) {
+            console.warn(
+                'getRecentListings: no baseUrl configured — returning empty list'
+            );
+            return { listings: [], total: 0 };
+        }
+
         const response = await fetch(`${baseUrl}/public/publicItems`, {
             cache: 'no-store', // Always fetch fresh data
         });
