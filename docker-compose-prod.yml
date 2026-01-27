@@ -23,7 +23,7 @@ services:
         mem_limit: 1g
         mem_reservation: 512m
         networks:
-            - docker_shared_net:
+            - docker_shared_net
 
     landing:
         build:
