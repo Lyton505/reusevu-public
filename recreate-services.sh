@@ -81,12 +81,6 @@ esac
 echo ""
 echo -e "${BLUE}Selected services: $(echo $SERVICES | tr ' ' ', ')${NC}"
 
-# Ask if user wants to rebuild
-echo ""
-echo -e "${YELLOW}Do you want to force rebuild images? (y/N):${NC}"
-read -r REBUILD
-
-
 tag_if_exists() {
   local src="$1" dst="$2"
   if docker image inspect "$src" > /dev/null 2>&1; then
@@ -134,52 +128,24 @@ fi
 
 echo ""
 echo -e "${BLUE}Starting Docker Compose services...${NC}"
+echo -e "${YELLOW}Building and starting services with BuildKit...${NC}"
 echo ""
 
-# disable buildkit to keep logs simple
-export DOCKER_BUILDKIT=0
-export COMPOSE_DOCKER_CLI_BUILD=0
+# Enable BuildKit for faster builds
+export DOCKER_BUILDKIT=1
+export COMPOSE_DOCKER_CLI_BUILD=1
 
-# Build command with optional --build flag
-BUILD_FLAG="--no-build"
-if [[ "$REBUILD" =~ ^[Yy]$ ]]; then
-  echo -e "${YELLOW}Force rebuilding images with BuildKit enabled...${NC}"
-  export DOCKER_BUILDKIT=1
-  export COMPOSE_DOCKER_CLI_BUILD=1
-  BUILD_CMD="docker compose -f docker-compose-prod.yml build --no-cache $SERVICES"
-else
-  echo -e "${YELLOW}Skipping rebuild; will start services using existing images${NC}"
-  export DOCKER_BUILDKIT=0
-  export COMPOSE_DOCKER_CLI_BUILD=0
-  BUILD_CMD=""
-fi
-
-if [ -n "$BUILD_CMD" ]; then
-  echo -e "${BLUE}Running build command:${NC} $BUILD_CMD"
-  DOPPLER_BACKEND_TOKEN="$DOPPLER_BACKEND_TOKEN" \
-  DOPPLER_PLATFORM_TOKEN="$DOPPLER_PLATFORM_TOKEN" \
-  DOPPLER_LANDING_TOKEN="$DOPPLER_LANDING_TOKEN" \
-  $BUILD_CMD
-  BUILD_EXIT=$?
-else
-  BUILD_EXIT=0
-fi
-
-# Start services (up)
-echo -e "${BLUE}Starting services (docker compose up -d --force-recreate)...${NC}"
 DOPPLER_BACKEND_TOKEN="$DOPPLER_BACKEND_TOKEN" \
 DOPPLER_PLATFORM_TOKEN="$DOPPLER_PLATFORM_TOKEN" \
 DOPPLER_LANDING_TOKEN="$DOPPLER_LANDING_TOKEN" \
 docker compose -f docker-compose-prod.yml up -d --force-recreate $SERVICES
 UP_EXIT=$?
 
-# Immediately prune build cache after the build to reclaim space.
-  # --all removes all builder cache (most aggressive). Replace with a filter if you want gentler behavior.
-  echo -e "${YELLOW}Pruning Docker BuildKit cache (aggressive)...${NC}"
-  docker builder prune -f --all || true
+# Prune build cache to reclaim space
+# echo -e "${YELLOW}Pruning Docker BuildKit cache...${NC}"
+# docker builder prune -f --all || true
 
-
-if [ "$BUILD_EXIT" -ne 0 ] || [ "$UP_EXIT" -ne 0 ]; then
+if [ "$UP_EXIT" -ne 0 ]; then
   echo -e "${YELLOW}⚠ Deployment failed, attempting rollback to previous images...${NC}"
   # Retag prev as latest only if prev exists and service is selected
   if [[ "$SERVICES" == *"backend"* ]]; then
