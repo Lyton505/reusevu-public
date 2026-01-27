@@ -1,4 +1,3 @@
-import type { LucideIcon } from 'lucide-react';
 import {
     LayoutGrid,
     Shirt,
@@ -13,6 +12,7 @@ import {
     Gamepad2,
     Car,
     Ellipsis,
+    type LucideIcon,
 } from 'lucide-react';
 
 /**

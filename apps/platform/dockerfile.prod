@@ -16,6 +16,7 @@ RUN --mount=type=secret,id=doppler_platform_token \
 
 COPY pnpm-workspace.yaml package.json pnpm-lock.yaml .npmrc ./
 COPY apps/platform/package.json ./apps/platform/
+COPY packages/shared-types/package.json ./packages/shared-types/
 
 # Install all dependencies for the platform and its workspace dependencies
 RUN --mount=type=secret,id=doppler_platform_token \
@@ -23,6 +24,7 @@ RUN --mount=type=secret,id=doppler_platform_token \
     pnpm install --frozen-lockfile
 
 COPY apps/platform ./apps/platform
+COPY packages/shared-types ./packages/shared-types
 WORKDIR /repo/apps/platform
 
 # Rebuild node_modules after copying source files to ensure proper linking
