@@ -37,10 +37,55 @@ read -r DOPPLER_LANDING_TOKEN
 # echo -e "${GREEN}Enter GRAFANA_LOKI_API_KEY:${NC}"
 # read -r GRAFANA_LOKI_API_KEY
 
+# Ask which services to rebuild/restart
+echo ""
+echo -e "${YELLOW}Which services do you want to rebuild and restart?${NC}"
+echo "1. backend"
+echo "2. platform"
+echo "3. landing"
+echo "0. all (default)"
+echo ""
+echo -e "${GREEN}Enter your choice (0-3) [default: 0]:${NC}"
+read -r SERVICE_CHOICE
+
+# Set default to all if empty
+if [ -z "$SERVICE_CHOICE" ]; then
+    SERVICE_CHOICE=0
+fi
+
+# Determine which services to process
+case $SERVICE_CHOICE in
+    1)
+        SERVICES="backend"
+        SERVICES_DISPLAY="• backend"
+        ;;
+    2)
+        SERVICES="platform"
+        SERVICES_DISPLAY="• platform"
+        ;;
+    3)
+        SERVICES="landing"
+        SERVICES_DISPLAY="• landing"
+        ;;
+    0)
+        SERVICES="backend platform landing ingestion-worker"
+        SERVICES_DISPLAY="• backend\n• platform\n• landing\n• ingestion-worker"
+        ;;
+    *)
+        echo -e "${RED}Invalid choice. Defaulting to all services.${NC}"
+        SERVICES="backend platform landing ingestion-worker"
+        SERVICES_DISPLAY="• backend\n• platform\n• landing\n• ingestion-worker"
+        ;;
+esac
+
+echo ""
+echo -e "${BLUE}Selected services: $(echo $SERVICES | tr ' ' ', ')${NC}"
+
 # Ask if user wants to rebuild
 echo ""
 echo -e "${YELLOW}Do you want to force rebuild images? (y/N):${NC}"
 read -r REBUILD
+
 
 tag_if_exists() {
   local src="$1" dst="$2"
@@ -52,12 +97,20 @@ tag_if_exists() {
   fi
 }
 
-
+# Tag images for rollback based on selected services
 echo -e "${YELLOW}Attempting to tag current images for rollback...${NC}"
-tag_if_exists "lyton505/reusevu:backend-latest" "lyton505/reusevu:backend-prev"
-tag_if_exists "lyton505/reusevu:platform-latest" "lyton505/reusevu:platform-prev"
-tag_if_exists "lyton505/reusevu:landing-latest" "lyton505/reusevu:landing-prev"
-tag_if_exists "lyton505/reusevu:ingestion-worker-latest" "lyton505/reusevu:ingestion-worker-prev"
+if [[ "$SERVICES" == *"backend"* ]]; then
+  tag_if_exists "lyton505/reusevu:backend-latest" "lyton505/reusevu:backend-prev"
+fi
+if [[ "$SERVICES" == *"platform"* ]]; then
+  tag_if_exists "lyton505/reusevu:platform-latest" "lyton505/reusevu:platform-prev"
+fi
+if [[ "$SERVICES" == *"landing"* ]]; then
+  tag_if_exists "lyton505/reusevu:landing-latest" "lyton505/reusevu:landing-prev"
+fi
+if [[ "$SERVICES" == *"ingestion-worker"* ]]; then
+  tag_if_exists "lyton505/reusevu:ingestion-worker-latest" "lyton505/reusevu:ingestion-worker-prev"
+fi
 
 
 # Validate tokens
@@ -84,13 +137,13 @@ echo ""
 export DOCKER_BUILDKIT=0
 export COMPOSE_DOCKER_CLI_BUILD=0
 
-# # Build command with optional --build flag
+# Build command with optional --build flag
 BUILD_FLAG="--no-build"
 if [[ "$REBUILD" =~ ^[Yy]$ ]]; then
   echo -e "${YELLOW}Force rebuilding images with BuildKit enabled...${NC}"
   export DOCKER_BUILDKIT=1
   export COMPOSE_DOCKER_CLI_BUILD=1
-  BUILD_CMD="docker compose -f docker-compose-prod.yml build --no-cache backend platform landing ingestion-worker"
+  BUILD_CMD="docker compose -f docker-compose-prod.yml build --no-cache $SERVICES"
 else
   echo -e "${YELLOW}Skipping rebuild; will start services using existing images${NC}"
   export DOCKER_BUILDKIT=0
@@ -114,22 +167,30 @@ echo -e "${BLUE}Starting services (docker compose up -d --force-recreate)...${NC
 DOPPLER_BACKEND_TOKEN="$DOPPLER_BACKEND_TOKEN" \
 DOPPLER_PLATFORM_TOKEN="$DOPPLER_PLATFORM_TOKEN" \
 DOPPLER_LANDING_TOKEN="$DOPPLER_LANDING_TOKEN" \
-docker compose -f docker-compose-prod.yml up -d --force-recreate backend platform landing ingestion-worker
+docker compose -f docker-compose-prod.yml up -d --force-recreate $SERVICES
 UP_EXIT=$?
 
 if [ "$BUILD_EXIT" -ne 0 ] || [ "$UP_EXIT" -ne 0 ]; then
   echo -e "${YELLOW}⚠ Deployment failed, attempting rollback to previous images...${NC}"
-  # Retag prev as latest only if prev exists
-  tag_if_exists "lyton505/reusevu:backend-prev" "lyton505/reusevu:backend-latest"
-  tag_if_exists "lyton505/reusevu:platform-prev" "lyton505/reusevu:platform-latest"
-  tag_if_exists "lyton505/reusevu:landing-prev" "lyton505/reusevu:landing-latest"
-  tag_if_exists "lyton505/reusevu:ingestion-worker-prev" "lyton505/reusevu:ingestion-worker-latest"
+  # Retag prev as latest only if prev exists and service is selected
+  if [[ "$SERVICES" == *"backend"* ]]; then
+    tag_if_exists "lyton505/reusevu:backend-prev" "lyton505/reusevu:backend-latest"
+  fi
+  if [[ "$SERVICES" == *"platform"* ]]; then
+    tag_if_exists "lyton505/reusevu:platform-prev" "lyton505/reusevu:platform-latest"
+  fi
+  if [[ "$SERVICES" == *"landing"* ]]; then
+    tag_if_exists "lyton505/reusevu:landing-prev" "lyton505/reusevu:landing-latest"
+  fi
+  if [[ "$SERVICES" == *"ingestion-worker"* ]]; then
+    tag_if_exists "lyton505/reusevu:ingestion-worker-prev" "lyton505/reusevu:ingestion-worker-latest"
+  fi
 
   echo -e "${BLUE}Restarting services with previous images...${NC}"
   DOPPLER_BACKEND_TOKEN="$DOPPLER_BACKEND_TOKEN" \
   DOPPLER_PLATFORM_TOKEN="$DOPPLER_PLATFORM_TOKEN" \
   DOPPLER_LANDING_TOKEN="$DOPPLER_LANDING_TOKEN" \
-  docker compose -f docker-compose-prod.yml up -d --force-recreate backend platform landing || {
+  docker compose -f docker-compose-prod.yml up -d --force-recreate $SERVICES || {
       echo -e "${RED}✗ Rollback failed - manual intervention required${NC}"
 
 
@@ -143,7 +204,7 @@ if [ "$BUILD_EXIT" -ne 0 ] || [ "$UP_EXIT" -ne 0 ]; then
           -d @- \
           "$WEBHOOK_URL" <<EOF
 {
-  "content": "🚨🚨 **CRITICAL: Deployment and rollback failed**\n**Host:** $HOSTNAME\n**Started:** $DEPLOY_TIME\n**Failed at:** $END_DEPLOY_TIME\n**Build duration:** $((BUILD_DURATION / 60)) minutes\n**Status:** Both new deployment and rollback failed - manual intervention required\n**Services:**\n• backend\n• platform\n• landing \n• ingestion-worker"
+  "content": "🚨🚨 **CRITICAL: Deployment and rollback failed**\n**Host:** $HOSTNAME\n**Started:** $DEPLOY_TIME\n**Failed at:** $END_DEPLOY_TIME\n**Build duration:** $((BUILD_DURATION / 60)) minutes\n**Status:** Both new deployment and rollback failed - manual intervention required\n**Services:**\n$SERVICES_DISPLAY"
 }
 EOF
 
@@ -164,7 +225,7 @@ EOF
           -d @- \
           "$WEBHOOK_URL" <<EOF
 {
-  "content": "⚠️ **Deployment rolled back**\n**Host:** $HOSTNAME\n**Started:** $DEPLOY_TIME\n**Rolled back at:** $END_DEPLOY_TIME\n**Build duration:** $((BUILD_DURATION / 60)) minutes\n**Status:** New deployment failed, reverted to previous images\n**Services:**\n• backend\n• worker-image\n• worker-sms\n• worker-email\n• worker-discord\n• platform"
+  "content": "⚠️ **Deployment rolled back**\n**Host:** $HOSTNAME\n**Started:** $DEPLOY_TIME\n**Rolled back at:** $END_DEPLOY_TIME\n**Build duration:** $((BUILD_DURATION / 60)) minutes\n**Status:** New deployment failed, reverted to previous images\n**Services:**\n$SERVICES_DISPLAY"
 }
 EOF
 else
@@ -181,7 +242,7 @@ else
       -d @- \
       "$WEBHOOK_URL" <<EOF
 {
-  "content": "🚀 **Deployment successful**\n**Host:** $HOSTNAME\n**Started:** $DEPLOY_TIME\n**Completed:** $END_DEPLOY_TIME\n**Build duration:** $((BUILD_DURATION / 60)) minutes\n**Services:**\n• backend\n• worker-image\n• worker-sms\n• worker-email\n• worker-discord\n• platform"
+  "content": "🚀 **Deployment successful**\n**Host:** $HOSTNAME\n**Started:** $DEPLOY_TIME\n**Completed:** $END_DEPLOY_TIME\n**Build duration:** $((BUILD_DURATION / 60)) minutes\n**Services:**\n$SERVICES_DISPLAY"
 }
 EOF
 fi
