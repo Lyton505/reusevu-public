@@ -42,25 +42,34 @@ async function getRecentListings(): Promise<RecentListingsResponse> {
 
         if (!baseUrl) {
             console.warn(
-                'getRecentListings: no baseUrl configured — returning empty list'
+                '[Landing API] getRecentListings: no baseUrl configured — returning empty list'
             );
             return { listings: [], total: 0 };
         }
+
+        console.log(`[Landing API] GET ${baseUrl}/public/publicItems`);
+        const startTime = Date.now();
 
         const response = await fetch(`${baseUrl}/public/publicItems`, {
             cache: 'no-store', // Always fetch fresh data
         });
 
+        const duration = Date.now() - startTime;
+        console.log(
+            `[Landing API] ${response.status} GET /public/publicItems (${duration}ms)`
+        );
+
         if (!response.ok) {
             console.error(
-                'Failed to fetch recent listings:',
-                response.statusText
+                `[Landing API] Failed to fetch recent listings: ${response.status} ${response.statusText}`
             );
             throw new Error('Failed to fetch listings');
         }
 
         const data = await response.json();
-        console.log('Fetched recent listings successfully');
+        console.log(
+            `[Landing API] Fetched ${data.items?.length || 0} recent listings successfully`
+        );
 
         // Backend returns { items: [] }, map to { listings: [], total: 0 }
         return {
@@ -68,6 +77,9 @@ async function getRecentListings(): Promise<RecentListingsResponse> {
             total: data.items?.length || 0,
         };
     } catch (error) {
+        console.error('[Landing API] Error fetching recent listings:', error);
+        console.log('[Landing API] Attempting fallback to localhost:4085');
+
         const response = await fetch(
             `https://localhost:4085/api/public/home/recent?limit=25`,
             {
@@ -75,7 +87,6 @@ async function getRecentListings(): Promise<RecentListingsResponse> {
             }
         );
 
-        console.error('Error fetching recent listings:', error);
         return response.json();
     }
 }
