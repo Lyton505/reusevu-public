@@ -72,9 +72,9 @@ services:
         mem_limit: 1g
         mem_reservation: 512m
         networks:
-            - docker_shared_net:
-                  aliases:
-                      - reusevu-backend
+            docker_shared_net:
+                aliases:
+                    - reusevu-backend
 
     ingestion-worker:
         image: lyton505/reusevu-backend-latest
