@@ -43,7 +43,7 @@ echo -e "${YELLOW}Which services do you want to rebuild and restart?${NC}"
 echo "1. backend"
 echo "2. platform"
 echo "3. landing"
-echo "0. all (default)"
+echo "0. all + workers (default)"
 echo ""
 echo -e "${GREEN}Enter your choice (0-3) [default: 0]:${NC}"
 read -r SERVICE_CHOICE
