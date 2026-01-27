@@ -38,7 +38,7 @@ export const metadata: Metadata = {
  */
 async function getRecentListings(): Promise<RecentListingsResponse> {
     try {
-        const baseUrl = appConfig.backendBaseUrl;
+        const baseUrl = appConfig.dockerBackendBaseUrl;
 
         const response = await fetch(`${baseUrl}/public/publicItems`, {
             cache: 'no-store', // Always fetch fresh data
