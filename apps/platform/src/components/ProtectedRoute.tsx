@@ -50,5 +50,14 @@ export function ProtectedRoute({ children }: { children: React.ReactNode }) {
         );
     }
 
+    // Public routes that don't require authentication
+    const publicPaths = ['/login', '/verify', '/terms', '/privacy'];
+    const isPublicPath = publicPaths.some((path) => pathname.startsWith(path));
+
+    // Only render children if public path or user is authenticated and verified
+    if (!isPublicPath && (!user || !user.emailVerified)) {
+        return null; // Don't render anything while redirecting to prevent flicker
+    }
+
     return <>{children}</>;
 }

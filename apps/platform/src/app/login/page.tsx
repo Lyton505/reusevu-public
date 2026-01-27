@@ -73,28 +73,6 @@ export default function LoginPage() {
             <div className="w-full lg:w-1/2 flex items-center justify-center p-8 bg-linear-to-br from-blue-200 via-purple-200 to-pink-200">
                 <div className="w-full max-w-md">
                     <div className="bg-white rounded-3xl shadow-2xl p-8 sm:p-12">
-                        {/* Close button */}
-                        <button
-                            onClick={() => router.push('/')}
-                            className="absolute top-8 left-8 p-2 hover:bg-gray-100 rounded-full transition-colors"
-                            aria-label="Close"
-                        >
-                            <svg
-                                xmlns="http://www.w3.org/2000/svg"
-                                className="h-6 w-6"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                stroke="currentColor"
-                            >
-                                <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    strokeWidth={2}
-                                    d="M6 18L18 6M6 6l12 12"
-                                />
-                            </svg>
-                        </button>
-
                         {/* Heading */}
                         <div className="text-center mb-8">
                             <h1 className="text-2xl font-bold mb-3">

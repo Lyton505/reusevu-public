@@ -68,13 +68,13 @@ case $SERVICE_CHOICE in
         SERVICES_DISPLAY="• landing"
         ;;
     0)
-        SERVICES="backend platform landing ingestion-worker"
-        SERVICES_DISPLAY="• backend\n• platform\n• landing\n• ingestion-worker"
+        SERVICES="backend platform landing ingestion-worker polling-worker"
+        SERVICES_DISPLAY="• backend\n• platform\n• landing\n• ingestion-worker\n• polling-worker"
         ;;
     *)
         echo -e "${RED}Invalid choice. Defaulting to all services.${NC}"
-        SERVICES="backend platform landing ingestion-worker"
-        SERVICES_DISPLAY="• backend\n• platform\n• landing\n• ingestion-worker"
+        SERVICES="backend platform landing ingestion-worker polling-worker"
+        SERVICES_DISPLAY="• backend\n• platform\n• landing\n• ingestion-worker\n• polling-worker"
         ;;
 esac
 
@@ -110,6 +110,9 @@ if [[ "$SERVICES" == *"landing"* ]]; then
 fi
 if [[ "$SERVICES" == *"ingestion-worker"* ]]; then
   tag_if_exists "lyton505/reusevu:ingestion-worker-latest" "lyton505/reusevu:ingestion-worker-prev"
+fi
+if [[ "$SERVICES" == *"polling-worker"* ]]; then
+  tag_if_exists "lyton505/reusevu:polling-worker-latest" "lyton505/reusevu:polling-worker-prev"
 fi
 
 
@@ -184,6 +187,9 @@ if [ "$BUILD_EXIT" -ne 0 ] || [ "$UP_EXIT" -ne 0 ]; then
   fi
   if [[ "$SERVICES" == *"ingestion-worker"* ]]; then
     tag_if_exists "lyton505/reusevu:ingestion-worker-prev" "lyton505/reusevu:ingestion-worker-latest"
+  fi
+  if [[ "$SERVICES" == *"polling-worker"* ]]; then
+    tag_if_exists "lyton505/reusevu:polling-worker-prev" "lyton505/reusevu:polling-worker-latest"
   fi
 
   echo -e "${BLUE}Restarting services with previous images...${NC}"
