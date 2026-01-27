@@ -4,6 +4,7 @@
 FROM node:20-alpine AS builder
 WORKDIR /repo
 
+# Install Doppler CLI
 RUN wget -q -t3 'https://packages.doppler.com/public/cli/rsa.8004D9FF50437357.key' -O /etc/apk/keys/cli@doppler-8004D9FF50437357.rsa.pub && \
     echo 'https://packages.doppler.com/public/cli/alpine/any-version/main' | tee -a /etc/apk/repositories && \
     apk add doppler=3.75.1
@@ -57,6 +58,8 @@ COPY --from=builder /repo/.npmrc ./
 COPY --from=builder /repo/apps/platform/.next ./apps/platform/.next
 COPY --from=builder /repo/apps/platform/public ./apps/platform/public
 COPY --from=builder /repo/apps/platform/package.json ./apps/platform/package.json
+
+COPY --from=builder /repo/packages ./packages
 
 RUN pnpm install --prod --frozen-lockfile --filter ./apps/platform... --ignore-scripts
 

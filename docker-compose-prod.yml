@@ -5,18 +5,41 @@ services:
             dockerfile: apps/platform/dockerfile.prod
             secrets:
                 - doppler_token
-        image: lyton505/saychale:platform-latest
-        container_name: saychale-platform
+        image: lyton505/reusevu:platform-latest
         restart: unless-stopped
         ports:
-            - "127.0.0.1:3091:3000"
+            - "127.0.0.1:4091:4080"
         volumes: []
         working_dir: /app/apps/platform
         environment:
             - NODE_ENV=production
-            - DOPPLER_TOKEN=${DOPPLER_FRONTEND_TOKEN}
-            - DOPPLER_PROJECT=saychale
-            - DOPPLER_CONFIG=prd_frontend
+            - DOPPLER_TOKEN=${DOPPLER_PLATFORM_TOKEN}
+            - DOPPLER_PROJECT=reusevu
+            - DOPPLER_CONFIG=prd_platform
+            - CI=true
+            - TZ=America/Chicago
+        depends_on:
+            - backend
+        mem_limit: 1g
+        mem_reservation: 512m
+
+    landing:
+        build:
+            context: .
+            dockerfile: apps/landing/dockerfile.prod
+            secrets:
+                - doppler_token
+        image: lyton505/reusevu:landing-latest
+        restart: unless-stopped
+        ports:
+            - "127.0.0.1:4095:4085"
+        volumes: []
+        working_dir: /app/apps/landing
+        environment:
+            - NODE_ENV=production
+            - DOPPLER_TOKEN=${DOPPLER_LANDING_TOKEN}
+            - DOPPLER_PROJECT=reusevu
+            - DOPPLER_CONFIG=prd_landing
             - CI=true
             - TZ=America/Chicago
         depends_on:
@@ -30,8 +53,7 @@ services:
             dockerfile: apps/backend/dockerfile.prod
             secrets:
                 - doppler_token
-        image: lyton505/reusevu-backend-prod
-        container_name: reusevu-backend
+        image: lyton505/reusevu-backend-latest
         restart: unless-stopped
         ports:
             - "127.0.0.1:4040:3045"
@@ -45,15 +67,11 @@ services:
             - TZ=America/Chicago
         mem_limit: 1g
         mem_reservation: 512m
+        networks:
+            - docker_shared_net
 
     ingestion-worker:
-        build:
-            context: .
-            dockerfile: apps/backend/dockerfile.prod
-            secrets:
-                - doppler_token
-        image: lyton505/reusevu-backend-prod
-        container_name: reusevu-ingestion-worker
+        image: lyton505/reusevu-backend-latest
         restart: unless-stopped
         volumes: []
         working_dir: /app/apps/backend
@@ -65,8 +83,16 @@ services:
             - TZ=America/Chicago
         mem_limit: 1g
         mem_reservation: 512m
+        depends_on:
+            - backend
         command: ["node", "dist/src/scripts/startIngestionWorker.js"]
+        networks:
+            - docker_shared_net
 
 secrets:
     doppler_token:
         environment: DOPPLER_TOKEN
+
+networks:
+    docker_shared_net:
+        external: true
