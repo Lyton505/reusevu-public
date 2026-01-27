@@ -42,20 +42,23 @@ echo ""
 echo -e "${YELLOW}Do you want to force rebuild images? (y/N):${NC}"
 read -r REBUILD
 
+tag_if_exists() {
+  local src="$1" dst="$2"
+  if docker image inspect "$src" > /dev/null 2>&1; then
+    docker tag "$src" "$dst" 2>/dev/null || true
+    echo "Tagged $src -> $dst"
+  else
+    echo "Image $src not present locally; skipping tag $dst"
+  fi
+}
 
-echo -e "${YELLOW}Tagging current images for rollback...${NC}"
 
-docker tag lyton505/reusevu:backend-latest \
-           lyton505/reusevu:backend-prev 2>/dev/null || true
+echo -e "${YELLOW}Attempting to tag current images for rollback...${NC}"
+tag_if_exists "lyton505/reusevu:backend-latest" "lyton505/reusevu:backend-prev"
+tag_if_exists "lyton505/reusevu:platform-latest" "lyton505/reusevu:platform-prev"
+tag_if_exists "lyton505/reusevu:landing-latest" "lyton505/reusevu:landing-prev"
+tag_if_exists "lyton505/reusevu:ingestion-worker-latest" "lyton505/reusevu:ingestion-worker-prev"
 
-docker tag lyton505/reusevu:platform-latest \
-           lyton505/reusevu:platform-prev 2>/dev/null || true
-
-docker tag lyton505/reusevu:landing-latest \
-           lyton505/reusevu:landing-prev 2>/dev/null || true
-
-docker tag lyton505/reusevu:ingestion-worker-latest \
-           lyton505/reusevu:ingestion-worker-prev 2>/dev/null || true
 
 # Validate tokens
 if [ -z "$DOPPLER_BACKEND_TOKEN" ]; then
@@ -84,83 +87,74 @@ export COMPOSE_DOCKER_CLI_BUILD=0
 # # Build command with optional --build flag
 BUILD_FLAG="--no-build"
 if [[ "$REBUILD" =~ ^[Yy]$ ]]; then
-    BUILD_FLAG="--build"
-    echo -e "${YELLOW}Force rebuilding images...${NC}"
+  echo -e "${YELLOW}Force rebuilding images with BuildKit enabled...${NC}"
+  export DOCKER_BUILDKIT=1
+  export COMPOSE_DOCKER_CLI_BUILD=1
+  BUILD_CMD="docker compose -f docker-compose-prod.yml build --no-cache backend platform landing ingestion-worker"
+else
+  echo -e "${YELLOW}Skipping rebuild; will start services using existing images${NC}"
+  export DOCKER_BUILDKIT=0
+  export COMPOSE_DOCKER_CLI_BUILD=0
+  BUILD_CMD=""
 fi
 
+if [ -n "$BUILD_CMD" ]; then
+  echo -e "${BLUE}Running build command:${NC} $BUILD_CMD"
+  DOPPLER_BACKEND_TOKEN="$DOPPLER_BACKEND_TOKEN" \
+  DOPPLER_PLATFORM_TOKEN="$DOPPLER_PLATFORM_TOKEN" \
+  DOPPLER_LANDING_TOKEN="$DOPPLER_LANDING_TOKEN" \
+  $BUILD_CMD
+  BUILD_EXIT=$?
+else
+  BUILD_EXIT=0
+fi
+
+# Start services (up)
+echo -e "${BLUE}Starting services (docker compose up -d --force-recreate)...${NC}"
 DOPPLER_BACKEND_TOKEN="$DOPPLER_BACKEND_TOKEN" \
 DOPPLER_PLATFORM_TOKEN="$DOPPLER_PLATFORM_TOKEN" \
 DOPPLER_LANDING_TOKEN="$DOPPLER_LANDING_TOKEN" \
-docker compose -f docker-compose-prod.yml $BUILD_FLAG --no-cache \
-  backend platform landing ingestion-worker
+docker compose -f docker-compose-prod.yml up -d --force-recreate backend platform landing ingestion-worker
+UP_EXIT=$?
 
-# Run docker compose command
-DOPPLER_BACKEND_TOKEN="$DOPPLER_BACKEND_TOKEN" \
-DOPPLER_PLATFORM_TOKEN="$DOPPLER_PLATFORM_TOKEN" \
-DOPPLER_LANDING_TOKEN="$DOPPLER_LANDING_TOKEN" \
-docker compose -f docker-compose-prod.yml up -d --force-recreate \
-  backend platform landing ingestion-worker
+if [ "$BUILD_EXIT" -ne 0 ] || [ "$UP_EXIT" -ne 0 ]; then
+  echo -e "${YELLOW}⚠ Deployment failed, attempting rollback to previous images...${NC}"
+  # Retag prev as latest only if prev exists
+  tag_if_exists "lyton505/reusevu:backend-prev" "lyton505/reusevu:backend-latest"
+  tag_if_exists "lyton505/reusevu:platform-prev" "lyton505/reusevu:platform-latest"
+  tag_if_exists "lyton505/reusevu:landing-prev" "lyton505/reusevu:landing-latest"
+  tag_if_exists "lyton505/reusevu:ingestion-worker-prev" "lyton505/reusevu:ingestion-worker-latest"
 
-# Check exit status
-if [ $? -eq 0 ]; then
-    echo ""
-    echo -e "${GREEN}✓ Services started successfully${NC}"
-    echo ""
-    echo -e "${BLUE}Platform accessible at: http://localhost:4091${NC}"
+  echo -e "${BLUE}Restarting services with previous images...${NC}"
+  DOPPLER_BACKEND_TOKEN="$DOPPLER_BACKEND_TOKEN" \
+  DOPPLER_PLATFORM_TOKEN="$DOPPLER_PLATFORM_TOKEN" \
+  DOPPLER_LANDING_TOKEN="$DOPPLER_LANDING_TOKEN" \
+  docker compose -f docker-compose-prod.yml up -d --force-recreate backend platform landing || {
+      echo -e "${RED}✗ Rollback failed - manual intervention required${NC}"
 
-    # Cleanup dangling images (safe)
-    echo -e "${YELLOW}Cleaning up dangling Docker images...${NC}"
-    # docker builder prune -af
-    # docker system prune -af
-    # docker image prune -f || echo "Prune skipped"
 
-    END_TIMESTAMP=$(date +%s)
-    END_DEPLOY_TIME=$(TZ='America/Chicago' date '+%Y-%m-%d %H:%M:%S %Z')
-    BUILD_DURATION=$((END_TIMESTAMP - START_TIMESTAMP))
-
-    # ---- deploy notification ----
-    curl -X POST \
-      -H "Content-Type: application/json" \
-      -d @- \
-      "$WEBHOOK_URL" <<EOF
+      END_TIMESTAMP=$(date +%s)
+        END_DEPLOY_TIME=$(TZ='America/Chicago' date '+%Y-%m-%d %H:%M:%S %Z')
+        BUILD_DURATION=$((END_TIMESTAMP - START_TIMESTAMP))
+        
+        # ---- complete failure notification ----
+        curl -X POST \
+          -H "Content-Type: application/json" \
+          -d @- \
+          "$WEBHOOK_URL" <<EOF
 {
-  "content": "🚀 **Deployment successful**\n**Host:** $HOSTNAME\n**Started:** $DEPLOY_TIME\n**Completed:** $END_DEPLOY_TIME\n**Build duration:** $((BUILD_DURATION / 60)) minutes\n**Services:**\n• backend\n• worker-image\n• worker-sms\n• worker-email\n• worker-discord\n• platform"
+  "content": "🚨🚨 **CRITICAL: Deployment and rollback failed**\n**Host:** $HOSTNAME\n**Started:** $DEPLOY_TIME\n**Failed at:** $END_DEPLOY_TIME\n**Build duration:** $((BUILD_DURATION / 60)) minutes\n**Status:** Both new deployment and rollback failed - manual intervention required\n**Services:**\n• backend\n• platform\n• landing \n• ingestion-worker"
 }
 EOF
 
-else
-    echo ""
-    echo -e "${YELLOW}⚠ Deployment failed, attempting rollback to previous images...${NC}"
-    
-    # Rollback: retag previous images as latest
-    docker tag lyton505/reusevu:backend-prev \
-               lyton505/reusevu:backend-latest 2>/dev/null || true
-    
-    docker tag lyton505/reusevu:platform-prev \
-               lyton505/reusevu:platform-latest 2>/dev/null || true
+      exit 1
+  }
+  echo -e "${GREEN}✓ Rollback successful${NC}"
 
-    docker tag lyton505/reusevu:landing-prev \
-               lyton505/reusevu:landing-latest 2>/dev/null || true 
-
-    docker tag lyton505/reusevu:ingestion-worker-prev \
-               lyton505/reusevu:ingestion-worker-latest 2>/dev/null || true
-    
-    echo -e "${BLUE}Restarting services with previous images...${NC}"
-    
-    # Attempt to start with previous images
-    DOPPLER_BACKEND_TOKEN="$DOPPLER_BACKEND_TOKEN" \
-    DOPPLER_PLATFORM_TOKEN="$DOPPLER_PLATFORM_TOKEN" \
-    DOPPLER_LANDING_TOKEN="$DOPPLER_LANDING_TOKEN" \
-    docker compose -f docker-compose-prod.yml up -d --force-recreate \
-      backend platform landing
-    
-    if [ $? -eq 0 ]; then
-        echo ""
-        echo -e "${GREEN}✓ Rollback successful - running previous version${NC}"
-        echo ""
+  echo ""
         echo -e "${BLUE}Platform accessible at: http://localhost:3091${NC}"
-        
-        END_TIMESTAMP=$(date +%s)
+
+  END_TIMESTAMP=$(date +%s)
         END_DEPLOY_TIME=$(TZ='America/Chicago' date '+%Y-%m-%d %H:%M:%S %Z')
         BUILD_DURATION=$((END_TIMESTAMP - START_TIMESTAMP))
         
@@ -173,24 +167,21 @@ else
   "content": "⚠️ **Deployment rolled back**\n**Host:** $HOSTNAME\n**Started:** $DEPLOY_TIME\n**Rolled back at:** $END_DEPLOY_TIME\n**Build duration:** $((BUILD_DURATION / 60)) minutes\n**Status:** New deployment failed, reverted to previous images\n**Services:**\n• backend\n• worker-image\n• worker-sms\n• worker-email\n• worker-discord\n• platform"
 }
 EOF
-    else
-        echo ""
-        echo -e "${RED}✗ Rollback failed - manual intervention required${NC}"
-        
-        END_TIMESTAMP=$(date +%s)
-        END_DEPLOY_TIME=$(TZ='America/Chicago' date '+%Y-%m-%d %H:%M:%S %Z')
-        BUILD_DURATION=$((END_TIMESTAMP - START_TIMESTAMP))
-        
-        # ---- complete failure notification ----
-        curl -X POST \
-          -H "Content-Type: application/json" \
-          -d @- \
-          "$WEBHOOK_URL" <<EOF
+else
+  echo -e "${GREEN}✓ Services started successfully${NC}"
+  echo -e "${BLUE}Platform accessible at: http://localhost:4091${NC}"
+
+  END_TIMESTAMP=$(date +%s)
+    END_DEPLOY_TIME=$(TZ='America/Chicago' date '+%Y-%m-%d %H:%M:%S %Z')
+    BUILD_DURATION=$((END_TIMESTAMP - START_TIMESTAMP))
+
+    # ---- deploy notification ----
+    curl -X POST \
+      -H "Content-Type: application/json" \
+      -d @- \
+      "$WEBHOOK_URL" <<EOF
 {
-  "content": "🚨🚨 **CRITICAL: Deployment and rollback failed**\n**Host:** $HOSTNAME\n**Started:** $DEPLOY_TIME\n**Failed at:** $END_DEPLOY_TIME\n**Build duration:** $((BUILD_DURATION / 60)) minutes\n**Status:** Both new deployment and rollback failed - manual intervention required\n**Services:**\n• backend\n• worker-image\n• worker-sms\n• worker-email\n• worker-discord\n• platform"
+  "content": "🚀 **Deployment successful**\n**Host:** $HOSTNAME\n**Started:** $DEPLOY_TIME\n**Completed:** $END_DEPLOY_TIME\n**Build duration:** $((BUILD_DURATION / 60)) minutes\n**Services:**\n• backend\n• worker-image\n• worker-sms\n• worker-email\n• worker-discord\n• platform"
 }
 EOF
-        
-        exit 1
-    fi
 fi
