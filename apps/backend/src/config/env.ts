@@ -98,7 +98,7 @@ const configSchema = z
         //     .min(1, 'Discord Public Key is required'),
         // DISCORD_BOT_TOKEN: z.string().min(1, 'Discord Bot Token is required'),
 
-        SENTRY_DSN: z.string().default('123'),
+        SENTRY_DSN: z.string().min(1, 'Sentry DSN is required'),
         GROUPME_TOKEN: z.string().min(1, 'GroupMe Token is required'),
 
         // ZeptoMail Configuration
