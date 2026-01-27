@@ -9,7 +9,7 @@ if (config.NODE_ENV === 'development') {
 
     // sentry should not use default dsn in production
     if (
-        config.NODE_ENV == 'production' &&
+        config.NODE_ENV === 'production' &&
         (!config.SENTRY_DSN || config.SENTRY_DSN === '123')
     ) {
         logger.error(

@@ -41,14 +41,23 @@ const start = async () => {
         // Enable CORS
         await server.register(cors, {
             // Reflect request origin
-            methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-
-            // toDo: add prod frontend domains
             origin: [
                 'http://localhost:4080',
                 'https://reusevu.com',
                 'https://app.reusevu.com',
             ],
+            methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+            allowedHeaders: [
+                'Content-Type',
+                'Authorization',
+                'X-Requested-With',
+                'Accept',
+                'Origin',
+            ],
+            exposedHeaders: ['Content-Range', 'X-Content-Range'],
+            credentials: true,
+            preflightContinue: false,
+            optionsSuccessStatus: 204,
         });
 
         // Register security headers with strict CSP
