@@ -1,0 +1,415 @@
+Database: reusedb
+
+=== public_listings ===
+[
+  {
+    v: 2,
+    key: {
+      _id: 1
+    },
+    name: '_id_'
+  }
+]
+
+=== dead_letters ===
+[
+  {
+    v: 2,
+    key: {
+      _id: 1
+    },
+    name: '_id_'
+  },
+  {
+    v: 2,
+    key: {
+      error_type: 1,
+      created_at: -1
+    },
+    name: 'error_type_created'
+  },
+  {
+    v: 2,
+    key: {
+      created_at: -1
+    },
+    name: 'created_at'
+  }
+]
+
+=== archived_messages2 ===
+[
+  {
+    v: 2,
+    key: {
+      _id: 1
+    },
+    name: '_id_'
+  },
+  {
+    v: 2,
+    key: {
+      group_id: 1,
+      created_at: -1
+    },
+    name: 'group_id_1_created_at_-1'
+  },
+  {
+    v: 2,
+    key: {
+      user_id: 1,
+      created_at: -1
+    },
+    name: 'user_id_1_created_at_-1'
+  },
+  {
+    v: 2,
+    key: {
+      'ingestion.fetched_at': -1
+    },
+    name: 'ingestion.fetched_at_-1'
+  },
+  {
+    v: 2,
+    key: {
+      base_reply_id: 1
+    },
+    name: 'base_reply_id_1',
+    sparse: true
+  },
+  {
+    v: 2,
+    key: {
+      reply_id: 1
+    },
+    name: 'reply_id_1',
+    sparse: true
+  },
+  {
+    v: 2,
+    key: {
+      group_id: 1,
+      created_at: 1,
+      _id: 1
+    },
+    name: 'group_id_1_created_at_1__id_1'
+  },
+  {
+    v: 2,
+    key: {
+      system: 1,
+      ingested: 1,
+      group_id: 1,
+      created_at: 1,
+      _id: 1
+    },
+    name: 'ingestion_tracking'
+  }
+]
+
+=== failed_img_uploads ===
+[
+  {
+    v: 2,
+    key: {
+      _id: 1
+    },
+    name: '_id_'
+  }
+]
+
+=== llm_outputs ===
+[
+  {
+    v: 2,
+    key: {
+      _id: 1
+    },
+    name: '_id_'
+  },
+  {
+    v: 2,
+    key: {
+      group_id: 1,
+      created_at: -1
+    },
+    name: 'group_created'
+  },
+  {
+    v: 2,
+    key: {
+      model: 1,
+      created_at: -1
+    },
+    name: 'model_created'
+  },
+  {
+    v: 2,
+    key: {
+      prompt_version: 1,
+      created_at: -1
+    },
+    name: 'prompt_version_created'
+  }
+]
+
+=== groupme_members ===
+[
+  {
+    v: 2,
+    key: {
+      _id: 1
+    },
+    name: '_id_'
+  },
+  {
+    v: 2,
+    key: {
+      group_id: 1,
+      user_id: 1
+    },
+    name: 'group_id_1_user_id_1',
+    unique: true
+  },
+  {
+    v: 2,
+    key: {
+      group_id: 1
+    },
+    name: 'group_id_1'
+  },
+  {
+    v: 2,
+    key: {
+      user_id: 1
+    },
+    name: 'user_id_1'
+  },
+  {
+    v: 2,
+    key: {
+      last_updated_at: -1
+    },
+    name: 'last_updated_at_-1'
+  }
+]
+
+=== listings ===
+[
+  {
+    v: 2,
+    key: {
+      _id: 1
+    },
+    name: '_id_'
+  },
+  {
+    v: 2,
+    key: {
+      group_id: 1,
+      created_at: -1
+    },
+    name: 'group_created'
+  },
+  {
+    v: 2,
+    key: {
+      category: 1,
+      status: 1,
+      created_at: -1
+    },
+    name: 'category_status_created'
+  },
+  {
+    v: 2,
+    key: {
+      user_id: 1,
+      created_at: -1
+    },
+    name: 'user_created'
+  },
+  {
+    v: 2,
+    key: {
+      status: 1,
+      created_at: -1
+    },
+    name: 'status_created'
+  }
+]
+
+=== invalid_listings ===
+[
+  {
+    v: 2,
+    key: {
+      _id: 1
+    },
+    name: '_id_'
+  },
+  {
+    v: 2,
+    key: {
+      group_id: 1,
+      rejected_at: -1
+    },
+    name: 'group_rejected'
+  },
+  {
+    v: 2,
+    key: {
+      rejected_at: -1
+    },
+    name: 'rejected_at'
+  }
+]
+
+=== aws_rejected_inputs ===
+[
+  {
+    v: 2,
+    key: {
+      _id: 1
+    },
+    name: '_id_'
+  },
+  {
+    v: 2,
+    key: {
+      group_id: 1,
+      rejected_at: -1
+    },
+    name: 'group_rejected'
+  },
+  {
+    v: 2,
+    key: {
+      rejected_at: -1
+    },
+    name: 'rejected_at'
+  }
+]
+
+=== archived_messages1 ===
+[
+  {
+    v: 2,
+    key: {
+      _id: 1
+    },
+    name: '_id_'
+  },
+  {
+    v: 2,
+    key: {
+      group_id: 1,
+      created_at: -1
+    },
+    name: 'group_id_1_created_at_-1'
+  },
+  {
+    v: 2,
+    key: {
+      user_id: 1,
+      created_at: -1
+    },
+    name: 'user_id_1_created_at_-1'
+  },
+  {
+    v: 2,
+    key: {
+      'ingestion.fetched_at': -1
+    },
+    name: 'ingestion.fetched_at_-1'
+  },
+  {
+    v: 2,
+    key: {
+      base_reply_id: 1
+    },
+    name: 'base_reply_id_1',
+    sparse: true
+  },
+  {
+    v: 2,
+    key: {
+      reply_id: 1
+    },
+    name: 'reply_id_1',
+    sparse: true
+  },
+  {
+    v: 2,
+    key: {
+      system: 1,
+      ingested: 1,
+      group_id: 1,
+      created_at: 1,
+      _id: 1
+    },
+    name: 'ingestion_tracking'
+  }
+]
+
+=== verifications ===
+[
+  {
+    v: 2,
+    key: {
+      _id: 1
+    },
+    name: '_id_'
+  },
+  {
+    v: 2,
+    key: {
+      identifier: 1,
+      consumed: 1
+    },
+    name: 'identifier_1_consumed_1'
+  }
+]
+
+=== groupme_groups ===
+[
+  {
+    v: 2,
+    key: {
+      _id: 1
+    },
+    name: '_id_'
+  },
+  {
+    v: 2,
+    key: {
+      group_id: 1
+    },
+    name: 'group_id_1',
+    unique: true
+  },
+  {
+    v: 2,
+    key: {
+      'backfill.backfill_completed': 1
+    },
+    name: 'backfill.backfill_completed_1'
+  },
+  {
+    v: 2,
+    key: {
+      created_at: -1
+    },
+    name: 'created_at_-1'
+  }
+]
+
+=== users ===
+[
+  {
+    v: 2,
+    key: {
+      _id: 1
+    },
+    name: '_id_'
+  }
+]
