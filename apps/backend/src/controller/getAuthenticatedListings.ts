@@ -125,7 +125,7 @@ export async function getAuthenticatedListings(
                         hide: 0,
                     },
                 })
-                .sort({ _id: -1 })
+                .sort({ created_at: -1 })
                 .skip(skip)
                 .limit(limit)
                 .toArray();
