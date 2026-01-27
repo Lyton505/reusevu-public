@@ -12,8 +12,6 @@ const apiPlugin: FastifyPluginAsync = async (server) => {
     server.addHook('preHandler', server.requireAuth);
 
     server.addHook('preHandler', async (request, reply) => {
-        server.log.info(`Incoming request: ${request.method} ${request.url}`);
-
         await blockNonVerifiedUsers(request, reply);
     });
 
