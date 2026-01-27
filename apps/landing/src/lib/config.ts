@@ -6,8 +6,8 @@ const appDefaults = z.object({
 });
 
 const parsedAppDefaults = appDefaults.safeParse({
-    backendBaseUrl: process.env.NEXT_PUBLIC_BACKEND_BASE_URL || '',
-    dockerBackendBaseUrl: process.env.DOCKER_BACKEND_BASE_URL || '',
+    backendBaseUrl: process.env.NEXT_PUBLIC_BACKEND_BASE_URL,
+    dockerBackendBaseUrl: process.env.DOCKER_BACKEND_BASE_URL,
 });
 
 if (!parsedAppDefaults.success) {
