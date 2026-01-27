@@ -170,6 +170,9 @@ export function Navbar() {
 
                         {/* Logout at bottom */}
                         <div className="border-t border-gray-200">
+                            <div className="py-3 px-6 text-center text-sm text-gray-400">
+                                v0.0.2-beta
+                            </div>
                             <button
                                 onClick={handleLogout}
                                 className="flex items-center gap-3 py-4 px-6 hover:bg-gray-50 w-full text-red-600"
