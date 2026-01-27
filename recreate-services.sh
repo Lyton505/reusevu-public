@@ -173,6 +173,12 @@ DOPPLER_LANDING_TOKEN="$DOPPLER_LANDING_TOKEN" \
 docker compose -f docker-compose-prod.yml up -d --force-recreate $SERVICES
 UP_EXIT=$?
 
+# Immediately prune build cache after the build to reclaim space.
+  # --all removes all builder cache (most aggressive). Replace with a filter if you want gentler behavior.
+  echo -e "${YELLOW}Pruning Docker BuildKit cache (aggressive)...${NC}"
+  docker builder prune -f --all || true
+
+
 if [ "$BUILD_EXIT" -ne 0 ] || [ "$UP_EXIT" -ne 0 ]; then
   echo -e "${YELLOW}⚠ Deployment failed, attempting rollback to previous images...${NC}"
   # Retag prev as latest only if prev exists and service is selected
