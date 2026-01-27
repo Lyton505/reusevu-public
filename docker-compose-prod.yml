@@ -60,7 +60,7 @@ services:
         image: lyton505/reusevu-backend-latest
         restart: unless-stopped
         ports:
-            - "127.0.0.1:4040:3045"
+            - "127.0.0.1:4040:4040"
         volumes: []
         working_dir: /app/apps/backend
         environment:

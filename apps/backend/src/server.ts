@@ -107,6 +107,7 @@ const start = async () => {
         await server.register(notFoundHandlerPlugin);
 
         await server.listen({
+            // default port is 4040
             port: config.BACKEND_PORT,
             host: '0.0.0.0',
             listenTextResolver: () => '', // Disable default listen logs
