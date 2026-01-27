@@ -5,7 +5,7 @@ WORKDIR /repo
 RUN corepack enable && corepack prepare pnpm@9.1.0 --activate
 
 # Install deps
-COPY pnpm-workspace.yaml package.json pnpm-lock.yaml ./
+COPY pnpm-workspace.yaml package.json pnpm-lock.yaml tsconfig_base.json ./
 COPY apps/backend/package.json ./apps/backend/
 COPY packages/shared-types/package.json ./packages/shared-types/
 RUN pnpm install --frozen-lockfile
