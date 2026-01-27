@@ -8,12 +8,8 @@ const nextConfig: NextConfig = {
         remotePatterns: [
             {
                 protocol: 'https',
-                hostname: '*.amazonaws.com',
-                pathname: '/**',
-            },
-            {
-                protocol: 'https',
-                hostname: '*.cloudfront.net',
+                hostname: 'dpylmdu7umjb3.cloudfront.net',
+                port: '',
                 pathname: '/**',
             },
             {
