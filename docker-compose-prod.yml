@@ -4,7 +4,7 @@ services:
             context: .
             dockerfile: apps/platform/dockerfile.prod
             secrets:
-                - doppler_token
+                - doppler_platform_token
         image: lyton505/reusevu:platform-latest
         restart: unless-stopped
         ports:
@@ -28,7 +28,7 @@ services:
             context: .
             dockerfile: apps/landing/dockerfile.prod
             secrets:
-                - doppler_token
+                - doppler_landing_token
         image: lyton505/reusevu:landing-latest
         restart: unless-stopped
         ports:
@@ -52,7 +52,7 @@ services:
             context: .
             dockerfile: apps/backend/dockerfile.prod
             secrets:
-                - doppler_token
+                - doppler_backend_token
         image: lyton505/reusevu-backend-latest
         restart: unless-stopped
         ports:
@@ -90,8 +90,12 @@ services:
             - docker_shared_net
 
 secrets:
-    doppler_token:
-        environment: DOPPLER_TOKEN
+    doppler_platform_token:
+        environment: DOPPLER_PLATFORM_TOKEN
+    doppler_landing_token:
+        environment: DOPPLER_LANDING_TOKEN
+    doppler_backend_token:
+        environment: DOPPLER_BACKEND_TOKEN
 
 networks:
     docker_shared_net:

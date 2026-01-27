@@ -10,28 +10,28 @@ RUN wget -q -t3 'https://packages.doppler.com/public/cli/rsa.8004D9FF50437357.ke
     apk add doppler=3.75.1
 
 # Mount Doppler token as secret (not persisted in image)
-RUN --mount=type=secret,id=doppler_token \
-    export DOPPLER_TOKEN=$(cat /run/secrets/doppler_token) && \
+RUN --mount=type=secret,id=doppler_platform_token \
+    export DOPPLER_TOKEN=$(cat /run/secrets/doppler_platform_token) && \
     corepack enable && corepack prepare pnpm@9.1.0 --activate
 
 COPY pnpm-workspace.yaml package.json pnpm-lock.yaml .npmrc ./
 COPY apps/platform/package.json ./apps/platform/
 
 # Install all dependencies for the platform and its workspace dependencies
-RUN --mount=type=secret,id=doppler_token \
-    export DOPPLER_TOKEN=$(cat /run/secrets/doppler_token) && \
+RUN --mount=type=secret,id=doppler_platform_token \
+    export DOPPLER_TOKEN=$(cat /run/secrets/doppler_platform_token) && \
     pnpm install --frozen-lockfile
 
 COPY apps/platform ./apps/platform
 WORKDIR /repo/apps/platform
 
 # Rebuild node_modules after copying source files to ensure proper linking
-RUN --mount=type=secret,id=doppler_token \
-    export DOPPLER_TOKEN=$(cat /run/secrets/doppler_token) && \
+RUN --mount=type=secret,id=doppler_platform_token \
+    export DOPPLER_TOKEN=$(cat /run/secrets/doppler_platform_token) && \
     cd /repo && pnpm install --frozen-lockfile
 
-RUN --mount=type=secret,id=doppler_token \
-    export DOPPLER_TOKEN=$(cat /run/secrets/doppler_token) && \
+RUN --mount=type=secret,id=doppler_platform_token \
+    export DOPPLER_TOKEN=$(cat /run/secrets/doppler_platform_token) && \
     doppler run -- pnpm run build
 
 
