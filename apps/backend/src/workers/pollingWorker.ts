@@ -89,6 +89,9 @@ export function createPollingWorker(
 
                 // Step 2: If we got a message, insert it
                 if (messages.length > 0) {
+                    console.info(
+                        `Fetched ${count} new messages from GroupMe API for group ${group_id}`
+                    );
                     const message = messages[0];
                     await job.log(
                         `Found new message: ${message.id} (created_at: ${message.created_at})`
@@ -162,6 +165,7 @@ export function createPollingWorker(
 
                 // Handle rate limiting - still re-enqueue but with longer delay
                 if (error instanceof GroupMeRateLimitError) {
+                    console.warn(`Rate limited: ${errorMessage}`);
                     await job.log(
                         `⚠️ Rate limited. Will retry with current after_id.`
                     );
@@ -175,6 +179,9 @@ export function createPollingWorker(
 
                 // Handle API errors
                 if (error instanceof GroupMeApiError) {
+                    console.error(
+                        `API error ${error.statusCode}: ${errorMessage}`
+                    );
                     await job.log(
                         `⚠️ API error ${error.statusCode}. Will retry.`
                     );
@@ -207,8 +214,16 @@ export function createPollingWorker(
     );
 
     // Event handlers
-    worker.on('completed', (job) => {
-        console.log(`✅ Polling worker completed job ${job.id}`);
+    worker.on('completed', (job, result) => {
+        if (result.message_inserted) {
+            console.log(
+                `✅ Polling worker completed job ${job.id} - NEW MESSAGE INSERTED (after_id: ${result.after_id})`
+            );
+        } else {
+            console.log(
+                `✅ Polling worker completed job ${job.id} - no new messages (after_id: ${result.after_id})`
+            );
+        }
     });
 
     worker.on('failed', (job, err) => {
