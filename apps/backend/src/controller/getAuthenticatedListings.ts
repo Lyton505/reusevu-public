@@ -3,6 +3,11 @@ import { z } from 'zod';
 import type { PublicListingItem } from '../types/archive';
 import { getSignedListingImages } from '../services/s3.js';
 import type { ListingsResponse } from '@reusevu/shared-types';
+import {
+    getCached,
+    setCached,
+    generateListingsCacheKey,
+} from '../utils/redis.js';
 
 /**
  * Query parameters schema for listing filters
@@ -45,6 +50,35 @@ export async function getAuthenticatedListings(
 
         const { category, sortBy, page, limit, minPrice, maxPrice, freeOnly } =
             queryResult.data;
+
+        // Generate cache key for this query
+        const cacheKey = generateListingsCacheKey({
+            category,
+            sortBy,
+            page,
+            limit,
+            minPrice,
+            maxPrice,
+            freeOnly,
+        });
+
+        // Try to get from cache first
+        const cachedResponse = await getCached<ListingsResponse>(cacheKey);
+        if (cachedResponse) {
+            req.log.info(
+                { cacheKey, page, category, sortBy },
+                'Cache hit for listings'
+            );
+            return reply
+                .header('X-Cache', 'HIT')
+                .code(200)
+                .send(cachedResponse);
+        }
+
+        req.log.info(
+            { cacheKey, page, category, sortBy },
+            'Cache miss for listings'
+        );
 
         // Build filter query
         const filter: any = {
@@ -161,7 +195,10 @@ export async function getAuthenticatedListings(
             },
         };
 
-        return reply.code(200).send(response);
+        // Cache the response for 60 seconds
+        await setCached(cacheKey, response, 60);
+
+        return reply.header('X-Cache', 'MISS').code(200).send(response);
     } catch (error) {
         console.error('Error retrieving listings:', error);
         return reply.code(500).send({

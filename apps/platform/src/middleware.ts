@@ -25,14 +25,11 @@ export async function middleware(request: NextRequest) {
     // Check for Firebase token in cookie
     const firebaseToken = request.cookies.get('firebase-token')?.value;
 
-    // console.log('Middleware check for path:', pathname);
-    // console.log('Middleware check for path:', pathname);
-    // console.log(
-    //     'Middleware check for path:',
-    //     firebaseToken
-    //         ? `Token found: \n ${firebaseToken.slice(0, 30)}...`
-    //         : 'No token'
-    // );
+    // If no token and trying to access protected route, redirect to login
+    if (!firebaseToken && !isPublicPath) {
+        console.log('No auth token - redirecting to /login');
+        return NextResponse.redirect(new URL('/login', request.url));
+    }
 
     if (firebaseToken) {
         try {
@@ -52,17 +49,18 @@ export async function middleware(request: NextRequest) {
             // If not verified and trying to access protected path, redirect to /verify
             if (!payload.schoolEmailVerified && !isPublicPath) {
                 console.log('Redirecting to /verify - email not verified');
-                console.log(payload);
                 return NextResponse.redirect(new URL('/verify', request.url));
             }
         } catch (error) {
-            // If token parsing fails, let the client-side handle it
+            // If token parsing fails, redirect to login
             console.error('Error parsing token:', error);
+            if (!isPublicPath) {
+                return NextResponse.redirect(new URL('/login', request.url));
+            }
         }
     }
 
-    // For now, allow all requests to proceed
-    // Client-side protection will be handled by AuthContext and page components
+    // Allow request to proceed
     return NextResponse.next();
 }
 
