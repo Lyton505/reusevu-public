@@ -99,6 +99,7 @@ For valid listings (intent = "sell" or "buy"):
   - Strip currency symbols ("$", "USD", "£", etc.) and return numeric value (e.g., 19.99)
   - If multiple explicit price numbers appear or numeric purpose is ambiguous → null
   - If text like "free" or "FREE" → price: 0
+  - Price cannot be less than 0 or greater than 100,000 → if outside of that range → null
 
 • condition
   - One of: "new", "like-new", "good", "fair", "poor"
