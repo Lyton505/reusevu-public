@@ -16,6 +16,12 @@ DEPLOY_TIME=$(TZ='America/Chicago' date '+%Y-%m-%d %H:%M:%S %Z')
 echo -e "${NC}=== Docker Compose Startup Script(auto rebuild) ===${NC}"
 echo ""
 
+# peform a git pull first
+echo -e "${YELLOW}Performing git pull to update codebase...${NC}"
+
+git pull origin main || {
+    echo -e "${RED}✗ Git pull failed, continuing anyway.${NC}"
+}
 
 # Prompt for DOPPLER_BACKEND_TOKEN
 echo -e "${GREEN}Enter (Reuse) DOPPLER_BACKEND_TOKEN:${NC}"
