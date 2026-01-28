@@ -38,11 +38,28 @@ export const metadata: Metadata = {
  */
 async function getRecentListings(): Promise<RecentListingsResponse> {
     try {
-        const baseUrl = appConfig.dockerBackendBaseUrl;
+        let baseUrl = '';
+
+        if (appConfig.NODE_ENV === 'development') {
+            baseUrl = appConfig.backendBaseUrl;
+            console.log(
+                '[Landing API] getRecentListings: development mode detected'
+            );
+            console.log(`[Landing API] Using backend base URL: ${baseUrl}`);
+        } else {
+            baseUrl = appConfig.dockerBackendBaseUrl;
+            console.log(
+                '[Landing API] getRecentListings: production mode detected'
+            );
+            console.log(
+                `[Landing API] Using docker backend base URL: ${baseUrl}`
+            );
+        }
 
         if (!baseUrl) {
             console.warn(
-                '[Landing API] getRecentListings: no baseUrl configured — returning empty list'
+                '[Landing API] getRecentListings: no baseUrl configured — returning empty list',
+                baseUrl
             );
             return { listings: [], total: 0 };
         }
