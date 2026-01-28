@@ -8,8 +8,11 @@
  * 2. Skip system messages
  * 3. Extract image URLs from attachments
  * 4. Run AWS Rekognition moderation (if text + images)
- * 5. Run LLM classification (LAST STAGE)
- * 6. Route to appropriate collection based on classification
+ * 5. Detect vision labels for LLM hints (if images)
+ * 6. Run LLM classification
+ * 7. Store LLM output for audit
+ * 8. Upload images to S3 and generate CloudFront URLs (if images)
+ * 9. Create listing document with S3 keys and URLs
  *
  * Idempotency: Uses atomic MongoDB updates with `ingested` flag to prevent
  * duplicate processing across workers and retries.
@@ -45,6 +48,11 @@ import {
 } from '../services/llm.js';
 
 import { INGESTION_QUEUE_NAMES } from './queues/ingestion.js';
+import {
+    uploadImageToS3,
+    generateCloudFrontSignedUrl,
+} from '../services/s3.js';
+import type { FailedImageUpload } from '../types/s3.js';
 
 // ==================== Worker Configuration ====================
 
@@ -598,6 +606,96 @@ export function createIngestionWorker(
                     'creating_listing'
                 );
 
+                // ==================== STEP 8: Upload Images to S3 (if any) ====================
+                let s3Keys: string[] = [];
+                let cloudFrontUrls: string[] = [];
+
+                if (imageUrls.length > 0) {
+                    await job.updateProgress(85);
+                    jobLogger.info(
+                        { imageCount: imageUrls.length },
+                        's3_upload_start'
+                    );
+
+                    const failedUploadsCollection: Collection<FailedImageUpload> =
+                        db.collection('failed_img_uploads');
+
+                    for (let i = 0; i < imageUrls.length; i++) {
+                        const imageUrl = imageUrls[i];
+                        try {
+                            // Upload to S3
+                            const uploadResult = await uploadImageToS3({
+                                userId: archiveItem.user_id,
+                                source: imageUrl,
+                                filename: `listing_${listingId}_${i}`,
+                                quality: 85,
+                                maxWidth: 1920,
+                            });
+
+                            s3Keys.push(uploadResult.s3Key);
+
+                            // Generate CloudFront signed URL
+                            const signedUrl = generateCloudFrontSignedUrl(
+                                uploadResult.s3Key
+                            );
+                            cloudFrontUrls.push(signedUrl.url);
+
+                            jobLogger.info(
+                                {
+                                    index: i,
+                                    s3Key: uploadResult.s3Key,
+                                    size: uploadResult.size,
+                                },
+                                's3_upload_success'
+                            );
+                        } catch (error) {
+                            // Log failed upload but continue processing
+                            const errorMessage =
+                                error instanceof Error
+                                    ? error.message
+                                    : String(error);
+
+                            jobLogger.warn(
+                                {
+                                    index: i,
+                                    imageUrl,
+                                    error: errorMessage,
+                                },
+                                's3_upload_failed'
+                            );
+
+                            // Track failed upload
+                            await failedUploadsCollection.updateOne(
+                                {
+                                    _id: `${listingId}_img_${i}`,
+                                },
+                                {
+                                    $set: {
+                                        listingId,
+                                        originalUrl: imageUrl,
+                                        error: errorMessage,
+                                        failedAt: new Date().toISOString(),
+                                        userId: archiveItem.user_id,
+                                    },
+                                },
+                                { upsert: true }
+                            );
+                        }
+                    }
+
+                    jobLogger.info(
+                        {
+                            total: imageUrls.length,
+                            successful: s3Keys.length,
+                            failed: imageUrls.length - s3Keys.length,
+                        },
+                        's3_upload_complete'
+                    );
+                }
+
+                // ==================== STEP 9: Create Listing Document ====================
+                await job.updateProgress(90);
+
                 await collections.listings().updateOne(
                     { _id: listingId },
                     {
@@ -633,6 +731,12 @@ export function createIngestionWorker(
                             ingested_at: new Date().toISOString(),
                             llm_model: llmResult.model,
                             llm_prompt_version: PROMPT_VERSION,
+
+                            // S3 and CloudFront
+                            ...(s3Keys.length > 0 && {
+                                listing_img_s3_keys: s3Keys,
+                                listing_img_urls: cloudFrontUrls,
+                            }),
 
                             // Marketplace status
                             status: 'active',

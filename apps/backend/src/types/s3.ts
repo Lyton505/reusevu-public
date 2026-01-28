@@ -51,6 +51,8 @@ export interface ImageUploadOptions {
  * Failed image upload record
  */
 export interface FailedImageUpload {
+    /** Unique ID: {listingId}_img_{index} */
+    _id: string;
     /** Listing ID that failed */
     listingId: string;
     /** Original image URL that failed */

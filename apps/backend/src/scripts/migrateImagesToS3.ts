@@ -35,7 +35,7 @@
  *   tsx src/scripts/migrateImagesToS3.ts --user-id=54321
  */
 
-import { MongoClient } from 'mongodb';
+import { MongoClient, Collection } from 'mongodb';
 import process from 'process';
 import { config } from '../config/env.js';
 import {
@@ -229,8 +229,8 @@ async function main() {
  */
 async function processBatch(
     batch: ListingDocument[],
-    listingsCollection: MongoClient['db']['collection'],
-    failedUploadsCollection: MongoClient['db']['collection'],
+    listingsCollection: Collection<ListingDocument>,
+    failedUploadsCollection: Collection<FailedImageUpload>,
     stats: MigrationStats,
     dryRun: boolean
 ): Promise<void> {
@@ -330,8 +330,10 @@ async function processBatch(
 
             // Log failed uploads if any
             if (failedUrls.length > 0 && !dryRun) {
-                for (const failed of failedUrls) {
+                for (let i = 0; i < failedUrls.length; i++) {
+                    const failed = failedUrls[i];
                     await failedUploadsCollection.insertOne({
+                        _id: `${listing._id}_img_${i}`,
                         listingId: listing._id,
                         originalUrl: failed.url,
                         error: failed.error,
@@ -362,6 +364,7 @@ async function processBatch(
             // Log entire listing failure
             if (!dryRun) {
                 await failedUploadsCollection.insertOne({
+                    _id: `${listing._id}_all`,
                     listingId: listing._id,
                     originalUrl: 'ALL_IMAGES',
                     error: errorMessage,
