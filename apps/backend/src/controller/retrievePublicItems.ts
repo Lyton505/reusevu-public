@@ -79,7 +79,7 @@ export async function getPublicItems(req: FastifyRequest, reply: FastifyReply) {
 
         // Get total count for pagination
         const total = await mongo.db
-            .collection<PublicListingItem>('public_listings') //TODO: Change collection name
+            .collection<PublicListingItem>('public_listings')
             .countDocuments(filter);
 
         // Calculate pagination
@@ -103,37 +103,16 @@ export async function getPublicItems(req: FastifyRequest, reply: FastifyReply) {
             ])
             .toArray()) as PublicListingItem[];
 
-        // Transform items to public format with randomized created_at
-        // Random date between last week (7 days) and last 30 minutes (in seconds)
-        const thirtyMinutesSec = 30 * 60;
-        const oneWeekSec = 7 * 24 * 60 * 60;
-        const nowSec = Math.floor(Date.now() / 1000);
-
-        const publicItems = items.map((item) => {
-            // Random timestamp between 30 minutes ago and 1 week ago (in seconds)
-            const randomOffset =
-                thirtyMinutesSec +
-                Math.random() * (oneWeekSec - thirtyMinutesSec);
-            const randomizedCreatedAt = Math.floor(nowSec - randomOffset);
-
-            return {
-                id: item._id.toString(),
-                title: item.title,
-                price: item.price,
-                image_urls: getSignedListingImages(item),
-                productCategory: item.productCategory,
-                condition: item.condition as any,
-                created_at: randomizedCreatedAt,
-                // source_id: item.source_id,
-                // status: item.status,
-                // description: item.description,
-                // seller: {
-                //     name: item.user_name,
-                //     user_id: item.user_id,
-                //     avatar_url: item.user_avatar_url,
-                // },
-            };
-        });
+        // Transform items to public format with actual created_at from collection
+        const publicItems = items.map((item) => ({
+            id: item._id.toString(),
+            title: item.title,
+            price: item.price,
+            image_urls: getSignedListingImages(item),
+            productCategory: item.productCategory,
+            condition: item.condition as any,
+            created_at: item.created_at,
+        }));
 
         const response = {
             items: publicItems,
