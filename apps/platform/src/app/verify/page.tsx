@@ -114,6 +114,14 @@ export default function VerifyPage() {
                     message:
                         'Failed to send verification email. Please contact support.',
                 }));
+
+                // Check for 403 status code
+                if (response.status === 403) {
+                    setError('You are not admin');
+                    setIsLoading(false);
+                    return;
+                }
+
                 throw new Error(
                     errorData.message || 'Failed to send verification email'
                 );
@@ -123,9 +131,13 @@ export default function VerifyPage() {
             setStep('pin');
             setCountdown(30);
             setCanResend(false);
-        } catch (err: any) {
-            // console.error('Error sending verification email:', err);
-            setError(err.message || 'Failed to send verification email');
+        } catch (err: unknown) {
+            console.error('Error sending verification email:', err);
+            const errorMessage =
+                err instanceof Error
+                    ? err.message
+                    : 'Failed to send verification email';
+            setError(errorMessage);
         } finally {
             setIsLoading(false);
         }
@@ -221,6 +233,15 @@ export default function VerifyPage() {
 
             if (!response.ok) {
                 const errorData = await response.json().catch(() => ({}));
+
+                // Check for 403 status code
+                if (response.status === 403) {
+                    setError('You are not admin');
+                    setPin(['', '', '', '', '']);
+                    setIsLoading(false);
+                    return;
+                }
+
                 // console.error('Verification error data:', errorData);
                 throw new Error(errorData.error || 'Failed to verify PIN');
             }
@@ -234,10 +255,12 @@ export default function VerifyPage() {
             }
 
             router.push('/');
-        } catch (err: any) {
+        } catch (err: unknown) {
             // console.error('Error verifying PIN:', err);
+            const errorMessage =
+                err instanceof Error ? err.message : 'Failed to verify PIN';
 
-            if (err.message.includes('Too many failed attempts')) {
+            if (errorMessage.includes('Too many failed attempts')) {
                 setError('Too many failed attempts. Please contact support.');
                 setPin(['', '', '', '', '']);
                 pinRefs.current[0]?.focus();
@@ -255,7 +278,10 @@ export default function VerifyPage() {
     const handleResend = async () => {
         setPin(['', '', '', '', '']);
         setError(null);
-        await handleEmailSubmit(new Event('submit') as any);
+        const fakeEvent = {
+            preventDefault: () => {},
+        } as React.FormEvent;
+        await handleEmailSubmit(fakeEvent);
     };
 
     // Show loading while auth initializes

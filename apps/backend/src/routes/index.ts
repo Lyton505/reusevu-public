@@ -2,7 +2,7 @@ import { FastifyPluginAsync } from 'fastify';
 import userRoutes from './users';
 import itemsRoutes from './items';
 import listingsRoutes from './listings';
-import { blockNonVerifiedUsers } from '../utils/blockNonVerifiedUsers';
+import { blockNonLytonUsers } from '../utils/blockNonVerifiedUsers';
 
 /**
  * API plugin to register all API routes
@@ -11,12 +11,16 @@ const apiPlugin: FastifyPluginAsync = async (server) => {
     // Apply authentication hook to all routes in this plugin
     server.addHook('preHandler', server.requireAuth);
 
+    // toDo: for now only allow Lyton users to access any route
     server.addHook('preHandler', async (request, reply) => {
-        await blockNonVerifiedUsers(request, reply);
+        await blockNonLytonUsers(request, reply);
     });
 
     // Register individual route plugins here
+    // allow user routes even for non-verified users
     await server.register(userRoutes, { prefix: '/user' });
+
+    //// all routes below require verified users !!!
     await server.register(itemsRoutes, { prefix: '/items' });
 
     // Register authenticated listings routes (requires auth)

@@ -4,7 +4,7 @@
 import { FastifyRequest, FastifyReply } from 'fastify';
 import { logger } from './logger';
 
-export async function blockNonVerifiedUsers(
+async function blockNonVerifiedUsers(
     request: FastifyRequest,
     reply: FastifyReply
 ) {
@@ -17,14 +17,25 @@ export async function blockNonVerifiedUsers(
         );
         return;
     }
+}
+
+async function blockNonLytonUsers(
+    request: FastifyRequest,
+    reply: FastifyReply
+) {
+    const user = request.user;
 
     // toDo: allow everyone else.
     // for now only lyton
     if (!user || !request.user?.email?.includes('user@example.com')) {
-        reply.status(403).send({ error: 'Action not permitted.' });
+        reply
+            .status(403)
+            .send({ error: 'Action not permitted. You are not admin' });
         logger.info(
             `Blocked non-Lyton user from accessing route: ${request.method} ${request.url}`
         );
         return;
     }
 }
+
+export { blockNonVerifiedUsers, blockNonLytonUsers };
