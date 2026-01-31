@@ -551,7 +551,10 @@ async function fileImportMode(db: Db, filePath: string): Promise<void> {
     const invalidItems: { index: number; missing: string[] }[] = [];
 
     items.forEach((item, index) => {
-        const missing = requiredFields.filter((field) => !item[field]);
+        const missing = requiredFields.filter((field) => {
+            const value = item[field];
+            return value === undefined || value === null || value === '';
+        });
         if (missing.length > 0) {
             invalidItems.push({ index, missing });
         }
