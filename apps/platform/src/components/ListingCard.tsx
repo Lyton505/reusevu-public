@@ -17,12 +17,16 @@ interface ListingCardProps {
 
 /**
  * Format Unix timestamp to friendly relative time
- * @param timestamp - Unix timestamp in seconds
+ * Handles both seconds and milliseconds timestamps
+ * @param timestamp - Unix timestamp (seconds or milliseconds)
  * @returns Friendly time string (e.g., "2h ago", "3 days ago", "2 weeks ago")
  */
 function formatRelativeTime(timestamp: number): string {
+    // Convert milliseconds to seconds if needed (timestamps after year 2000 in ms are > 1 trillion)
+    const normalizedTimestamp =
+        timestamp > 1000000000000 ? Math.floor(timestamp / 1000) : timestamp;
     const now = Math.floor(Date.now() / 1000);
-    const diff = now - timestamp;
+    const diff = now - normalizedTimestamp;
 
     const minutes = Math.floor(diff / 60);
     const hours = Math.floor(diff / 3600);

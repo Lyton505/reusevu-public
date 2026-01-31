@@ -17,10 +17,14 @@ import type { Listing } from '@reusevu/shared-types';
 
 /**
  * Format Unix timestamp to friendly relative time
+ * Handles both seconds and milliseconds timestamps
  */
 function formatRelativeTime(timestamp: number): string {
+    // Convert milliseconds to seconds if needed (timestamps after year 2000 in ms are > 1 trillion)
+    const normalizedTimestamp =
+        timestamp > 1000000000000 ? Math.floor(timestamp / 1000) : timestamp;
     const now = Math.floor(Date.now() / 1000);
-    const diff = now - timestamp;
+    const diff = now - normalizedTimestamp;
 
     const minutes = Math.floor(diff / 60);
     const hours = Math.floor(diff / 3600);

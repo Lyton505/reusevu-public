@@ -13,6 +13,8 @@
  *   --dry-run              Preview changes without updating database
  *   --limit=<number>       Limit the number of documents to process (default: all)
  *   --batch-size=<number>  Number of documents to process per batch (default: 100)
+ *   --move-year            Add 1 year (365 days) to all timestamps instead of random days
+ *   --subtract-random      Subtract a random number of days (1-10) from timestamps (cannot use with --move-year)
  *   --help                 Show this help message
  *
  * Examples:
@@ -27,6 +29,9 @@
  *
  *   # Process in smaller batches
  *   tsx src/scripts/updatePublicListingsDates.ts --batch-size=50
+ *
+ *   # Subtract random days (1-10) to make listings appear older
+ *   tsx src/scripts/updatePublicListingsDates.ts --subtract-random
  */
 
 import { MongoClient, Db } from 'mongodb';
@@ -41,6 +46,7 @@ const COLLECTION_NAME = 'public_listings';
 const DAYS_TO_ADD_MIN = 1;
 const DAYS_TO_ADD_MAX = 10;
 const DEFAULT_BATCH_SIZE = 100;
+const DAYS_IN_YEAR = 365;
 
 const args = process.argv.slice(2);
 
@@ -62,6 +68,16 @@ const batchSize = getArg('batch-size')
     ? parseInt(getArg('batch-size')!, 10)
     : DEFAULT_BATCH_SIZE;
 const showHelp = getFlag('help');
+const moveYear = getFlag('move-year');
+const subtractRandom = getFlag('subtract-random');
+
+// Validate conflicting modes
+if (moveYear && subtractRandom) {
+    console.error(
+        'Error: --move-year and --subtract-random cannot be used together.'
+    );
+    process.exit(1);
+}
 
 // ==================== Help Message ====================
 
@@ -81,6 +97,8 @@ Options:
   --dry-run              Preview changes without updating database
   --limit=<number>       Limit the number of documents to process (default: all)
   --batch-size=<number>  Number of documents to process per batch (default: 100)
+  --move-year            Add 1 year (365 days) to all timestamps instead of random days
+  --subtract-random      Subtract a random number of days (1-10) from timestamps
   --help                 Show this help message
 
 Examples:
@@ -95,6 +113,12 @@ Examples:
 
   # Process in smaller batches
   tsx src/scripts/updatePublicListingsDates.ts --batch-size=50
+
+  # Move all dates forward by 1 year
+  tsx src/scripts/updatePublicListingsDates.ts --move-year
+
+  # Subtract random days (1-10) to make listings appear older
+  tsx src/scripts/updatePublicListingsDates.ts --subtract-random
 `);
     process.exit(0);
 }
@@ -141,6 +165,14 @@ async function main() {
     await mongoClient.connect();
     const db = mongoClient.db(config.MONGODB_DB_NAME);
     console.log(`✓ Connected to database: ${config.MONGODB_DB_NAME}\n`);
+
+    if (moveYear) {
+        console.log('[MOVE YEAR MODE] Adding 365 days to all timestamps\n');
+    } else if (subtractRandom) {
+        console.log(
+            '[SUBTRACT RANDOM MODE] Subtracting 1-10 random days from timestamps\n'
+        );
+    }
 
     try {
         const collection = db.collection<PublicListingItem>(COLLECTION_NAME);
@@ -197,24 +229,41 @@ async function main() {
 
             // Process each document
             for (const doc of documents) {
-                const randomDays = getRandomDays();
-                const daysInMs = randomDays * 24 * 60 * 60 * 1000;
-                const newCreatedAt = doc.created_at + daysInMs;
+                const daysDelta = moveYear ? DAYS_IN_YEAR : getRandomDays();
+                const daysInMs = daysDelta * 24 * 60 * 60 * 1000;
 
-                // Ensure the new date doesn't exceed current date
-                const finalCreatedAt = Math.min(newCreatedAt, now - 1); // 1ms before now
+                let newCreatedAt: number;
+                let finalCreatedAt: number;
+
+                if (subtractRandom) {
+                    // Subtract days to make listings appear older
+                    newCreatedAt = doc.created_at - daysInMs;
+                    // Ensure we don't go below Unix epoch (Jan 1, 1970)
+                    finalCreatedAt = Math.max(newCreatedAt, 0);
+                } else {
+                    // Add days to make listings appear newer
+                    newCreatedAt = doc.created_at + daysInMs;
+                    // Ensure the new date doesn't exceed current date
+                    finalCreatedAt = Math.min(newCreatedAt, now - 1); // 1ms before now
+                }
 
                 const oldDate = new Date(doc.created_at);
                 const newDate = new Date(finalCreatedAt);
-                const daysDifference = msToDays(
-                    finalCreatedAt - doc.created_at
+                const daysDifference = Math.abs(
+                    msToDays(finalCreatedAt - doc.created_at)
                 );
 
                 console.log(`\n  Document: ${doc._id}`);
                 console.log(`    Title: ${doc.title}`);
                 console.log(`    Old: ${formatDate(doc.created_at)}`);
                 console.log(`    New: ${formatDate(finalCreatedAt)}`);
-                console.log(`    Added: ${daysDifference} days`);
+                if (subtractRandom) {
+                    console.log(`    Subtracted: ${daysDifference} days`);
+                } else {
+                    console.log(
+                        `    Added: ${daysDifference} days${moveYear ? ' (1 year)' : ''}`
+                    );
+                }
 
                 if (!isDryRun) {
                     try {
