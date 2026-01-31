@@ -104,16 +104,17 @@ export async function getPublicItems(req: FastifyRequest, reply: FastifyReply) {
             .toArray()) as PublicListingItem[];
 
         // Transform items to public format with randomized created_at
-        // Random date between last week (7 days) and last 30 minutes
-        const thirtyMinutesMs = 30 * 60 * 1000;
-        const oneWeekMs = 7 * 24 * 60 * 60 * 1000;
-        const now = Date.now();
+        // Random date between last week (7 days) and last 30 minutes (in seconds)
+        const thirtyMinutesSec = 30 * 60;
+        const oneWeekSec = 7 * 24 * 60 * 60;
+        const nowSec = Math.floor(Date.now() / 1000);
 
         const publicItems = items.map((item) => {
-            // Random timestamp between 30 minutes ago and 1 week ago
+            // Random timestamp between 30 minutes ago and 1 week ago (in seconds)
             const randomOffset =
-                thirtyMinutesMs + Math.random() * (oneWeekMs - thirtyMinutesMs);
-            const randomizedCreatedAt = now - randomOffset;
+                thirtyMinutesSec +
+                Math.random() * (oneWeekSec - thirtyMinutesSec);
+            const randomizedCreatedAt = Math.floor(nowSec - randomOffset);
 
             return {
                 id: item._id.toString(),
