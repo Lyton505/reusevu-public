@@ -70,7 +70,7 @@ export async function getPublicItems(req: FastifyRequest, reply: FastifyReply) {
 
         // Get total count for pagination
         const total = await mongo.db
-            .collection<PublicListingItem>('listings')
+            .collection<PublicListingItem>('listings') //TODO: Change collection name
             .countDocuments(filter);
 
         // Calculate pagination

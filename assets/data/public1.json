@@ -1,0 +1,242 @@
+[
+    {
+        "_id": "import:airfryer:1",
+        "title": "Gourmia Digital Air Fryer",
+        "description": "Gourmia digital air fryer in good working condition.",
+        "price": 40,
+        "condition": "good",
+        "intent": "sell",
+        "status": "active",
+        "productCategory": ["appliances"],
+        "image_urls": [
+            "https://reuse-public.s3.us-east-1.amazonaws.com/air_fryer.jpeg"
+        ],
+        "group_id": "manual",
+        "source_id": "airfryer-1",
+        "source": "import",
+        "user_id": "seller1",
+        "user_name": "Seller",
+        "created_at": 1738340000000,
+        "hide": false
+    },
+    {
+        "_id": "import:airpods:1",
+        "title": "Apple AirPods Case (with stickers)",
+        "description": "AirPods case shown with small decals/stickers. Case included; AirPods may be present.",
+        "price": 18,
+        "condition": "good",
+        "intent": "sell",
+        "status": "active",
+        "productCategory": ["electronics"],
+        "image_urls": [
+            "https://reuse-public.s3.us-east-1.amazonaws.com/airpods.JPEG"
+        ],
+        "group_id": "manual",
+        "source_id": "airpods-1",
+        "source": "import",
+        "user_id": "seller1",
+        "user_name": "Seller",
+        "created_at": 1738340000001,
+        "hide": false
+    },
+    {
+        "_id": "import:anker:1",
+        "title": "Anker USB Charger with Cable",
+        "description": "Anker wall charger with braided cable. Works perfectly.",
+        "price": 10,
+        "condition": "good",
+        "intent": "sell",
+        "status": "active",
+        "productCategory": ["electronics"],
+        "image_urls": [
+            "https://reuse-public.s3.us-east-1.amazonaws.com/Anker+charger.JPEG"
+        ],
+        "group_id": "manual",
+        "source_id": "anker-1",
+        "source": "import",
+        "user_id": "seller1",
+        "user_name": "Seller",
+        "created_at": 1738340000002,
+        "hide": false
+    },
+    {
+        "_id": "import:couch:1",
+        "title": "Brown Leather Sectional Couch",
+        "description": "Brown leather sectional couch with chaise. Comfortable, some normal wear.",
+        "price": 150,
+        "condition": "fair",
+        "intent": "sell",
+        "status": "active",
+        "productCategory": ["furniture"],
+        "image_urls": [
+            "https://reuse-public.s3.us-east-1.amazonaws.com/brown_couch.JPEG"
+        ],
+        "group_id": "manual",
+        "source_id": "couch-1",
+        "source": "import",
+        "user_id": "seller1",
+        "user_name": "Seller",
+        "created_at": 1738340000003,
+        "hide": false
+    },
+    {
+        "_id": "import:carryon:1",
+        "title": "Carry-On Rolling Suitcase",
+        "description": "Hard-shell carry-on suitcase with spinner wheels.",
+        "price": 30,
+        "condition": "good",
+        "intent": "sell",
+        "status": "active",
+        "productCategory": ["other"],
+        "image_urls": [
+            "https://reuse-public.s3.us-east-1.amazonaws.com/carry_on.JPEG"
+        ],
+        "group_id": "manual",
+        "source_id": "luggage-1",
+        "source": "import",
+        "user_id": "seller1",
+        "user_name": "Seller",
+        "created_at": 1738340000004,
+        "hide": false
+    },
+    {
+        "_id": "import:mouse:1",
+        "title": "Logitech Wireless Mouse",
+        "description": "Wireless Logitech mouse in good condition.",
+        "price": 8,
+        "condition": "good",
+        "intent": "sell",
+        "status": "active",
+        "productCategory": ["electronics"],
+        "image_urls": [
+            "https://reuse-public.s3.us-east-1.amazonaws.com/Computer_mouse.JPEG"
+        ],
+        "group_id": "manual",
+        "source_id": "mouse-1",
+        "source": "import",
+        "user_id": "seller1",
+        "user_name": "Seller",
+        "created_at": 1738340000005,
+        "hide": false
+    },
+    {
+        "_id": "import:dsa:1",
+        "title": "Data Structures & Algorithms in Python",
+        "description": "Textbook: Data Structures & Algorithms in Python. Free to a good home.",
+        "price": 0,
+        "condition": "good",
+        "intent": "sell",
+        "status": "active",
+        "productCategory": ["textbooks"],
+        "image_urls": [
+            "https://reuse-public.s3.us-east-1.amazonaws.com/dsa_python.jpg"
+        ],
+        "group_id": "manual",
+        "source_id": "book-1",
+        "source": "import",
+        "user_id": "seller1",
+        "user_name": "Seller",
+        "created_at": 1738340000006,
+        "hide": false
+    },
+    {
+        "_id": "import:ps5:1",
+        "title": "PlayStation 5 with Two Controllers",
+        "description": "PS5 console with two controllers. Fully working.",
+        "price": 350,
+        "condition": "good",
+        "intent": "sell",
+        "status": "active",
+        "productCategory": ["electronics", "games"],
+        "image_urls": [
+            "https://reuse-public.s3.us-east-1.amazonaws.com/ps5.JPEG"
+        ],
+        "group_id": "manual",
+        "source_id": "ps5-1",
+        "source": "import",
+        "user_id": "seller1",
+        "user_name": "Seller",
+        "created_at": 1738340000007,
+        "hide": false
+    },
+    {
+        "_id": "import:scale:1",
+        "title": "Digital Bathroom Scale",
+        "description": "Digital bathroom scale in working condition.",
+        "price": 5,
+        "condition": "good",
+        "intent": "sell",
+        "status": "active",
+        "productCategory": ["other"],
+        "image_urls": [
+            "https://reuse-public.s3.us-east-1.amazonaws.com/scale.JPEG"
+        ],
+        "group_id": "manual",
+        "source_id": "scale-1",
+        "source": "import",
+        "user_id": "seller1",
+        "user_name": "Seller",
+        "created_at": 1738340000008,
+        "hide": false
+    },
+    {
+        "_id": "import:scooter:1",
+        "title": "Phantom A10 Electric Scooter (boxed)",
+        "description": "10\" 400W motor Phantom A10 electric scooter in original box. New/boxed condition.",
+        "price": 250,
+        "condition": "like-new",
+        "intent": "sell",
+        "status": "active",
+        "productCategory": ["vehicles", "electronics"],
+        "image_urls": [
+            "https://reuse-public.s3.us-east-1.amazonaws.com/scooter.JPEG"
+        ],
+        "group_id": "manual",
+        "source_id": "scooter-1",
+        "source": "import",
+        "user_id": "seller1",
+        "user_name": "Seller",
+        "created_at": 1738340000009,
+        "hide": false
+    },
+    {
+        "_id": "import:smartwatch:1",
+        "title": "Smart Watch (band included)",
+        "description": "Smart watch with silicone band. Screen protector applied. Works and charges.",
+        "price": 35,
+        "condition": "good",
+        "intent": "sell",
+        "status": "active",
+        "productCategory": ["electronics"],
+        "image_urls": [
+            "https://reuse-public.s3.us-east-1.amazonaws.com/smart_watch.JPEG"
+        ],
+        "group_id": "manual",
+        "source_id": "watch-1",
+        "source": "import",
+        "user_id": "seller1",
+        "user_name": "Seller",
+        "created_at": 1738340000010,
+        "hide": false
+    },
+    {
+        "_id": "import:vangogh:1",
+        "title": "Van Gogh Immersive Exhibit Poster",
+        "description": "Wall poster from the Van Gogh immersive exhibit. Good condition; minor edge wear.",
+        "price": 5,
+        "condition": "good",
+        "intent": "sell",
+        "status": "active",
+        "productCategory": ["other"],
+        "image_urls": [
+            "https://reuse-public.s3.us-east-1.amazonaws.com/Van_Gogh+painting.JPEG"
+        ],
+        "group_id": "manual",
+        "source_id": "vangogh-1",
+        "source": "import",
+        "user_id": "seller1",
+        "user_name": "Seller",
+        "created_at": 1738340000011,
+        "hide": false
+    }
+]
