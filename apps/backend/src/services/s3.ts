@@ -61,6 +61,7 @@ async function compressToWebP(
     const targetWidth = Math.min(width, maxWidth);
 
     const compressed = await image
+        .rotate() // Normalize EXIF orientation before resizing to maintain orientation
         .resize(targetWidth, null, {
             withoutEnlargement: true,
             fit: 'inside',
