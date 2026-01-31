@@ -22,12 +22,14 @@ const firebaseConfig = {
 
 const appDefaults = z.object({
     backendBaseUrl: z.string().min(1, 'Backend Base URL is required'),
+    discordUrl: z.string().min(1, 'Discord URL is required'),
 });
 
 const parsedFirebaseConfig = firebaseConfigSchema.safeParse(firebaseConfig);
 
 const parsedAppDefaults = appDefaults.safeParse({
     backendBaseUrl: process.env.NEXT_PUBLIC_BACKEND_BASE_URL,
+    discordUrl: process.env.NEXT_PUBLIC_DISCORD_URL,
 });
 
 if (!parsedAppDefaults.success) {

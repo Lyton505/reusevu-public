@@ -359,6 +359,20 @@ export default function VerifyPage() {
                         {error && (
                             <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
                                 {error}
+                                {error === 'You are not admin' &&
+                                    appConfig.discordUrl && (
+                                        <p className="text-gray-500 text-sm mt-2">
+                                            <a
+                                                href={appConfig.discordUrl}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="text-gray-500 hover:text-gray-700 underline"
+                                            >
+                                                Join the server to request early
+                                                access (Reuse Web)
+                                            </a>
+                                        </p>
+                                    )}
                             </div>
                         )}
 
@@ -421,6 +435,20 @@ export default function VerifyPage() {
                         {error && (
                             <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
                                 {error}
+                                {error === 'You are not admin' &&
+                                    appConfig.discordUrl && (
+                                        <p className="text-gray-500 text-sm mt-2">
+                                            <a
+                                                href={appConfig.discordUrl}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="text-gray-500 hover:text-gray-700 underline"
+                                            >
+                                                Join the server to request early
+                                                access (Reuse Web)
+                                            </a>
+                                        </p>
+                                    )}
                             </div>
                         )}
 
