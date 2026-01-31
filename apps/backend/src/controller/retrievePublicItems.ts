@@ -42,8 +42,17 @@ export async function getPublicItems(req: FastifyRequest, reply: FastifyReply) {
             });
         }
 
-        const { category, sortBy, page, limit, minPrice, maxPrice, freeOnly } =
-            queryResult.data;
+        const {
+            category,
+            sortBy,
+            page,
+            limit: queryLimit,
+            minPrice,
+            maxPrice,
+            freeOnly,
+        } = queryResult.data;
+
+        const limit = 25; // Override limit to 25 per request
 
         // Build filter query
         const filter: any = {
@@ -70,86 +79,62 @@ export async function getPublicItems(req: FastifyRequest, reply: FastifyReply) {
 
         // Get total count for pagination
         const total = await mongo.db
-            .collection<PublicListingItem>('listings') //TODO: Change collection name
+            .collection<PublicListingItem>('public_listings') //TODO: Change collection name
             .countDocuments(filter);
 
         // Calculate pagination
         const skip = (page - 1) * limit;
         const totalPages = Math.ceil(total / limit);
 
-        // Build sort criteria
-        // For price sorts, we need to handle nulls (Best Offer) specially
-        // MongoDB sorts nulls first in ascending order, but we want them last
+        // Use aggregation with $sample for random ordering
         let items: PublicListingItem[];
 
-        if (sortBy === 'price-asc' || sortBy === 'price-desc') {
-            // Use aggregation to sort nulls last
-            const sortOrder = sortBy === 'price-asc' ? 1 : -1;
-            items = (await mongo.db
-                .collection<PublicListingItem>('listings')
-                .aggregate([
-                    { $match: filter },
-                    {
-                        $addFields: {
-                            // Create a sort key that treats null as a very high value
-                            sortPrice: {
-                                $ifNull: [
-                                    '$price',
-                                    sortBy === 'price-asc'
-                                        ? 999999999
-                                        : -999999999,
-                                ],
-                            },
-                        },
-                    },
-                    { $sort: { sortPrice: sortOrder, _id: -1 } },
-                    { $skip: skip },
-                    { $limit: limit },
-                    {
-                        $project: {
-                            group_id: 0,
-                            hide: 0,
-                            sortPrice: 0, // Remove the temporary field
-                        },
-                    },
-                ])
-                .toArray()) as PublicListingItem[];
-        } else {
-            // For newest sort, use regular find
-            items = await mongo.db
-                .collection<PublicListingItem>('listings')
-                .find(filter, {
-                    projection: {
+        items = (await mongo.db
+            .collection<PublicListingItem>('public_listings')
+            .aggregate([
+                { $match: filter },
+                { $sample: { size: limit } },
+                {
+                    $project: {
                         group_id: 0,
                         hide: 0,
                     },
-                })
-                .sort({ created_at: -1 })
-                .skip(skip)
-                .limit(limit)
-                .toArray();
-        }
+                },
+            ])
+            .toArray()) as PublicListingItem[];
 
-        // Transform items to public format
-        const publicItems = items.map((item) => ({
-            id: (Number(item._id.toString().slice(19)) * 23).toString(),
-            source_id: item.source_id,
-            title: item.title,
-            price: item.price,
-            image_urls: getSignedListingImages(item),
-            productCategory: item.productCategory,
-            condition: item.condition as any,
-            status: item.status,
-            created_at: item.created_at,
-            description: item.description,
-            seller: {
-                name: item.user_name,
-                user_id: item.user_id,
-                avatar_url: item.user_avatar_url,
-            },
-        }));
+        // Transform items to public format with randomized created_at
+        // Random date between last week (7 days) and last 30 minutes
+        const thirtyMinutesMs = 30 * 60 * 1000;
+        const oneWeekMs = 7 * 24 * 60 * 60 * 1000;
+        const now = Date.now();
 
-        const response: ListingsResponse = {
+        const publicItems = items.map((item) => {
+            // Random timestamp between 30 minutes ago and 1 week ago
+            const randomOffset =
+                thirtyMinutesMs + Math.random() * (oneWeekMs - thirtyMinutesMs);
+            const randomizedCreatedAt = now - randomOffset;
+
+            return {
+                id: item._id.toString(),
+                title: item.title,
+                price: item.price,
+                image_urls: getSignedListingImages(item),
+                productCategory: item.productCategory,
+                condition: item.condition as any,
+                created_at: randomizedCreatedAt,
+                // source_id: item.source_id,
+                // status: item.status,
+                // description: item.description,
+                // seller: {
+                //     name: item.user_name,
+                //     user_id: item.user_id,
+                //     avatar_url: item.user_avatar_url,
+                // },
+            };
+        });
+
+        const response = {
             items: publicItems,
             pagination: {
                 page,
