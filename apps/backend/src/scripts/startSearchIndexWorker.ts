@@ -33,17 +33,23 @@ import { configureIndexSettings } from '../services/searchConfig.js';
 
 // ==================== Logger Setup ====================
 
-const logger = pino({
-    level: config.LOG_LEVEL,
-    transport: {
-        target: 'pino-pretty',
-        options: {
-            colorize: true,
-            translateTime: 'SYS:standard',
-            ignore: 'pid,hostname',
-        },
-    },
-});
+const isProd = config.NODE_ENV === 'production';
+
+const logger = pino(
+    isProd
+        ? { level: config.LOG_LEVEL }
+        : {
+              level: config.LOG_LEVEL,
+              transport: {
+                  target: 'pino-pretty',
+                  options: {
+                      colorize: true,
+                      translateTime: 'SYS:standard',
+                      ignore: 'pid,hostname',
+                  },
+              },
+          }
+);
 
 // ==================== Worker Instances ====================
 
