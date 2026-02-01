@@ -48,10 +48,7 @@ export function ListingCard({ listing }: ListingCardProps) {
                         fill
                         className="object-cover transition-transform duration-300 group-hover:scale-110"
                         sizes="(max-width: 768px) 80vw, (max-width: 1200px) 40vw, 300px"
-                        unoptimized={
-                            imageUrl.includes('groupme.com') ||
-                            imageUrl.includes('cloudfront.net')
-                        }
+                        unoptimized
                     />
                     {/* Free badge */}
                     {isFree && (

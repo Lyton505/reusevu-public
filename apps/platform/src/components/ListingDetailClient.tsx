@@ -16,52 +16,36 @@ import {
 import type { Listing } from '@reusevu/shared-types';
 
 /**
- * Format Unix timestamp to friendly relative time
+ * Format Unix timestamp to absolute date (e.g., "Jan 3, 2026")
  * Handles both seconds and milliseconds timestamps
  */
-function formatRelativeTime(timestamp: number): string {
+function formatAbsoluteDate(timestamp: number): string {
     // Convert milliseconds to seconds if needed (timestamps after year 2000 in ms are > 1 trillion)
     const normalizedTimestamp =
         timestamp > 1000000000000 ? Math.floor(timestamp / 1000) : timestamp;
-    const now = Math.floor(Date.now() / 1000);
-    const diff = now - normalizedTimestamp;
 
-    const minutes = Math.floor(diff / 60);
-    const hours = Math.floor(diff / 3600);
-    const days = Math.floor(diff / 86400);
+    const date = new Date(normalizedTimestamp * 1000);
 
-    if (minutes < 60) {
-        return `${minutes} min${minutes !== 1 ? 's' : ''} ago`;
-    }
+    const months = [
+        'Jan',
+        'Feb',
+        'Mar',
+        'Apr',
+        'May',
+        'Jun',
+        'Jul',
+        'Aug',
+        'Sep',
+        'Oct',
+        'Nov',
+        'Dec',
+    ];
 
-    if (hours < 24) {
-        return `${hours} hour${hours !== 1 ? 's' : ''} ago`;
-    }
+    const month = months[date.getMonth()];
+    const day = date.getDate();
+    const year = date.getFullYear();
 
-    if (days === 1) {
-        return 'yesterday';
-    }
-
-    if (days < 5) {
-        return `${days} days ago`;
-    }
-
-    if (days < 7) {
-        return 'within the week';
-    }
-
-    if (days < 30) {
-        return 'within the month';
-    }
-
-    if (days < 365) {
-        return 'within the year';
-    }
-
-    const date = new Date(timestamp * 1000);
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const year = String(date.getFullYear()).slice(-2);
-    return `${month}-${year}`;
+    return `${month} ${day}, ${year}`;
 }
 
 /**
@@ -94,6 +78,8 @@ export function ListingDetailClient({ listing }: ListingDetailClientProps) {
     const [canScrollPrev, setCanScrollPrev] = useState(false);
     const [canScrollNext, setCanScrollNext] = useState(false);
 
+    const imageUrls = listing.image_urls || [];
+
     const scrollPrev = useCallback(() => {
         emblaApi?.scrollPrev();
     }, [emblaApi]);
@@ -121,7 +107,7 @@ export function ListingDetailClient({ listing }: ListingDetailClientProps) {
         // TODO: Implement favorite functionality with backend
     };
 
-    const hasMultipleImages = listing.image_urls.length > 1;
+    const hasMultipleImages = imageUrls.length > 1;
 
     return (
         <div className="min-h-screen bg-gray-50">
@@ -152,7 +138,7 @@ export function ListingDetailClient({ listing }: ListingDetailClientProps) {
                                 className="overflow-hidden h-full"
                             >
                                 <div className="flex h-full">
-                                    {listing.image_urls.map((url, index) => (
+                                    {imageUrls.map((url, index) => (
                                         <div
                                             key={index}
                                             className="flex-[0_0_100%] min-w-0 relative"
@@ -164,9 +150,7 @@ export function ListingDetailClient({ listing }: ListingDetailClientProps) {
                                                 className="object-contain"
                                                 sizes="(max-width: 1024px) 100vw, 50vw"
                                                 priority={index === 0}
-                                                unoptimized={url.includes(
-                                                    'cloudfront.net'
-                                                )}
+                                                unoptimized
                                             />
                                         </div>
                                     ))}
@@ -197,8 +181,7 @@ export function ListingDetailClient({ listing }: ListingDetailClientProps) {
 
                                     {/* Image Counter */}
                                     <div className="absolute top-4 right-4 bg-black/70 text-white px-3 py-1.5 rounded-full text-sm font-medium">
-                                        {selectedIndex + 1} /{' '}
-                                        {listing.image_urls.length}
+                                        {selectedIndex + 1} / {imageUrls.length}
                                     </div>
                                 </>
                             )}
@@ -207,7 +190,7 @@ export function ListingDetailClient({ listing }: ListingDetailClientProps) {
                         {/* Thumbnail Navigation */}
                         {hasMultipleImages && (
                             <div className="p-4 flex gap-2 overflow-x-auto">
-                                {listing.image_urls.map((url, index) => (
+                                {imageUrls.map((url, index) => (
                                     <button
                                         key={index}
                                         onClick={() =>
@@ -225,9 +208,7 @@ export function ListingDetailClient({ listing }: ListingDetailClientProps) {
                                             width={80}
                                             height={80}
                                             className="object-cover w-full h-full"
-                                            unoptimized={url.includes(
-                                                'cloudfront.net'
-                                            )}
+                                            unoptimized
                                         />
                                     </button>
                                 ))}
@@ -299,7 +280,7 @@ export function ListingDetailClient({ listing }: ListingDetailClientProps) {
                                             Posted
                                         </p>
                                         <p className="font-medium text-gray-900">
-                                            {formatRelativeTime(
+                                            {formatAbsoluteDate(
                                                 listing.created_at
                                             )}
                                         </p>

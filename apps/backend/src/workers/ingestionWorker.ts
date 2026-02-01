@@ -48,11 +48,13 @@ import {
 } from '../services/llm.js';
 
 import { INGESTION_QUEUE_NAMES } from './queues/ingestion.js';
+import { SearchQueueManager } from './queues/searchIndex.js';
 import {
     uploadImageToS3,
     generateCloudFrontSignedUrl,
 } from '../services/s3.js';
 import type { FailedImageUpload } from '../types/s3.js';
+import { transformListingForSearch } from '../services/searchConfig.js';
 
 // ==================== Worker Configuration ====================
 
@@ -61,8 +63,9 @@ export interface IngestionWorkerConfig {
     redisConnection: Redis;
     logger: Logger;
     concurrency?: number;
-    limiterMax?: number; // Max jobs per duration
-    limiterDuration?: number; // Duration in ms
+    limiterMax?: number;
+    limiterDuration?: number;
+    searchQueueManager?: SearchQueueManager;
 }
 
 // ==================== Helper Functions ====================
@@ -104,6 +107,7 @@ export function createIngestionWorker(
         concurrency = 5,
         limiterMax = 10,
         limiterDuration = 60000, // 10 jobs per minute default
+        searchQueueManager,
     } = config;
 
     const collections = new IngestionCollections(db);
@@ -755,6 +759,59 @@ export function createIngestionWorker(
                         },
                     }
                 );
+
+                // ==================== STEP 10: Enqueue Search Index Job ====================
+                if (searchQueueManager) {
+                    try {
+                        const listingForSearch = transformListingForSearch({
+                            _id: listingId,
+                            source: 'groupme',
+                            source_id: message_id,
+                            group_id,
+                            intent: llmResult.output.intent as 'buy' | 'sell',
+                            title:
+                                llmResult.output.title ||
+                                messageText.substring(0, 60),
+                            description:
+                                llmResult.output.description || messageText,
+                            price: llmResult.output.price ?? null,
+                            condition: llmResult.output.condition ?? null,
+                            productCategory:
+                                llmResult.output.productCategory || [],
+                            original_text: messageText,
+                            image_urls: imageUrls,
+                            created_at: archiveItem.created_at,
+                            user_id: archiveItem.user_id,
+                            user_name: archiveItem.name,
+                            user_avatar_url: archiveItem.avatar_url,
+                            ingested_at: new Date().toISOString(),
+                            llm_model: llmResult.model,
+                            llm_prompt_version: PROMPT_VERSION,
+                            status: 'active',
+                            listing_img_s3_keys:
+                                s3Keys.length > 0 ? s3Keys : undefined,
+                            listing_img_urls:
+                                cloudFrontUrls.length > 0
+                                    ? cloudFrontUrls
+                                    : undefined,
+                        } as any);
+
+                        await searchQueueManager.upsert.add(
+                            listingId,
+                            listingForSearch
+                        );
+                        jobLogger.info(
+                            { listing_id: listingId },
+                            'enqueued_search_index_job'
+                        );
+                    } catch (error) {
+                        // Don't fail ingestion if search indexing fails
+                        jobLogger.warn(
+                            { error, listing_id: listingId },
+                            'failed_to_enqueue_search_index_job'
+                        );
+                    }
+                }
 
                 await job.updateProgress(100);
 

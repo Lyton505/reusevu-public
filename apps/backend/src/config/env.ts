@@ -176,6 +176,36 @@ const configSchema = z
             .describe(
                 'Comma-separated list of GroupMe group IDs to poll for new messages'
             ),
+
+        // Meilisearch Configuration
+        MEILISEARCH_URL: z
+            .string()
+            .min(1, 'Meilisearch URL is required')
+            .describe('Meilisearch instance URL (e.g., http://localhost:7700)'),
+        MEILISEARCH_ADMIN_KEY: z
+            .string()
+            .min(1, 'Meilisearch admin key is required')
+            .describe('Meilisearch master/admin key for backend operations'),
+        MEILISEARCH_INDEX_NAME: z
+            .string()
+            .default('listings')
+            .describe('Name of the Meilisearch index for listings'),
+        SEARCH_INDEX_WORKER_CONCURRENCY: z.coerce
+            .number()
+            .default(5)
+            .describe('Number of concurrent indexing jobs'),
+        SEARCH_INDEX_RATE_LIMIT: z.coerce
+            .number()
+            .default(100)
+            .describe('Max indexing operations per minute'),
+        SEARCH_CACHE_TTL_AUTOCOMPLETE: z.coerce
+            .number()
+            .default(5)
+            .describe('Autocomplete cache TTL in seconds'),
+        SEARCH_CACHE_TTL_SEARCH: z.coerce
+            .number()
+            .default(30)
+            .describe('Search results cache TTL in seconds'),
     })
     .strip();
 

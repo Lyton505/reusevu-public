@@ -117,7 +117,7 @@ services:
         mem_reservation: 512m
         depends_on:
             - backend
-        command: ["node", "dist/scripts/startPollingWorker.js"]
+        command: ["node", "dist/scripts/startPollingAndSearchWorkers.js"]
         networks:
             - docker_shared_net
 

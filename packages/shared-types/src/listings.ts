@@ -24,7 +24,7 @@ export interface Listing {
     /** Price in dollars (null for "Best Offer") */
     price: number | null;
 
-    /** CloudFront signed URLs for listing images */
+    /** Signed CloudFront URLs for listing images */
     image_urls: string[];
 
     /** Product categories (can have multiple) */

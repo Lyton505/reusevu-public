@@ -33,18 +33,43 @@ export async function getListingById(req: FastifyRequest, reply: FastifyReply) {
 
         const { id } = paramsResult.data;
 
-        // The ID in the URL is derived from source_id with first 2 digits removed
-        // We need to search by source_id that starts with any 2 digits followed by this ID
-        // Format: source_id is like "172186344345595361", URL id is "2186344345595361"
+        // Convert URL-safe underscore format back to colon format for _id lookup
+        // e.g., gm_98899089_175926083839608575 -> gm:98899089:175926083839608575
+        const actualId = id.replace(/_/g, ':');
 
-        // Find the listing by matching the source_id pattern
-        const item = await mongo.db
+        // Try multiple lookup strategies to find the listing
+        let item: PublicListingItem | null = null;
+
+        // Strategy 1: Direct _id lookup (for IDs from search results like gm:98899089:...)
+        item = await mongo.db
             .collection<PublicListingItem>('listings')
             .findOne({
-                source_id: new RegExp(`^\\d{2}${id}$`),
+                _id: actualId,
                 hide: { $ne: true },
-                intent: 'sell',
+                $or: [{ intent: 'sell' }, { category: 'sell' }],
             });
+
+        // Strategy 2: Direct source_id lookup (for numeric IDs from page 1)
+        if (!item && /^\d+$/.test(id)) {
+            item = await mongo.db
+                .collection<PublicListingItem>('listings')
+                .findOne({
+                    source_id: id,
+                    hide: { $ne: true },
+                    $or: [{ intent: 'sell' }, { category: 'sell' }],
+                });
+        }
+
+        // Strategy 3: source_id pattern match (legacy format with first 2 digits removed)
+        if (!item && /^\d+$/.test(id)) {
+            item = await mongo.db
+                .collection<PublicListingItem>('listings')
+                .findOne({
+                    source_id: new RegExp(`^\\d{2}${id}$`),
+                    hide: { $ne: true },
+                    $or: [{ intent: 'sell' }, { category: 'sell' }],
+                });
+        }
 
         if (!item) {
             return reply.code(404).send({

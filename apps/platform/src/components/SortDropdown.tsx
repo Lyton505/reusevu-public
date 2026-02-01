@@ -3,7 +3,7 @@
 import { ChevronDown } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 
-export type SortOption = 'newest' | 'price-asc' | 'price-desc';
+export type SortOption = 'relevance' | 'newest' | 'price-asc' | 'price-desc';
 
 interface SortDropdownProps {
     value: SortOption;
@@ -11,6 +11,7 @@ interface SortDropdownProps {
 }
 
 const sortOptions = [
+    { value: 'relevance' as const, label: 'Most Relevant' },
     { value: 'newest' as const, label: 'Newest First' },
     { value: 'price-asc' as const, label: 'Price: Low to High' },
     { value: 'price-desc' as const, label: 'Price: High to Low' },

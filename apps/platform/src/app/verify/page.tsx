@@ -322,13 +322,25 @@ export default function VerifyPage() {
                 {step === 'email' && (
                     <form onSubmit={handleEmailSubmit} className="space-y-6">
                         <div>
-                            <label
-                                htmlFor="email"
-                                className="block text-sm font-medium text-gray-700 mb-2"
-                            >
-                                Vanderbilt Email
-                            </label>
-                            <div className="flex items-center gap-2">
+                            <div className="flex flex-col items-baseline gap-1 mb-1">
+                                <label
+                                    htmlFor="email"
+                                    className="block text-sm font-medium text-gray-700"
+                                >
+                                    Vanderbilt Email:
+                                </label>
+                                <div>
+                                    {email && (
+                                        <span className="text-sm text-gray-400">
+                                            {email.length > 20
+                                                ? `${email.substring(0, 20)}...@vanderbilt.edu`
+                                                : `${email}@vanderbilt.edu`}
+                                        </span>
+                                    )}
+                                </div>
+                            </div>
+
+                            <div className="flex flex-col sm:flex-row sm:items-center gap-2">
                                 <input
                                     id="email"
                                     type="text"
@@ -345,7 +357,10 @@ export default function VerifyPage() {
                                     }`}
                                     disabled={isLoading}
                                 />
-                                <span className="text-gray-600 whitespace-nowrap">
+                                <span className="text-gray-600 whitespace-nowrap sm:block hidden">
+                                    @vanderbilt.edu
+                                </span>
+                                <span className="text-gray-600 text-sm sm:hidden">
                                     @vanderbilt.edu
                                 </span>
                             </div>

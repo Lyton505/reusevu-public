@@ -4,6 +4,7 @@ import { Inter } from 'next/font/google';
 import { ReactNode } from 'react';
 import Script from 'next/script';
 import { AuthProvider } from '@/context/AuthContext';
+import { ConditionalNavbar } from '@/components/ConditionalNavbar';
 
 const inter = Inter({
     variable: '--font-inter',
@@ -86,7 +87,10 @@ export default function RootLayout({
                         gtag('config', 'G-P5BDXF2K07');
                         `}
                     </Script>
-                    {children}
+                    <div className="min-h-screen bg-[#fafafa]">
+                        <ConditionalNavbar />
+                        {children}
+                    </div>
                 </AuthProvider>
             </body>
         </html>

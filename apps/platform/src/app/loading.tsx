@@ -1,13 +1,9 @@
-import { Navbar } from '@/components/Navbar';
-
 /**
  * Loading UI for home page
  */
 export default function Loading() {
     return (
         <div className="min-h-screen bg-[#fafafa]">
-            <Navbar />
-
             {/* Category Selector Skeleton */}
             <div className="border-b border-gray-200 bg-white">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">

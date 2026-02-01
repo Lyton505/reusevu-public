@@ -13,6 +13,7 @@ import {
     LogOut,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import { SearchBar } from './SearchBar';
 
 /**
  * Main navigation bar for the platform
@@ -59,14 +60,7 @@ export function Navbar() {
 
                         {/* Center: Search (desktop only) */}
                         <div className="hidden md:flex flex-1 max-w-2xl mx-8">
-                            <div className="relative w-full">
-                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
-                                <input
-                                    type="search"
-                                    placeholder="Find a good deal"
-                                    className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                                />
-                            </div>
+                            <SearchBar className="w-full" />
                         </div>
 
                         {/* Right: Desktop Icons */}

@@ -57,7 +57,7 @@ export async function getPublicItems(req: FastifyRequest, reply: FastifyReply) {
         // Build filter query
         const filter: any = {
             hide: { $ne: true },
-            intent: 'sell',
+            $or: [{ intent: 'sell' }, { category: 'sell' }],
             listing_img_s3_keys: { $exists: true, $ne: [] },
         };
 

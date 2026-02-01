@@ -1,4 +1,3 @@
-import { Navbar } from '@/components/Navbar';
 import { HomeClient } from '@/components/HomeClient';
 import { serverApiClient } from '@/lib/serverApiClient';
 import type { ProductCategorySlug } from '@/lib/constants/categories';
@@ -64,16 +63,13 @@ export default async function Home({
     }
 
     return (
-        <div className="min-h-screen bg-[#fafafa]">
-            <Navbar />
-            <HomeClient
-                initialListings={listings.items}
-                selectedCategory={selectedCategory}
-                currentPage={currentPage}
-                sortBy={sortBy}
-                totalPages={listings.pagination.totalPages}
-                total={listings.pagination.total}
-            />
-        </div>
+        <HomeClient
+            initialListings={listings.items}
+            selectedCategory={selectedCategory}
+            currentPage={currentPage}
+            sortBy={sortBy}
+            totalPages={listings.pagination.totalPages}
+            total={listings.pagination.total}
+        />
     );
 }

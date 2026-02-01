@@ -27,6 +27,11 @@ const nextConfig: NextConfig = {
                 hostname: 'i.groupme.com',
                 pathname: '/**',
             },
+            {
+                protocol: 'https',
+                hostname: 'm.groupme.com',
+                pathname: '/**',
+            },
         ],
     },
 };
