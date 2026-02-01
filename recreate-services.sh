@@ -116,19 +116,43 @@ if [[ "$SERVICES" == *"polling-worker"* ]]; then
 fi
 
 
-# Validate tokens
-if [ -z "$DOPPLER_BACKEND_TOKEN" ]; then
-    echo "Error: DOPPLER_BACKEND_TOKEN cannot be empty"
-    exit 1
+# Validate tokens contain the required patterns
+INVALID_TOKENS=""
+ERROR_REASON=""
+
+if [[ "$DOPPLER_BACKEND_TOKEN" != *"dp.st.prd_backend"* ]]; then
+    INVALID_TOKENS="$INVALID_TOKENS backend"
+    ERROR_REASON="$ERROR_REASON invalid backend,"
 fi
 
-if [ -z "$DOPPLER_PLATFORM_TOKEN" ]; then
-    echo "Error: DOPPLER_PLATFORM_TOKEN cannot be empty"
-    exit 1
+if [[ "$DOPPLER_PLATFORM_TOKEN" != *"dp.st.prd_platform"* ]]; then
+    INVALID_TOKENS="$INVALID_TOKENS platform"
+    ERROR_REASON="$ERROR_REASON invalid platform,"
 fi
 
-if [ -z "$DOPPLER_LANDING_TOKEN" ]; then
-    echo "Error: DOPPLER_LANDING_TOKEN cannot be empty"
+if [[ "$DOPPLER_LANDING_TOKEN" != *"dp.st.prd_landing"* ]]; then
+    INVALID_TOKENS="$INVALID_TOKENS landing"
+    ERROR_REASON="$ERROR_REASON invalid landing,"
+fi
+
+if [ -n "$INVALID_TOKENS" ]; then
+    # Remove trailing comma from reason
+    ERROR_REASON=$(echo "$ERROR_REASON" | sed 's/,$//')
+    INVALID_TIME=$(TZ='America/Chicago' date '+%Y-%m-%d %H:%M:%S %Z')
+    
+    echo -e "${RED}Error: Invalid credentials entered for:$INVALID_TOKENS${NC}"
+    echo -e "${RED}Reason: $ERROR_REASON${NC}"
+    
+    # Send Discord notification
+    curl -X POST \
+      -H "Content-Type: application/json" \
+      -d @- \
+      "$WEBHOOK_URL" <<EOF
+{
+  "content": "❌ **Invalid credentials entered at $INVALID_TIME**\n**Host:** $HOSTNAME\n**Reason:** $ERROR_REASON"
+}
+EOF
+    
     exit 1
 fi
 
