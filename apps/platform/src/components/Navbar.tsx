@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { SearchBar } from './SearchBar';
+import { MobileSearchBar } from './MobileSearchBar';
 
 /**
  * Main navigation bar for the platform
@@ -197,60 +198,11 @@ export function Navbar() {
                             </button>
                         </div>
 
-                        {/* Search Input */}
+                        {/* Search Input with Autocomplete */}
                         <div className="p-4">
-                            <div className="relative">
-                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
-                                <input
-                                    type="search"
-                                    placeholder="Find a good deal"
-                                    className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                                    autoFocus
-                                />
-                            </div>
-                        </div>
-
-                        {/* Trending Searches */}
-                        <div className="flex-1 overflow-y-auto px-4">
-                            <div className="flex items-center gap-2 mb-4 text-gray-600">
-                                <svg
-                                    className="h-5 w-5"
-                                    viewBox="0 0 24 24"
-                                    fill="none"
-                                    stroke="currentColor"
-                                >
-                                    <path
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                        strokeWidth={2}
-                                        d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"
-                                    />
-                                </svg>
-                                <span className="font-medium">
-                                    Trending Searches
-                                </span>
-                            </div>
-                            <div className="space-y-2">
-                                {[
-                                    'iPhone 12',
-                                    'MacBooks',
-                                    'iPhone 11',
-                                    'Unlocked Cell Phones',
-                                    'Phone Repair',
-                                    'Google Pixel 5',
-                                    'Phone Deals',
-                                    'iPhone 14 Pro Max',
-                                    'PlayStation 5',
-                                    'iPhone 13 Pro',
-                                ].map((trend) => (
-                                    <button
-                                        key={trend}
-                                        className="block w-full text-left py-3 px-4 hover:bg-gray-50 rounded-lg border-b border-gray-100"
-                                    >
-                                        {trend}
-                                    </button>
-                                ))}
-                            </div>
+                            <MobileSearchBar
+                                onClose={() => setIsSearchSheetOpen(false)}
+                            />
                         </div>
                     </div>
                 </div>
