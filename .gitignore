@@ -59,3 +59,4 @@ allow-putobject-reusevu.json
 QUICK_START.md
 IMPLEMENTATION_SUMMARY.md
 apps/backend/src/controller/README_VERIFICATION.md
+apps/landing/tsconfig.tsbuildinfo
