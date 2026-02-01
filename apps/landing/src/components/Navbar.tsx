@@ -1,9 +1,15 @@
 import Link from 'next/link';
-import { Search, HelpCircle, User, ShoppingCart, Menu } from 'lucide-react';
+import {
+    Search,
+    HelpCircle,
+    ShoppingCart,
+    Menu,
+    CirclePlus,
+} from 'lucide-react';
 
 /**
  * Main navigation bar for the landing page
- * Features: brand logo, search bar, help/profile/cart icons
+ * Features: brand logo, search bar, help/sell/cart icons
  * Mobile: hamburger menu + full-width search
  */
 export function Navbar() {
@@ -39,27 +45,29 @@ export function Navbar() {
 
                     {/* Right: Icons */}
                     <div className="flex items-center gap-4">
-                        <Link
-                            href="/help"
+                        <a
+                            href={`${process.env.NEXT_PUBLIC_PLATFORM_BASE_URL}/add-listing`}
+                            className="hidden md:flex items-center gap-2 px-4 py-2 bg-[#b68c3d] text-white rounded-lg hover:bg-[#a07a2f] transition-colors"
+                        >
+                            <CirclePlus className="h-5 w-5" />
+                            <span>Sell Item</span>
+                        </a>
+                        <a
+                            href="https://discord.gg/gjT2xDYwTx"
+                            target="_blank"
+                            rel="noopener noreferrer "
                             className="p-2 rounded-full hover:bg-gray-100"
                             aria-label="Help"
                         >
                             <HelpCircle className="h-6 w-6" />
-                        </Link>
-                        <Link
-                            href="/profile"
-                            className="p-2 rounded-full hover:bg-gray-100"
-                            aria-label="Profile"
-                        >
-                            <User className="h-6 w-6" />
-                        </Link>
-                        <Link
-                            href="/cart"
+                        </a>
+                        <a
+                            href={`${process.env.NEXT_PUBLIC_PLATFORM_BASE_URL}/cart`}
                             className="p-2 rounded-full hover:bg-gray-100"
                             aria-label="Cart"
                         >
                             <ShoppingCart className="h-6 w-6" />
-                        </Link>
+                        </a>
                     </div>
                 </div>
 
