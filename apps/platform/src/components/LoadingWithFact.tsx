@@ -21,7 +21,7 @@ export function LoadingWithFact() {
         // Set minimum display time of 4 seconds
         const timer = setTimeout(() => {
             setIsMinimumTimeElapsed(true);
-        }, 4000);
+        }, 3000);
 
         return () => clearTimeout(timer);
     }, []);
