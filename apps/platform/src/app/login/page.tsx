@@ -41,15 +41,15 @@ export default function LoginPage() {
     }
 
     // Show minimal loading UI while auth is initializing to prevent blank screen
-    if (authLoading) {
-        return (
-            <div className="flex h-screen items-center justify-center bg-[#fafafa]">
-                <div className="text-center">
-                    <div className="w-12 h-12 border-4 border-[#b68c3d] border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-                </div>
-            </div>
-        );
-    }
+    // if (authLoading) {
+    //     return (
+    //         <div className="flex h-screen items-center justify-center bg-[#fafafa]">
+    //             <div className="text-center">
+    //                 <div className="w-12 h-12 border-4 border-[#b68c3d] border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+    //             </div>
+    //         </div>
+    //     );
+    // }
 
     return (
         <div className="flex h-screen overflow-hidden">
