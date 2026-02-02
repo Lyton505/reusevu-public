@@ -6,6 +6,7 @@ import {
     Menu,
     CirclePlus,
 } from 'lucide-react';
+import { appConfig } from '@/lib/config';
 
 /**
  * Main navigation bar for the landing page
@@ -46,14 +47,14 @@ export function Navbar() {
                     {/* Right: Icons */}
                     <div className="flex items-center gap-4">
                         <a
-                            href={`${process.env.NEXT_PUBLIC_PLATFORM_BASE_URL}/add-listing`}
+                            href={`${appConfig.backendBaseUrl}/add-listing`}
                             className="hidden md:flex items-center gap-2 px-4 py-2 bg-[#b68c3d] text-white rounded-lg hover:bg-[#a07a2f] transition-colors"
                         >
                             <CirclePlus className="h-5 w-5" />
                             <span>Sell Item</span>
                         </a>
                         <a
-                            href="https://discord.gg/gjT2xDYwTx"
+                            href={appConfig.discordInviteLink}
                             target="_blank"
                             rel="noopener noreferrer "
                             className="p-2 rounded-full hover:bg-gray-100"
@@ -62,7 +63,7 @@ export function Navbar() {
                             <HelpCircle className="h-6 w-6" />
                         </a>
                         <a
-                            href={`${process.env.NEXT_PUBLIC_PLATFORM_BASE_URL}/cart`}
+                            href={`${appConfig.platformBaseUrl}/cart`}
                             className="p-2 rounded-full hover:bg-gray-100"
                             aria-label="Cart"
                         >

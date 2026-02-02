@@ -1,6 +1,7 @@
+import { appConfig } from './config';
 import { auth } from './firebase';
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+const API_BASE_URL = appConfig.backendBaseUrl;
 
 /**
  * API client with automatic bearer token attachment
