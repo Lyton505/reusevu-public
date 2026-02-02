@@ -13,7 +13,7 @@ import './login.css';
  * Right side: Google sign-in with colorful gradient background
  */
 export default function LoginPage() {
-    const { signInWithGoogle } = useAuth();
+    const { signInWithGoogle, loading: authLoading } = useAuth();
     const router = useRouter();
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -38,6 +38,17 @@ export default function LoginPage() {
     // Show loading screen while navigating to verify
     if (isLoading) {
         return <LoadingWithFact />;
+    }
+
+    // Show minimal loading UI while auth is initializing to prevent blank screen
+    if (authLoading) {
+        return (
+            <div className="flex h-screen items-center justify-center bg-[#fafafa]">
+                <div className="text-center">
+                    <div className="w-12 h-12 border-4 border-[#b68c3d] border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+                </div>
+            </div>
+        );
     }
 
     return (
