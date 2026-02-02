@@ -42,7 +42,7 @@ export const metadata: Metadata = {
             'Find and buy pre-loved items sold by students, for students.',
         images: [
             {
-                url: '/og-image.png',
+                url: 'https://reusevu.com/og-image.png',
                 width: 1200,
                 height: 630,
                 alt: 'ReuseVU - Pre-Loved Items',
