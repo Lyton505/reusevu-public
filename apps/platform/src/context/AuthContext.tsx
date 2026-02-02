@@ -16,6 +16,7 @@ import {
 } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { useRouter } from 'next/navigation';
+import { appConfig } from '@/lib/config';
 
 interface AuthContextType {
     user: User | null;
@@ -54,6 +55,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 try {
                     const token = await user.getIdToken();
                     document.cookie = `firebase-token=${token}; path=/; max-age=3600; SameSite=Strict`;
+
+                    // Track login in backend (fire-and-forget)
+                    fetch(`${appConfig.backendBaseUrl}/auth/login`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            Authorization: `Bearer ${token}`,
+                        },
+                        body: JSON.stringify({
+                            firebaseUid: user.uid,
+                            email: user.email,
+                        }),
+                    }).catch((error) => {
+                        console.error('Failed to track login:', error);
+                    });
                 } catch (error) {
                     console.error('Error setting token cookie:', error);
                 }

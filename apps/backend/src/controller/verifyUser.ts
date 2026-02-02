@@ -18,6 +18,12 @@ import {
 import { sendPinEmail } from '../services/zeptomail.js';
 import { config } from '../config/env.js';
 import { logger } from 'src/utils/logger.js';
+import {
+    notifyVerificationRequested,
+    notifyVerificationSuccess,
+    notifyVerificationFailed,
+    notifyVerificationExhausted,
+} from '../utils/discordWebhook.js';
 
 const COLLECTION_NAME = 'verifications';
 const RATE_LIMIT_WINDOW = 60000; // 60 seconds
@@ -268,6 +274,9 @@ async function handlePinRequest(
         }
     }
 
+    // Notify Discord about verification request
+    notifyVerificationRequested(identifier);
+
     // Always return success to avoid user enumeration
     return reply.status(200).send({ ok: true });
 }
@@ -383,9 +392,18 @@ async function handlePinVerification(
         // Set custom claim in Firebase Auth to indicate Vanderbilt email is verified
         if (firebaseUid) {
             try {
+                // Get existing claims first to preserve them
+                const userRecord = await reply.server.firebaseAdmin
+                    .auth()
+                    .getUser(firebaseUid);
+
+                const existingClaims = userRecord.customClaims || {};
+
+                // Merge with new claim
                 await reply.server.firebaseAdmin
                     .auth()
                     .setCustomUserClaims(firebaseUid, {
+                        ...existingClaims,
                         schoolEmailVerified: true,
                     });
                 logger.info(
@@ -400,6 +418,9 @@ async function handlePinVerification(
                 // Continue despite error - user is verified in DB
             }
         }
+
+        // Notify Discord about successful verification
+        notifyVerificationSuccess(identifier, firebaseUid || 'unknown', name);
 
         return reply.status(200).send({ ok: true });
     } else {
@@ -423,6 +444,10 @@ async function handlePinVerification(
                 { _id: record._id },
                 { $set: { attemptsLeft: 0, exceedRetries: true } }
             );
+
+            // Notify Discord about exhausted attempts
+            notifyVerificationExhausted(identifier);
+
             return reply.status(400).send({
                 error: 'Too many failed attempts. Please contact support.',
             });
@@ -432,6 +457,9 @@ async function handlePinVerification(
                 { _id: record._id },
                 { $set: { attemptsLeft: newAttemptsLeft } }
             );
+
+            // Notify Discord about failed verification
+            notifyVerificationFailed(identifier, newAttemptsLeft);
         }
 
         return reply.status(400).send({ error: genericError });

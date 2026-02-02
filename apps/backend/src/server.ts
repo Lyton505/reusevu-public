@@ -11,6 +11,9 @@ import apiPlugin from './routes';
 import bullBoardPlugin from './plugins/bullboard.js';
 import cors from '@fastify/cors';
 import { publicListingsRoutes } from './routes/listings';
+import adminDiscordUserControlRoutes from './routes/admin/authDiscordUserControl.js';
+import loginRoute from './routes/auth/login.js';
+import { DiscordModerationQueue } from './workers/queues/discord.js';
 
 const server: FastifyInstance = Fastify({
     logger: loggerOptions,
@@ -18,8 +21,20 @@ const server: FastifyInstance = Fastify({
     bodyLimit: config.BODY_LIMIT,
 });
 
+// Initialize Discord moderation queue for admin routes
+const discordModerationQueue = new DiscordModerationQueue(config.REDIS_URL);
+(server as any).discordModerationQueue = discordModerationQueue;
+
 const start = async () => {
-    // toDo: add discord content parser from utils/discordContentParser.ts
+    // Add raw body parser for Discord signature verification
+    server.addContentTypeParser(
+        'application/json',
+        { parseAs: 'buffer' },
+        async (request: any, body: Buffer) => {
+            request.rawBody = body;
+            return JSON.parse(body.toString('utf8'));
+        }
+    );
 
     // order matters here
     try {
@@ -110,8 +125,16 @@ const start = async () => {
             prefix: '/apiv1/public',
         });
 
+        // Register login tracking route (requires auth)
+        await server.register(loginRoute, { prefix: '/apiv1/auth' });
+
         // Register routes (with auth protection)
         await server.register(apiPlugin, { prefix: '/apiv1' });
+
+        // Register admin routes
+        await server.register(adminDiscordUserControlRoutes, {
+            prefix: '/apiv1/admin',
+        });
 
         // Register not found handler after routes
         await server.register(notFoundHandlerPlugin);

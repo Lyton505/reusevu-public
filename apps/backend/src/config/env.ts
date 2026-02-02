@@ -83,20 +83,21 @@ const configSchema = z
         //     .min(1, 'Google Maps API Key is required'),
 
         // Discord Webhook Configuration
-        // DISCORD_DEVMAP_WEBHOOK_URL: z
-        //     .string()
-        //     .url()
-        //     .min(1, 'Discord Webhook URL is required'),
-        // DISCORD_PROD_IMAGES_WEBHOOK: z
-        //     .string()
-        //     .url()
-        //     .min(1, 'Discord Webhook URL is required'),
+        DISCORD_WEBHOOK_1: z.string().min(1, 'Discord Webhook 1 is required'),
+        DISCORD_WEBHOOK_2: z.string().min(1, 'Discord Webhook 2 is required'),
+        DISCORD_WEBHOOK_3: z.string().min(1, 'Discord Webhook 3 is required'),
 
-        // // Discord Bot Configuration
-        // DISCORD_BOT_PUBLIC_KEY: z
-        //     .string()
-        //     .min(1, 'Discord Public Key is required'),
-        // DISCORD_BOT_TOKEN: z.string().min(1, 'Discord Bot Token is required'),
+        // Discord Bot Configuration
+        DISCORD_BOT_PUBLIC_KEY: z
+            .string()
+            .min(1, 'Discord Bot Public Key is required'),
+        DISCORD_BOT_TOKEN: z.string().min(1, 'Discord Bot Token is required'),
+        DISCORD_ALLOWED_ROLE_IDS: z
+            .string()
+            .min(1, 'Discord Allowed Role IDs is required')
+            .describe(
+                'Comma-separated list of Discord role IDs allowed to use moderation buttons'
+            ),
 
         SENTRY_DSN: z.string().min(1, 'Sentry DSN is required'),
         GROUPME_TOKEN: z.string().min(1, 'GroupMe Token is required'),

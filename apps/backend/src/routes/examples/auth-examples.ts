@@ -1,4 +1,5 @@
 import { FastifyPluginAsync } from 'fastify';
+import { notifyUserBanned } from '../../utils/discordWebhook.js';
 
 /**
  * Example routes demonstrating Firebase authentication usage
@@ -93,6 +94,9 @@ const exampleAuthRoutes: FastifyPluginAsync = async (fastify) => {
                     },
                 }
             );
+
+            // Notify Discord about ban
+            notifyUserBanned(uid, request.user!.uid);
 
             return { success: true };
         }

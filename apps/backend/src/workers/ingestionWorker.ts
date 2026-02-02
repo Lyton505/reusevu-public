@@ -55,6 +55,10 @@ import {
 } from '../services/s3.js';
 import type { FailedImageUpload } from '../types/s3.js';
 import { transformListingForSearch } from '../services/searchConfig.js';
+import {
+    notifyListingCreated,
+    notifyRekognitionRejected,
+} from '../utils/discordWebhook.js';
 
 // ==================== Worker Configuration ====================
 
@@ -316,6 +320,15 @@ export function createIngestionWorker(
                                         ingested_at: new Date().toISOString(),
                                     },
                                 }
+                            );
+
+                            // Notify Discord about rejected content
+                            notifyRekognitionRejected(
+                                message_id,
+                                group_id,
+                                archiveItem.text || '',
+                                imageUrls,
+                                moderationResult.allLabels.map((l) => l.Name || 'unknown')
                             );
 
                             return {
@@ -758,6 +771,15 @@ export function createIngestionWorker(
                             ingested_at: new Date().toISOString(),
                         },
                     }
+                );
+
+                // Notify Discord about new listing
+                notifyListingCreated(
+                    listingId,
+                    llmResult.output.title || messageText.substring(0, 60),
+                    archiveItem.name,
+                    group_id,
+                    cloudFrontUrls.length > 0 ? cloudFrontUrls : imageUrls
                 );
 
                 // ==================== STEP 10: Enqueue Search Index Job ====================
