@@ -65,7 +65,9 @@ export default function VerifyPage() {
         // Check for valid characters (alphanumeric, dots, hyphens, underscores)
         const validEmailPattern = /^[a-zA-Z0-9._-]+$/;
         if (!validEmailPattern.test(emailValue)) {
-            setEmailError('Email contains invalid characters');
+            setEmailError(
+                'Email contains invalid characters(nb: the @vanderbilt.edu is added automatically)'
+            );
             return false;
         }
 
