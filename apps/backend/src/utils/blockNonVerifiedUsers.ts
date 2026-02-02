@@ -19,15 +19,24 @@ async function blockNonVerifiedUsers(
     }
 }
 
+/**
+ * Whitelisted emails allowed to access restricted routes.
+ * TODO: allow everyone else.
+ * For now only a short allowlist
+ */
+const WHITELISTED_EMAILS = [
+    'user@example.com',
+    'user@example.com',
+    'user@example.com',
+];
+
 async function blockNonLytonUsers(
     request: FastifyRequest,
     reply: FastifyReply
 ) {
     const user = request.user;
 
-    // toDo: allow everyone else.
-    // for now only lyton
-    if (!user || !request.user?.email?.includes('user@example.com')) {
+    if (!user || !WHITELISTED_EMAILS.includes(request.user?.email || '')) {
         reply
             .status(403)
             .send({ error: 'Action not permitted. You are not admin' });

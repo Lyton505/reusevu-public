@@ -516,6 +516,21 @@ export default function VerifyPage() {
                         Sign out
                     </button>
                 </div>
+
+                {/* Discord help link */}
+                <div className="mt-4 text-center">
+                    <p className="text-sm text-gray-600">
+                        Can&apos;t login?{' '}
+                        <a
+                            href={appConfig.discordUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-blue-600 hover:text-blue-700 underline"
+                        >
+                            Get help in the Discord (Reuse Web)
+                        </a>
+                    </p>
+                </div>
             </div>
         </div>
     );

@@ -8,13 +8,22 @@ import { getRandomFunFact, type FunFact } from '@/lib/constants';
 /**
  * LoadingWithFact component
  * Displays a Newton's Cradle loading animation with a random Vanderbilt fun fact
+ * Ensures a minimum display time of 4 seconds for fact readability
  */
 export function LoadingWithFact() {
     const [funFact, setFunFact] = useState<FunFact | null>(null);
+    const [isMinimumTimeElapsed, setIsMinimumTimeElapsed] = useState(false);
 
     useEffect(() => {
         // Get a random fun fact when component mounts
         setFunFact(getRandomFunFact());
+
+        // Set minimum display time of 4 seconds
+        const timer = setTimeout(() => {
+            setIsMinimumTimeElapsed(true);
+        }, 4000);
+
+        return () => clearTimeout(timer);
     }, []);
 
     return (

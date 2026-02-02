@@ -31,8 +31,8 @@ export async function sendPinEmail(email: string, pin: string): Promise<void> {
                 {
                     email_address: {
                         // toDo: change back to email
-                        address: 'user@example.com',
-                        // address: email,
+                        // address: 'user@example.com',
+                        address: email,
                         name: 'User',
                     },
                 },
@@ -78,9 +78,7 @@ ReuseVU
 
         if (config.NODE_ENV === 'development') {
             // toDo: remove test error logging and return
-            logger.error(
-                'Test error logging - before sending email'
-            );
+            logger.error('Test error logging - before sending email');
             return; // please remove sir
         }
 

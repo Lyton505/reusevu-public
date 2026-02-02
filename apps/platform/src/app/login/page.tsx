@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
+import { LoadingWithFact } from '@/components/LoadingWithFact';
 import './login.css';
 
 /**
@@ -30,10 +31,14 @@ export default function LoginPage() {
         } catch (err: any) {
             console.error('Sign in error:', err);
             setError('Failed to sign in with Google . Please try again.');
-        } finally {
             setIsLoading(false);
         }
     };
+
+    // Show loading screen while navigating to verify
+    if (isLoading) {
+        return <LoadingWithFact />;
+    }
 
     return (
         <div className="flex h-screen overflow-hidden">
@@ -147,14 +152,14 @@ export default function LoginPage() {
                             By continuing, you agree to our{' '}
                             <a
                                 href="/terms"
-                                className="underline hover:text-gray-700"
+                                className="underline hover:text-[#b68c3d]"
                             >
                                 Terms of Service
                             </a>
                             . Read our{' '}
                             <a
                                 href="/privacy"
-                                className="underline hover:text-gray-700"
+                                className="underline hover:text-[#b68c3d]"
                             >
                                 Privacy Policy
                             </a>

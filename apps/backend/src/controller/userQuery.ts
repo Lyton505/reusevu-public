@@ -32,5 +32,26 @@ export async function queryUserHandler(
     const requestingUserFirebaseUid = req.user?.uid;
     const isOwnProfile = requestingUserFirebaseUid === firebaseUid;
 
-    return reply.send(user);
+    /**
+     * Masks Vanderbilt email address for privacy.
+     * @param email - The vanderbilt email to mask
+     * @returns Masked email or 'Not verified' if email is undefined
+     */
+    const maskVandyEmail = (email: string | undefined): string => {
+        if (!email) return 'Not verified';
+        const localPart = email.split('@')[0];
+        if (!localPart) return 'Not verified';
+        const masked = localPart.slice(0, 5) + '***';
+        return `${masked}@vanderbilt.edu`;
+    };
+
+    // Remove sensitive fields and mask vandy email
+    const { _id, createdAt, ...userResponse } = user;
+    const sanitizedUser = {
+        ...userResponse,
+        vanderbiltEmail: maskVandyEmail(user.vanderbiltEmail),
+        email: user.email,
+    };
+
+    return reply.send(sanitizedUser);
 }

@@ -1,5 +1,7 @@
 'use client';
 
+import { appConfig } from '@/lib/config';
+
 export default function GlobalError({
     error,
     reset,
@@ -28,6 +30,21 @@ export default function GlobalError({
                     >
                         Try again later
                     </button>
+
+                    <p style={{ marginTop: 24, color: '#6b7280', fontSize: 14 }}>
+                        Experiencing an issue?{' '}
+                        <a
+                            href={appConfig.discordUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            style={{
+                                color: '#2563eb',
+                                textDecoration: 'underline',
+                            }}
+                        >
+                            Report here on Discord (Reuse Web)
+                        </a>
+                    </p>
 
                     {/* {process.env.NODE_ENV === 'production' && error.digest && (
                         <p
