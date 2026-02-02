@@ -49,7 +49,7 @@ export async function sendPinEmail(email: string, pin: string): Promise<void> {
                 <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; padding: 20px;">
                     <p>Hi,</p>
                     <p>Your verification code for ReuseVU is: <strong>${pin}</strong></p>
-                    <p>The code expires in ${Math.floor(config.PIN_TTL_SECONDS / 60)} minutes. Please do not share the code.</p>
+                    <p>The code expires in ${Math.floor(config.PIN_TTL_SECONDS / 3600)} hours. Please do not share the code.</p>
                     <p>Best,</p>
                     <p>ReuseVU</p>
                 </body>

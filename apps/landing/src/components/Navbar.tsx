@@ -47,7 +47,7 @@ export function Navbar() {
                     {/* Right: Icons */}
                     <div className="flex items-center gap-4">
                         <a
-                            href={`${appConfig.backendBaseUrl}/add-listing`}
+                            href={`${appConfig.platformBaseUrl}/add-listing`}
                             className="hidden md:flex items-center gap-2 px-4 py-2 bg-[#b68c3d] text-white rounded-lg hover:bg-[#a07a2f] transition-colors"
                         >
                             <CirclePlus className="h-5 w-5" />

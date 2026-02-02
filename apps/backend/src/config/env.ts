@@ -113,8 +113,8 @@ const configSchema = z
             .describe('PIN length (4-8 digits)'),
         PIN_TTL_SECONDS: z.coerce
             .number()
-            .default(300)
-            .describe('PIN expiry time in seconds (default: 5 minutes)'),
+            .default(21600)
+            .describe('PIN expiry time in seconds (default: 6 hours)'),
         PIN_ATTEMPTS: z.coerce
             .number()
             .default(3)
