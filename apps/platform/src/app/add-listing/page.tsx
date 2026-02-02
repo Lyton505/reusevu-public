@@ -34,7 +34,7 @@ export default function AddListingPage() {
                         This feature will be added soon. If you want to provide
                         input on how it should work, suggest here on{' '}
                         <a
-                            href={appConfig.discordUrl}
+                            href={appConfig.discordInviteLink}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="text-blue-600 hover:text-blue-700 underline font-medium"

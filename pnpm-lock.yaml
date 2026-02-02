@@ -150,6 +150,9 @@ importers:
       '@auth0/nextjs-auth0':
         specifier: ^4.8.0
         version: 4.14.0(next@15.5.9(@opentelemetry/api@1.9.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@reusevu/shared-types':
+        specifier: workspace:*
+        version: link:../../packages/shared-types
       embla-carousel-autoplay:
         specifier: ^8.6.0
         version: 8.6.0(embla-carousel@8.6.0)

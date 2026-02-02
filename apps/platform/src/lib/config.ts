@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import amplitude from './amplitude';
+import type { PlatformAppConfig, FirebaseConfig } from '@reusevu/shared-types';
 
 const firebaseConfigSchema = z.object({
     apiKey: z.string().min(1, 'Firebase API Key is required'),
@@ -23,7 +23,7 @@ const firebaseConfig = {
 
 const appDefaults = z.object({
     backendBaseUrl: z.string().min(1, 'Backend Base URL is required'),
-    discordUrl: z.string().min(1, 'Discord URL is required'),
+    discordInviteLink: z.string().min(1, 'Discord Invite Link is required'),
     amplitudeApiKey: z
         .string()
         .optional()
@@ -34,7 +34,7 @@ const parsedFirebaseConfig = firebaseConfigSchema.safeParse(firebaseConfig);
 
 const parsedAppDefaults = appDefaults.safeParse({
     backendBaseUrl: process.env.NEXT_PUBLIC_BACKEND_BASE_URL,
-    discordUrl: process.env.NEXT_PUBLIC_DISCORD_URL,
+    discordInviteLink: process.env.NEXT_PUBLIC_DISCORD_URL,
     amplitudeApiKey: process.env.NEXT_PUBLIC_AMPLITUDE_API_KEY,
 });
 
@@ -46,6 +46,6 @@ if (!parsedFirebaseConfig.success) {
     throw new Error('Invalid Firebase configuration');
 }
 
-export const appConfig = parsedAppDefaults.data;
+export const appConfig: PlatformAppConfig = parsedAppDefaults.data;
 
-export const firebaseConfigData = parsedFirebaseConfig.data;
+export const firebaseConfigData: FirebaseConfig = parsedFirebaseConfig.data;

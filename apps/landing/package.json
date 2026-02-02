@@ -15,6 +15,7 @@
     },
     "dependencies": {
         "@auth0/nextjs-auth0": "^4.8.0",
+        "@reusevu/shared-types": "workspace:*",
         "embla-carousel-autoplay": "^8.6.0",
         "embla-carousel-react": "^8.6.0",
         "lucide-react": "^0.562.0",

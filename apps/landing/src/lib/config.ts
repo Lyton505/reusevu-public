@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { LandingAppConfig } from '@reusevu/shared-types';
 
 const appDefaults = z.object({
     backendBaseUrl: z.string().min(1, 'Backend Base URL is required'),
@@ -22,4 +23,4 @@ if (!parsedAppDefaults.success) {
     throw new Error('Invalid App configuration');
 }
 
-export const appConfig = parsedAppDefaults.data;
+export const appConfig: LandingAppConfig = parsedAppDefaults.data;

@@ -31,10 +31,16 @@ export default function GlobalError({
                         Try again later
                     </button>
 
-                    <p style={{ marginTop: 24, color: '#6b7280', fontSize: 14 }}>
+                    <p
+                        style={{
+                            marginTop: 24,
+                            color: '#6b7280',
+                            fontSize: 14,
+                        }}
+                    >
                         Experiencing an issue?{' '}
                         <a
-                            href={appConfig.discordUrl}
+                            href={appConfig.discordInviteLink}
                             target="_blank"
                             rel="noopener noreferrer"
                             style={{
