@@ -8,6 +8,7 @@ import Image from 'next/image';
 import { appConfig } from '@/lib/config';
 import type { Listing, ListingsResponse } from '@reusevu/shared-types';
 import { ListingCard } from '@/components/ListingCard';
+import { UserAvatar } from '@/components/UserAvatar';
 
 interface UserData {
     vanderbiltEmail?: string;
@@ -146,19 +147,12 @@ export default function ProfilePage() {
                     {/* Header with Profile Picture */}
                     <div className="bg-linear-to-r from-[#CFAE70] to-[#b68c3d] p-6">
                         <div className="flex items-center gap-4">
-                            {userData?.picture || user.photoURL ? (
-                                <Image
-                                    src={userData?.picture || user.photoURL!}
-                                    alt={user.displayName || 'Profile'}
-                                    width={64}
-                                    height={64}
-                                    className="rounded-full object-cover border-4 border-white"
-                                />
-                            ) : (
-                                <div className="h-16 w-16 rounded-full bg-white flex items-center justify-center">
-                                    <User className="h-8 w-8 text-[#b68c3d]" />
-                                </div>
-                            )}
+                            <UserAvatar
+                                name={
+                                    userData?.name || user.displayName || 'User'
+                                }
+                                size="xl"
+                            />
                             <div className="text-white">
                                 <h1 className="text-xl font-bold">
                                     {userData?.name ||

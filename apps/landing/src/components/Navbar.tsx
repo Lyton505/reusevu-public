@@ -1,4 +1,7 @@
+'use client';
+
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
     Search,
     HelpCircle,
@@ -12,8 +15,17 @@ import { appConfig } from '@/lib/config';
  * Main navigation bar for the landing page
  * Features: brand logo, search bar, help/sell/cart icons
  * Mobile: hamburger menu + full-width search
+ * Redirects to platform when user starts typing in search
  */
 export function Navbar() {
+    const router = useRouter();
+
+    /**
+     * Redirect to platform when user starts typing in search
+     */
+    const handleSearchInput = () => {
+        router.push(`${appConfig.platformBaseUrl}`);
+    };
     return (
         <nav className="sticky top-0 z-50 bg-white border-b border-gray-200">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -40,6 +52,8 @@ export function Navbar() {
                                 type="search"
                                 placeholder="Find a good deal"
                                 className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent"
+                                onFocus={handleSearchInput}
+                                onInput={handleSearchInput}
                             />
                         </div>
                     </div>
@@ -80,6 +94,8 @@ export function Navbar() {
                             type="search"
                             placeholder="Find a good deal"
                             className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent"
+                            onFocus={handleSearchInput}
+                            onInput={handleSearchInput}
                         />
                     </div>
                 </div>

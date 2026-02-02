@@ -1,6 +1,8 @@
 import Image from 'next/image';
+import Link from 'next/link';
 import type { Listing } from '@/types/listing';
 import { CATEGORIES } from '@/lib/constants';
+import { appConfig } from '@/lib/config';
 
 interface ListingCardProps {
     listing: Listing;
@@ -38,7 +40,10 @@ export function ListingCard({ listing }: ListingCardProps) {
     );
 
     return (
-        <div className="group cursor-pointer">
+        <Link
+            href={`${appConfig.platformBaseUrl}`}
+            className="group cursor-pointer block"
+        >
             <div className="rounded-xl border border-gray-200 overflow-hidden transition-all duration-300 ease-out hover:shadow-xl hover:border-accent/50 hover:-translate-y-2 hover:scale-[1.02] hover:bg-accent/5">
                 {/* Image */}
                 <div className="relative aspect-4/5 bg-gray-100 overflow-hidden">
@@ -85,6 +90,6 @@ export function ListingCard({ listing }: ListingCardProps) {
                     </div>
                 </div>
             </div>
-        </div>
+        </Link>
     );
 }

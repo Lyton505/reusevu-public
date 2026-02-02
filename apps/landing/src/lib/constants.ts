@@ -13,6 +13,7 @@ import {
     Package,
     type LucideIcon,
 } from 'lucide-react';
+import { appConfig } from './config';
 
 /**
  * Category definition for the ReuseVU marketplace
@@ -129,11 +130,12 @@ export const SECONDARY_CATEGORIES = CATEGORIES.slice(5);
 /**
  * Base URL for the main app (listings feed)
  */
-export const APP_BASE_URL = 'https://app.reusevu.com';
+// export const APP_BASE_URL = 'https://app.reusevu.com';
+export const APP_BASE_URL = appConfig.platformBaseUrl;
 
 /**
- * Generate a category URL for the main app
+ * Generate a category URL for the main app with query parameter
  */
 export function getCategoryUrl(slug: string): string {
-    return `${APP_BASE_URL}/listings/${slug}`;
+    return `${APP_BASE_URL}?category=${slug}`;
 }

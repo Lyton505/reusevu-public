@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { CATEGORIES } from '@/lib/constants';
+import { appConfig } from '@/lib/config';
 
 /**
  * Footer component with brand, links, and copyright
@@ -35,7 +36,7 @@ export function Footer() {
                             {CATEGORIES.slice(0, 6).map((category) => (
                                 <li key={category.slug}>
                                     <Link
-                                        href={`https://app.reusevu.com/listings/${category.slug}`}
+                                        href={`${appConfig.platformBaseUrl}/?category=${category.slug}`}
                                         className="text-sm hover:text-accent transition-colors"
                                     >
                                         {category.label}

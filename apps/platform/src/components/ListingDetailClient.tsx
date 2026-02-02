@@ -14,6 +14,7 @@ import {
     ArrowLeft,
 } from 'lucide-react';
 import type { Listing } from '@reusevu/shared-types';
+import { UserAvatar } from './UserAvatar';
 
 /**
  * Format Unix timestamp to absolute date (e.g., "Jan 3, 2026")
@@ -325,23 +326,10 @@ export function ListingDetailClient({ listing }: ListingDetailClientProps) {
                                     Seller Information
                                 </h3>
                                 <div className="flex items-center gap-4">
-                                    {listing.seller.avatar_url ? (
-                                        <Image
-                                            src={listing.seller.avatar_url}
-                                            alt={listing.seller.name}
-                                            width={48}
-                                            height={48}
-                                            className="rounded-full"
-                                        />
-                                    ) : (
-                                        <div className="w-12 h-12 rounded-full bg-gray-200 flex items-center justify-center">
-                                            <span className="text-gray-600 font-semibold text-lg">
-                                                {listing.seller.name
-                                                    .charAt(0)
-                                                    .toUpperCase()}
-                                            </span>
-                                        </div>
-                                    )}
+                                    <UserAvatar
+                                        name={listing.seller.name}
+                                        size="lg"
+                                    />
                                     <div>
                                         <p className="font-medium text-gray-900">
                                             {listing.seller.name}

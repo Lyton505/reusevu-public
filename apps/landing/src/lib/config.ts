@@ -3,7 +3,7 @@ import type { LandingAppConfig } from '@reusevu/shared-types';
 
 const appDefaults = z.object({
     backendBaseUrl: z.string().min(1, 'Backend Base URL is required'),
-    dockerBackendBaseUrl: z.string().min(1, 'Backend Base URL is required'),
+    dockerBackendBaseUrl: z.string().default(''),
     NODE_ENV: z
         .enum(['development', 'production', 'test'])
         .default('development'),
@@ -20,7 +20,13 @@ const parsedAppDefaults = appDefaults.safeParse({
 });
 
 if (!parsedAppDefaults.success) {
-    throw new Error('Invalid App configuration');
+    console.error(
+        'App configuration validation failed:',
+        parsedAppDefaults.error.format()
+    );
+    throw new Error(
+        `Invalid App configuration: ${JSON.stringify(parsedAppDefaults.error.format())}`
+    );
 }
 
 export const appConfig: LandingAppConfig = parsedAppDefaults.data;
