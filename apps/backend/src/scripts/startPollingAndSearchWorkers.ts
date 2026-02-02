@@ -1,12 +1,13 @@
 #!/usr/bin/env tsx
 /**
- * Combined Polling and Search Index Workers Startup Script
+ * Combined Polling, Search Index, and Discord Workers Startup Script
  *
- * Starts both:
+ * Starts:
  * 1. GroupMe Polling Worker - Continuous polling for new messages
  * 2. Search Index Workers - Upsert, delete, and reindex workers for MeiliSearch
+ * 3. Discord Workers - Notification and moderation workers
  *
- * Both workers are lightweight and can run efficiently in the same process.
+ * All workers are lightweight and can run efficiently in the same process.
  *
  * Usage:
  *   tsx src/scripts/startPollingAndSearchWorkers.ts
@@ -17,6 +18,7 @@
  *   POLLING_GROUP_IDS - Comma-separated group IDs to poll
  *   MEILISEARCH_URL - Meilisearch instance URL
  *   MEILISEARCH_ADMIN_KEY - Admin API key
+ *   DISCORD_WEBHOOK_1/2/3 - Discord webhook URLs
  *   REDIS_URL - Redis connection URL
  *   MONGO_URL - MongoDB connection URL
  */
@@ -42,6 +44,10 @@ import {
 import { SearchQueueManager } from '../workers/queues/searchIndex.js';
 import { getListingsIndex } from '../services/meilisearch.js';
 import { configureIndexSettings } from '../services/searchConfig.js';
+import {
+    createDiscordNotificationWorker,
+    createDiscordModerationWorker,
+} from '../workers/discordWorker.js';
 
 // ==================== Configuration ====================
 
@@ -78,6 +84,12 @@ let searchDeleteWorker: ReturnType<typeof createSearchDeleteWorker> | null =
     null;
 let searchReindexWorker: ReturnType<typeof createFullReindexWorker> | null =
     null;
+let discordNotificationWorker: ReturnType<
+    typeof createDiscordNotificationWorker
+> | null = null;
+let discordModerationWorker: ReturnType<
+    typeof createDiscordModerationWorker
+> | null = null;
 let mongoClient: MongoClient | null = null;
 let groupMeQueueManager: GroupMeQueueManager | null = null;
 let searchQueueManager: SearchQueueManager | null = null;
@@ -105,6 +117,16 @@ async function shutdown(signal: string): Promise<void> {
     if (searchReindexWorker) {
         await searchReindexWorker.close();
         logger.info('Search reindex worker closed');
+    }
+
+    // Close Discord workers
+    if (discordNotificationWorker) {
+        await discordNotificationWorker.close();
+        logger.info('Discord notification worker closed');
+    }
+    if (discordModerationWorker) {
+        await discordModerationWorker.close();
+        logger.info('Discord moderation worker closed');
     }
 
     // Close queue managers
@@ -230,6 +252,45 @@ async function main() {
                 'Failed to configure index settings - will retry on first job'
             );
         }
+
+        // ==================== Start Discord Workers ====================
+
+        logger.info('Initializing Discord Workers...');
+
+        // Check if Discord is configured
+        if (
+            !config.DISCORD_WEBHOOK_1 &&
+            !config.DISCORD_WEBHOOK_2 &&
+            !config.DISCORD_WEBHOOK_3
+        ) {
+            logger.warn(
+                'Discord webhooks not configured. Workers will start but notifications will be skipped.'
+            );
+        }
+
+        // Create Redis connection for Discord workers
+        const discordRedisConnection = new Redis(config.REDIS_URL, {
+            maxRetriesPerRequest: null,
+        });
+
+        // Create Discord workers
+        discordNotificationWorker = createDiscordNotificationWorker({
+            db,
+            redisConnection: discordRedisConnection,
+            logger,
+            concurrency: 5,
+        });
+
+        discordModerationWorker = createDiscordModerationWorker({
+            db,
+            redisConnection: discordRedisConnection,
+            logger,
+            concurrency: 3,
+        });
+
+        logger.info('Discord workers started');
+        logger.info('  - Notifications worker (concurrency: 5)');
+        logger.info('  - Moderation worker (concurrency: 3)');
 
         // ==================== Start Polling Worker ====================
 
