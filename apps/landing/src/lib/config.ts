@@ -6,12 +6,14 @@ const appDefaults = z.object({
     NODE_ENV: z
         .enum(['development', 'production', 'test'])
         .default('development'),
+    discordInviteLink: z.string().min(1, 'Discord Invite Link is required'),
 });
 
 const parsedAppDefaults = appDefaults.safeParse({
     backendBaseUrl: process.env.NEXT_PUBLIC_BACKEND_BASE_URL,
     dockerBackendBaseUrl: process.env.DOCKER_BACKEND_BASE_URL,
     NODE_ENV: process.env.NODE_ENV,
+    discordInviteLink: process.env.NEXT_PUBLIC_DISCORD_URL,
 });
 
 if (!parsedAppDefaults.success) {
