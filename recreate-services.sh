@@ -42,20 +42,29 @@ echo -e "${YELLOW}Validating Doppler tokens...${NC}"
 INVALID_TOKENS=""
 
 # Test backend token
-if ! curl -s -H "Authorization: Bearer $DOPPLER_BACKEND_TOKEN" \
-  https://api.doppler.com/v3/projects > /dev/null 2>&1; then
+RESPONSE=$(curl -s -w "\n%{http_code}" -H "Authorization: Bearer $DOPPLER_BACKEND_TOKEN" \
+  https://api.doppler.com/v3/projects)
+HTTP_CODE=$(echo "$RESPONSE" | tail -n1)
+BODY=$(echo "$RESPONSE" | head -n-1)
+if [ "$HTTP_CODE" != "200" ] || echo "$BODY" | grep -q '"success":false'; then
     INVALID_TOKENS="$INVALID_TOKENS backend"
 fi
 
 # Test platform token
-if ! curl -s -H "Authorization: Bearer $DOPPLER_PLATFORM_TOKEN" \
-  https://api.doppler.com/v3/projects > /dev/null 2>&1; then
+RESPONSE=$(curl -s -w "\n%{http_code}" -H "Authorization: Bearer $DOPPLER_PLATFORM_TOKEN" \
+  https://api.doppler.com/v3/projects)
+HTTP_CODE=$(echo "$RESPONSE" | tail -n1)
+BODY=$(echo "$RESPONSE" | head -n-1)
+if [ "$HTTP_CODE" != "200" ] || echo "$BODY" | grep -q '"success":false'; then
     INVALID_TOKENS="$INVALID_TOKENS platform"
 fi
 
 # Test landing token
-if ! curl -s -H "Authorization: Bearer $DOPPLER_LANDING_TOKEN" \
-  https://api.doppler.com/v3/projects > /dev/null 2>&1; then
+RESPONSE=$(curl -s -w "\n%{http_code}" -H "Authorization: Bearer $DOPPLER_LANDING_TOKEN" \
+  https://api.doppler.com/v3/projects)
+HTTP_CODE=$(echo "$RESPONSE" | tail -n1)
+BODY=$(echo "$RESPONSE" | head -n-1)
+if [ "$HTTP_CODE" != "200" ] || echo "$BODY" | grep -q '"success":false'; then
     INVALID_TOKENS="$INVALID_TOKENS landing"
 fi
 
