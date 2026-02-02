@@ -35,6 +35,50 @@ read -r DOPPLER_PLATFORM_TOKEN
 echo -e "${GREEN}Enter (Reuse) DOPPLER_LANDING_TOKEN:${NC}"
 read -r DOPPLER_LANDING_TOKEN
 
+# Validate Doppler tokens by making API calls
+echo ""
+echo -e "${YELLOW}Validating Doppler tokens...${NC}"
+
+INVALID_TOKENS=""
+
+# Test backend token
+if ! curl -s -H "Authorization: Bearer $DOPPLER_BACKEND_TOKEN" \
+  https://api.doppler.com/v3/projects > /dev/null 2>&1; then
+    INVALID_TOKENS="$INVALID_TOKENS backend"
+fi
+
+# Test platform token
+if ! curl -s -H "Authorization: Bearer $DOPPLER_PLATFORM_TOKEN" \
+  https://api.doppler.com/v3/projects > /dev/null 2>&1; then
+    INVALID_TOKENS="$INVALID_TOKENS platform"
+fi
+
+# Test landing token
+if ! curl -s -H "Authorization: Bearer $DOPPLER_LANDING_TOKEN" \
+  https://api.doppler.com/v3/projects > /dev/null 2>&1; then
+    INVALID_TOKENS="$INVALID_TOKENS landing"
+fi
+
+if [ -n "$INVALID_TOKENS" ]; then
+    ERROR_TIME=$(TZ='America/Chicago' date '+%Y-%m-%d %H:%M:%S %Z')
+    echo -e "${RED}✗ Doppler token validation failed for:$INVALID_TOKENS${NC}"
+    echo -e "${RED}These tokens do not work. Please check the tokens and try again.${NC}"
+    
+    # Send Discord notification
+    curl -X POST \
+      -H "Content-Type: application/json" \
+      -d @- \
+      "$WEBHOOK_URL" <<EOF
+{
+  "content": "❌ **Doppler token validation failed at $ERROR_TIME**\n**Host:** $HOSTNAME\n**Failed tokens:**$INVALID_TOKENS\n**Reason:** Tokens are invalid or expired"
+}
+EOF
+    
+    exit 1
+fi
+
+echo -e "${GREEN}✓ All Doppler tokens validated successfully${NC}"
+
 # # Prompt for GRAFANA_LOKI_USER
 # echo -e "${GREEN}Enter GRAFANA_LOKI_USER:${NC}"
 # read -r GRAFANA_LOKI_USER
