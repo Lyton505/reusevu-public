@@ -8,9 +8,11 @@ import type { SortOption } from './SortDropdown';
 interface MobileFilterSortProps {
     sortBy: SortOption;
     onSortChange: (value: SortOption) => void;
+    searchOnly?: boolean;
 }
 
 const sortOptions = [
+    { value: 'relevance' as const, label: 'Most Relevant' },
     { value: 'newest' as const, label: 'Newest' },
     { value: 'price-asc' as const, label: 'Price: Low to High' },
     { value: 'price-desc' as const, label: 'Price: High to Low' },
@@ -22,6 +24,7 @@ const sortOptions = [
 export function MobileFilterSort({
     sortBy,
     onSortChange,
+    searchOnly = false,
 }: MobileFilterSortProps) {
     const [isOpen, setIsOpen] = useState(false);
     const [mounted, setMounted] = useState(false);
@@ -92,23 +95,29 @@ export function MobileFilterSort({
                             <h3 className="text-sm font-semibold text-gray-900 mb-3">
                                 Sort by
                             </h3>
-                            <div className="space-y-2">
-                                {sortOptions.map((option) => (
-                                    <button
-                                        key={option.value}
-                                        onClick={() =>
-                                            handleSortChange(option.value)
-                                        }
-                                        className={`w-full text-left px-4 py-3 rounded-lg border transition-colors ${
-                                            sortBy === option.value
-                                                ? 'border-gray-900 bg-gray-50 font-semibold text-gray-900'
-                                                : 'border-gray-200 hover:border-gray-300 text-gray-700'
-                                        }`}
-                                    >
-                                        {option.label}
-                                    </button>
-                                ))}
-                            </div>
+                            {searchOnly ? (
+                                <div className="w-full text-left px-4 py-3 rounded-lg border border-gray-300 bg-gray-100 text-gray-500 cursor-not-allowed">
+                                    Most Relevant
+                                </div>
+                            ) : (
+                                <div className="space-y-2">
+                                    {sortOptions.map((option) => (
+                                        <button
+                                            key={option.value}
+                                            onClick={() =>
+                                                handleSortChange(option.value)
+                                            }
+                                            className={`w-full text-left px-4 py-3 rounded-lg border transition-colors ${
+                                                sortBy === option.value
+                                                    ? 'border-gray-900 bg-gray-50 font-semibold text-gray-900'
+                                                    : 'border-gray-200 hover:border-gray-300 text-gray-700'
+                                            }`}
+                                        >
+                                            {option.label}
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
                         </div>
 
                         {/* Price Range Section (UI only for now) */}

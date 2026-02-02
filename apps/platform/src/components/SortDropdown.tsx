@@ -8,6 +8,7 @@ export type SortOption = 'relevance' | 'newest' | 'price-asc' | 'price-desc';
 interface SortDropdownProps {
     value: SortOption;
     onChange: (value: SortOption) => void;
+    searchOnly?: boolean;
 }
 
 const sortOptions = [
@@ -20,11 +21,20 @@ const sortOptions = [
 /**
  * Sort dropdown component for desktop
  */
-export function SortDropdown({ value, onChange }: SortDropdownProps) {
+export function SortDropdown({
+    value,
+    onChange,
+    searchOnly = false,
+}: SortDropdownProps) {
     const [isOpen, setIsOpen] = useState(false);
     const dropdownRef = useRef<HTMLDivElement>(null);
 
-    const selectedOption = sortOptions.find((opt) => opt.value === value);
+    const displayOptions = searchOnly
+        ? sortOptions.filter((opt) => opt.value === 'relevance')
+        : sortOptions;
+
+    const selectedOption =
+        displayOptions.find((opt) => opt.value === value) || displayOptions[0];
 
     useEffect(() => {
         function handleClickOutside(event: MouseEvent) {
@@ -48,19 +58,26 @@ export function SortDropdown({ value, onChange }: SortDropdownProps) {
     return (
         <div ref={dropdownRef} className="relative">
             <button
-                onClick={() => setIsOpen(!isOpen)}
-                className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors text-sm font-medium text-gray-700"
+                onClick={() => !searchOnly && setIsOpen(!isOpen)}
+                disabled={searchOnly}
+                className={`flex items-center gap-2 px-4 py-2 bg-white border border-gray-300 rounded-lg transition-colors text-sm font-medium text-gray-700 ${
+                    searchOnly
+                        ? 'cursor-not-allowed opacity-60'
+                        : 'hover:bg-gray-50'
+                }`}
                 aria-label="Sort listings"
             >
                 <span>Sort by: {selectedOption?.label}</span>
-                <ChevronDown
-                    className={`w-4 h-4 transition-transform ${isOpen ? 'rotate-180' : ''}`}
-                />
+                {!searchOnly && (
+                    <ChevronDown
+                        className={`w-4 h-4 transition-transform ${isOpen ? 'rotate-180' : ''}`}
+                    />
+                )}
             </button>
 
-            {isOpen && (
+            {isOpen && !searchOnly && (
                 <div className="absolute right-0 mt-2 w-56 bg-white border border-gray-200 rounded-lg shadow-lg z-50 overflow-hidden">
-                    {sortOptions.map((option) => (
+                    {displayOptions.map((option) => (
                         <button
                             key={option.value}
                             onClick={() => {

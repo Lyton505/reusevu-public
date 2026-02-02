@@ -174,6 +174,7 @@ export function SearchResultsClient({
                     <SortDropdown
                         value={currentSort}
                         onChange={handleSortChange}
+                        searchOnly={true}
                     />
                 </div>
 
