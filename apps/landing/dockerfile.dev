@@ -5,11 +5,13 @@ WORKDIR /repo
 RUN corepack enable && corepack prepare pnpm@9.1.0 --activate
 
 COPY pnpm-workspace.yaml package.json pnpm-lock.yaml ./
-COPY apps/platform/package.json ./apps/platform/
+COPY apps/landing/package.json ./apps/landing/
+COPY packages/shared-types/package.json ./packages/shared-types/
 
 RUN pnpm install --frozen-lockfile --ignore-scripts
 
 COPY apps/landing ./apps/landing
+COPY packages/shared-types ./packages/shared-types
 WORKDIR /repo/apps/landing
 RUN pnpm run build
 
@@ -32,8 +34,9 @@ COPY --from=builder /repo/pnpm-lock.yaml ./
 COPY --from=builder /repo/apps/landing/.next ./apps/landing/.next
 COPY --from=builder /repo/apps/landing/public ./apps/landing/public
 COPY --from=builder /repo/apps/landing/package.json ./apps/landing/package.json
+COPY --from=builder /repo/packages ./packages
 
 RUN pnpm install --prod --ignore-scripts --frozen-lockfile --filter ./apps/landing...
-WORKDIR /app/apps/platform
+WORKDIR /app/apps/landing
 
 CMD ["pnpm", "run", "dev"]

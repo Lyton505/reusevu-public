@@ -15,13 +15,15 @@ RUN --mount=type=secret,id=doppler_landing_token \
 
 COPY pnpm-workspace.yaml package.json pnpm-lock.yaml .npmrc ./
 COPY apps/landing/package.json ./apps/landing/
+COPY packages/shared-types/package.json ./packages/shared-types/
 
-# Install all dependencies for the platform and its workspace dependencies
+# Install all dependencies for the landing app and its workspace dependencies
 RUN --mount=type=secret,id=doppler_landing_token \
     export DOPPLER_TOKEN=$(cat /run/secrets/doppler_landing_token) && \
     pnpm install --frozen-lockfile
 
 COPY apps/landing ./apps/landing
+COPY packages/shared-types ./packages/shared-types
 WORKDIR /repo/apps/landing
 
 # Rebuild node_modules after copying source files to ensure proper linking
