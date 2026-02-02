@@ -74,7 +74,7 @@ export default function RootLayout({
                 {children}
                 {/* toDo: use actual reuse vandy items */}
                 <Script
-                    src="https://www.googletagmanager.com/gtag/js?id=G-P5BDXF2K07"
+                    src="https://www.googletagmanager.com/gtag/js?id=G-WM75HT8Y7D7"
                     strategy="afterInteractive"
                 />
                 <Script id="google-analytics" strategy="afterInteractive">
@@ -82,7 +82,7 @@ export default function RootLayout({
                         window.dataLayer = window.dataLayer || [];
                         function gtag(){dataLayer.push(arguments);}
                         gtag('js', new Date());
-                        gtag('config', 'G-P5BDXF2K07');
+                        gtag('config', 'G-WM75HT8Y7D7');
                     `}
                 </Script>
             </body>

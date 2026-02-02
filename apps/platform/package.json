@@ -13,6 +13,7 @@
         "cleanup": "rm -rf .next"
     },
     "dependencies": {
+        "@amplitude/unified": "1.0.0-beta.9",
         "@auth0/nextjs-auth0": "^4.8.0",
         "@reusevu/shared-types": "workspace:*",
         "embla-carousel-react": "^8.6.0",

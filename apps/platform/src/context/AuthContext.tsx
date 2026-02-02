@@ -17,6 +17,7 @@ import {
 import { auth } from '@/lib/firebase';
 import { useRouter } from 'next/navigation';
 import { appConfig } from '@/lib/config';
+import amplitude from '@/lib/amplitude';
 
 interface AuthContextType {
     user: User | null;
@@ -56,6 +57,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                     const token = await user.getIdToken();
                     document.cookie = `firebase-token=${token}; path=/; max-age=3600; SameSite=Strict`;
 
+                    // Set Amplitude user ID with Firebase UID
+                    amplitude.setUserId(user.uid);
+
                     // Track login in backend (fire-and-forget)
                     fetch(`${appConfig.backendBaseUrl}/auth/login`, {
                         method: 'POST',
@@ -76,6 +80,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             } else {
                 // Clear cookie on sign out
                 document.cookie = 'firebase-token=; path=/; max-age=0';
+
+                // Reset Amplitude user ID on sign out
+                amplitude.reset();
             }
         });
 

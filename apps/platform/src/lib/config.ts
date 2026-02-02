@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import amplitude from './amplitude';
 
 const firebaseConfigSchema = z.object({
     apiKey: z.string().min(1, 'Firebase API Key is required'),
@@ -23,6 +24,10 @@ const firebaseConfig = {
 const appDefaults = z.object({
     backendBaseUrl: z.string().min(1, 'Backend Base URL is required'),
     discordUrl: z.string().min(1, 'Discord URL is required'),
+    amplitudeApiKey: z
+        .string()
+        .optional()
+        .default('de31d7dcb50a7dd7603c49ed1c807375'),
 });
 
 const parsedFirebaseConfig = firebaseConfigSchema.safeParse(firebaseConfig);
@@ -30,6 +35,7 @@ const parsedFirebaseConfig = firebaseConfigSchema.safeParse(firebaseConfig);
 const parsedAppDefaults = appDefaults.safeParse({
     backendBaseUrl: process.env.NEXT_PUBLIC_BACKEND_BASE_URL,
     discordUrl: process.env.NEXT_PUBLIC_DISCORD_URL,
+    amplitudeApiKey: process.env.NEXT_PUBLIC_AMPLITUDE_API_KEY,
 });
 
 if (!parsedAppDefaults.success) {
