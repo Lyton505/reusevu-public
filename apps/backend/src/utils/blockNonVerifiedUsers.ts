@@ -36,6 +36,18 @@ async function blockNonLytonUsers(
 ) {
     const user = request.user;
 
+    // allow all - gates open
+    if (!user) {
+        reply.status(403).send({ error: 'Action not permitted.' });
+        logger.info(
+            `Blocked non-authenticated user from accessing route: ${request.method} ${request.url}`
+        );
+        return;
+    } else {
+        return;
+    }
+
+    // this would only allow a small minority of whitelisted
     if (!user || !WHITELISTED_EMAILS.includes(request.user?.email || '')) {
         reply
             .status(403)
