@@ -95,7 +95,7 @@ export class RekognitionService {
      * Uses progressive quality reduction until under the Rekognition limit
      */
     private async compressImage(buffer: Buffer): Promise<Buffer> {
-        const qualities = [80, 60, 40, 20];
+        const qualities = [50, 35, 20, 5];
 
         for (const quality of qualities) {
             const compressed = await sharp(buffer)
@@ -248,7 +248,9 @@ export class RekognitionService {
         minConfidence: number = 70
     ): Promise<VisionLabel[]> {
         if (!this.client) {
-            this.logger.warn('Rekognition not enabled, skipping label detection');
+            this.logger.warn(
+                'Rekognition not enabled, skipping label detection'
+            );
             return [];
         }
 
@@ -288,11 +290,15 @@ export class RekognitionService {
 
             const result = await this.client.send(command);
 
-            const labels: VisionLabel[] = (result.Labels || []).map((label) => ({
-                Name: label.Name || 'Unknown',
-                Confidence: label.Confidence || 0,
-                Categories: label.Categories?.map((c) => c.Name || '').filter(Boolean),
-            }));
+            const labels: VisionLabel[] = (result.Labels || []).map(
+                (label) => ({
+                    Name: label.Name || 'Unknown',
+                    Confidence: label.Confidence || 0,
+                    Categories: label.Categories?.map(
+                        (c) => c.Name || ''
+                    ).filter(Boolean),
+                })
+            );
 
             this.logger.info(
                 {
@@ -351,7 +357,11 @@ export class RekognitionService {
         const results = await Promise.all(
             imageUrls.map(async (url) => {
                 try {
-                    return await this.detectLabels(url, maxLabelsPerImage, minConfidence);
+                    return await this.detectLabels(
+                        url,
+                        maxLabelsPerImage,
+                        minConfidence
+                    );
                 } catch (error) {
                     if (error instanceof RekognitionImageError) {
                         this.logger.warn(
