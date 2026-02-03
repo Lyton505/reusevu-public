@@ -50,6 +50,21 @@ export async function getAuthenticatedListingById(
             });
         }
 
+        // Fetch group information if group_id exists
+        let groupName = 'Unknown Group';
+        let groupShareUrl: string | undefined;
+
+        if (item.group_id) {
+            const group = await mongo.db
+                .collection('groupme_groups')
+                .findOne({ group_id: item.group_id });
+
+            if (group) {
+                groupName = group.name;
+                groupShareUrl = group.raw?.share_url;
+            }
+        }
+
         // Transform to response format
         const listing = {
             id: item.source_id,
@@ -62,6 +77,12 @@ export async function getAuthenticatedListingById(
             status: item.status,
             created_at: item.created_at,
             description: item.description,
+            user_name: item.user_name,
+            user_id: item.user_id,
+            user_avatar_url: item.user_avatar_url,
+            group_id: item.group_id,
+            group_name: groupName,
+            group_share_url: groupShareUrl,
             seller: {
                 name: item.user_name,
                 user_id: item.user_id,
