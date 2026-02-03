@@ -28,7 +28,10 @@ const appDefaults = z.object({
         .string()
         .optional()
         .default('de31d7dcb50a7dd7603c49ed1c807375'),
-    environment: z.string().optional().default('development'),
+    environment: z
+        .enum(['development', 'production'])
+        .optional()
+        .default('development'),
 });
 
 const parsedFirebaseConfig = firebaseConfigSchema.safeParse(firebaseConfig);
