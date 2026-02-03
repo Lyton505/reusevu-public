@@ -16,9 +16,9 @@ export async function serverApiClient(
     const cookieStore = await cookies();
     const token = cookieStore.get('firebase-token')?.value;
 
-    console.log(
-        `[Server API] ${options.method || 'GET'} ${API_BASE_URL}${endpoint}`
-    );
+    // console.log(
+    //     `[Server API] ${options.method || 'GET'} ${API_BASE_URL}${endpoint}`
+    // );
 
     const headers: Record<string, string> = {
         'Content-Type': 'application/json',
@@ -27,10 +27,10 @@ export async function serverApiClient(
 
     // Attach bearer token if available
     if (token) {
-        console.log('[Server API] Attaching auth token to request');
+        // console.log('[Server API] Attaching auth token to request');
         headers['Authorization'] = `Bearer ${token}`;
     } else {
-        console.log('[Server API] No auth token available');
+        // console.log('[Server API] No auth token available');
     }
 
     const startTime = Date.now();
@@ -42,16 +42,16 @@ export async function serverApiClient(
         cache: options.cache || 'force-cache',
     });
 
-    const duration = Date.now() - startTime;
-    console.log(
-        `[Server API] ${response.status} ${options.method || 'GET'} ${endpoint} (${duration}ms)`
-    );
+    // const duration = Date.now() - startTime;
+    // console.log(
+    //     `[Server API] ${response.status} ${options.method || 'GET'} ${endpoint} (${duration}ms)`
+    // );
 
-    if (!response.ok) {
-        console.error(
-            `[Server API] Error response: ${response.status} ${response.statusText}`
-        );
-    }
+    // if (!response.ok) {
+    //     console.error(
+    //         `[Server API] Error response: ${response.status} ${response.statusText}`
+    //     );
+    // }
 
     return response;
 }

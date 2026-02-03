@@ -122,10 +122,10 @@ export function ListingCard({
     const handleFavoriteClick = async (e: React.MouseEvent) => {
         e.stopPropagation();
         if (isListingFavorited) {
-            console.log('removing from favorites', listing.id);
+            // console.log('removing from favorites', listing.id);
             await removeFromFavorites(listing.id);
         } else {
-            console.log('adding to favorites', listing.id);
+            // console.log('adding to favorites', listing.id);
             await addToFavorites(listing.id);
         }
     };

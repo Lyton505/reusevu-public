@@ -74,7 +74,7 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
             setFavorites(data.items);
             setFavoritedIds(new Set(data.items.map((item) => item.id)));
         } catch (err) {
-            console.error('Error fetching favorites:', err);
+            // console.error('Error fetching favorites:', err);
             setError(err instanceof Error ? err.message : 'Unknown error');
         } finally {
             setLoading(false);
@@ -115,7 +115,7 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
                 // Refetch to get full listing details
                 await fetchFavorites();
             } catch (err) {
-                console.error('Error adding to favorites:', err);
+                // console.error('Error adding to favorites:', err);
                 // Rollback optimistic update
                 setFavoritedIds(previousFavoritedIds);
                 setError(err instanceof Error ? err.message : 'Unknown error');
@@ -164,7 +164,7 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
                     throw new Error('Failed to remove from favorites');
                 }
             } catch (err) {
-                console.error('Error removing from favorites:', err);
+                // console.error('Error removing from favorites:', err);
                 // Rollback optimistic update
                 setFavorites(previousFavorites);
                 setFavoritedIds(previousFavoritedIds);

@@ -13,9 +13,9 @@ function initAmplitude() {
     if (isInitialized) return;
 
     if (appConfig.amplitudeApiKey === '') {
-        console.warn(
-            'Some services[A] are missing several configuration values'
-        );
+        // console.warn(
+        //     'Some services[A] are missing several configuration values'
+        // );
         return;
     }
 
@@ -31,7 +31,7 @@ function initAmplitude() {
         });
         isInitialized = true;
     } else {
-        console.warn('Some services[A] not initialized');
+        // console.warn('Some services[A] not initialized');
     }
 }
 

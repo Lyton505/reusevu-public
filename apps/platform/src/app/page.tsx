@@ -56,10 +56,10 @@ export default async function Home({
         if (response.ok) {
             listings = await response.json();
         } else {
-            console.error('Failed to fetch listings:', response.status);
+            // console.error('Failed to fetch listings:', response.status);
         }
     } catch (error) {
-        console.error('Error fetching listings:', error);
+        // console.error('Error fetching listings:', error);
     }
 
     return (

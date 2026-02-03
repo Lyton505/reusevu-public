@@ -24,7 +24,7 @@ class ApiClient {
         try {
             return await user.getIdToken();
         } catch (error) {
-            console.error('Error getting auth token:', error);
+            // console.error('Error getting auth token:', error);
             return null;
         }
     }

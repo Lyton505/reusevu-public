@@ -37,27 +37,27 @@ export default function MyListingsPage() {
      * Fetch user's listings
      */
     const fetchListings = async () => {
-        console.log('fetchListings called');
+        // console.log('fetchListings called');
         try {
             if (!auth) {
-                console.log('Auth not available, redirecting to login');
+                // console.log('Auth not available, redirecting to login');
                 router.push('/login');
                 return;
             }
             const user = auth.currentUser;
-            console.log('Current user:', user?.uid || 'null');
+            // console.log('Current user:', user?.uid || 'null');
             if (!user) {
-                console.log('No user found, redirecting to login');
+                // console.log('No user found, redirecting to login');
                 router.push('/login');
                 return;
             }
 
-            console.log('Getting token...');
+            // console.log('Getting token...');
             const token = await user.getIdToken();
-            console.log(
-                'Fetching from:',
-                `${appConfig.backendBaseUrl}/my-listings`
-            );
+            // console.log(
+            //     'Fetching from:',
+            //     `${appConfig.backendBaseUrl}/my-listings`
+            // );
             const response = await fetch(
                 `${appConfig.backendBaseUrl}/my-listings`,
                 {
@@ -67,13 +67,13 @@ export default function MyListingsPage() {
                 }
             );
 
-            console.log('Response status:', response.status);
+            // console.log('Response status:', response.status);
             if (!response.ok) {
                 throw new Error('Failed to fetch listings');
             }
 
             const data = await response.json();
-            console.log('Fetched listings data:', data);
+            // console.log('Fetched listings data:', data);
             setListings(data.listings || []);
             setGrouped(
                 data.grouped || {
@@ -85,7 +85,7 @@ export default function MyListingsPage() {
             );
             setLoading(false);
         } catch (err) {
-            console.error('Error fetching listings:', err);
+            // console.error('Error fetching listings:', err);
             setError(
                 err instanceof Error ? err.message : 'Failed to load listings'
             );
@@ -125,7 +125,7 @@ export default function MyListingsPage() {
             // Refresh listings
             await fetchListings();
         } catch (err) {
-            console.error('Error marking as sold:', err);
+            // console.error('Error marking as sold:', err);
             alert('Failed to mark listing as sold. Please try again.');
         } finally {
             setUpdatingId(null);
@@ -169,7 +169,7 @@ export default function MyListingsPage() {
             // Refresh listings
             await fetchListings();
         } catch (err) {
-            console.error('Error deleting listing:', err);
+            // console.error('Error deleting listing:', err);
             alert('Failed to delete listing. Please try again.');
         } finally {
             setUpdatingId(null);
@@ -181,11 +181,11 @@ export default function MyListingsPage() {
         if (!auth) return;
 
         const unsubscribe = auth.onAuthStateChanged((user) => {
-            console.log('Auth state changed:', user?.uid || 'null');
+            // console.log('Auth state changed:', user?.uid || 'null');
             if (user) {
                 fetchListings();
             } else {
-                console.log('No authenticated user, redirecting');
+                // console.log('No authenticated user, redirecting');
                 router.push('/login');
             }
         });

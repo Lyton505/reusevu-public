@@ -20,10 +20,10 @@ const parsedAppDefaults = appDefaults.safeParse({
 });
 
 if (!parsedAppDefaults.success) {
-    console.error(
-        'App configuration validation failed:',
-        parsedAppDefaults.error.format()
-    );
+    // console.error(
+    //     'App configuration validation failed:',
+    //     parsedAppDefaults.error.format()
+    // );
     throw new Error(
         `Invalid App configuration: ${JSON.stringify(parsedAppDefaults.error.format())}`
     );

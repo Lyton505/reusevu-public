@@ -29,7 +29,7 @@ export default function LoginPage() {
             // User will be redirected by middleware after successful auth
             router.push('/verify');
         } catch (err: any) {
-            console.error('Sign in error:', err);
+            // console.error('Sign in error:', err);
             setError('Failed to sign in with Google . Please try again.');
             setIsLoading(false);
         }

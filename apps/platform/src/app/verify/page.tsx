@@ -134,7 +134,7 @@ export default function VerifyPage() {
             setCountdown(30);
             setCanResend(false);
         } catch (err: unknown) {
-            console.error('Error sending verification email:', err);
+            // console.error('Error sending verification email:', err);
             const errorMessage =
                 err instanceof Error
                     ? err.message

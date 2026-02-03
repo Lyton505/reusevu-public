@@ -196,7 +196,7 @@ export default function AddListingPage() {
             // Redirect to my listings page
             router.push('/my-listings?created=true');
         } catch (err) {
-            console.error('Error creating listing:', err);
+            // console.error('Error creating listing:', err);
             setError(
                 err instanceof Error
                     ? err.message

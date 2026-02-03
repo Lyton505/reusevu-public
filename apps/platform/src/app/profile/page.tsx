@@ -50,7 +50,7 @@ export default function ProfilePage() {
                     setUserData(data);
                 }
             } catch (err) {
-                console.error('Error fetching profile data:', err);
+                // console.error('Error fetching profile data:', err);
                 setError('Failed to load profile data');
             }
         };

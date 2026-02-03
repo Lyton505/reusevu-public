@@ -72,10 +72,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                             email: user.email,
                         }),
                     }).catch((error) => {
-                        console.error('Failed to track login:', error);
+                        // console.error('Failed to track login:', error);
                     });
                 } catch (error) {
-                    console.error('Error setting token cookie:', error);
+                    // console.error('Error setting token cookie:', error);
                 }
             } else {
                 // Clear cookie on sign out
@@ -99,7 +99,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             const provider = new GoogleAuthProvider();
             await signInWithPopup(auth, provider);
         } catch (error) {
-            console.error('Error signing in with Google:', error);
+            // console.error('Error signing in with Google:', error);
             throw error;
         }
     };
@@ -114,7 +114,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             await firebaseSignOut(auth);
             router.push('/login');
         } catch (error) {
-            console.error('Error signing out:', error);
+            // console.error('Error signing out:', error);
             throw error;
         }
     };
@@ -127,7 +127,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         try {
             return await user.getIdToken();
         } catch (error) {
-            console.error('Error getting ID token:', error);
+            // console.error('Error getting ID token:', error);
             return null;
         }
     };
@@ -142,7 +142,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             const token = await user.getIdToken(true); // Force refresh
             document.cookie = `firebase-token=${token}; path=/; max-age=3600; SameSite=Strict`;
         } catch (error) {
-            console.error('Error refreshing token:', error);
+            // console.error('Error refreshing token:', error);
         }
     };
 

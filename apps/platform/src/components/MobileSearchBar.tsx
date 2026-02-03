@@ -65,7 +65,7 @@ export function MobileSearchBar({ onClose }: MobileSearchBarProps) {
                 setSuggestions(data.suggestions || []);
             }
         } catch (error) {
-            console.error('Autocomplete error:', error);
+            // console.error('Autocomplete error:', error);
             setSuggestions([]);
         } finally {
             setIsLoading(false);

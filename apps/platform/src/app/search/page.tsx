@@ -25,7 +25,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
     const params = await searchParams;
     const query = params.q || '';
 
-    console.log('[Search Page] params:', params); // Debug log
+    // console.log('[Search Page] params:', params); // Debug log
 
     // Redirect to home if no query
     if (!query.trim()) {
@@ -82,7 +82,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
             error = 'Failed to load search results';
         }
     } catch (err) {
-        console.error('Search error:', err);
+        // console.error('Search error:', err);
         error = 'Failed to load search results';
     }
 

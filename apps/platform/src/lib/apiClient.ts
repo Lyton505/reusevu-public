@@ -19,16 +19,16 @@ export async function apiClient(
     const isServer = typeof window === 'undefined';
 
     // Server-side logging
-    if (isServer) {
-        console.log(
-            `[Platform API] ${options.method || 'GET'} ${API_BASE_URL}${endpoint}`
-        );
-    }
+    // if (isServer) {
+    //     console.log(
+    //         `[Platform API] ${options.method || 'GET'} ${API_BASE_URL}${endpoint}`
+    //     );
+    // }
 
     // Get fresh token, with force refresh on retry
     const token = auth?.currentUser
         ? await auth.currentUser.getIdToken(retryCount > 0).catch((error) => {
-              console.error('Error getting auth token:', error);
+              // console.error('Error getting auth token:', error);
               return null;
           })
         : null;
@@ -40,14 +40,14 @@ export async function apiClient(
 
     // Attach bearer token if user is authenticated
     if (token) {
-        if (isServer) {
-            console.log('[Platform API] Attaching auth token to request');
-        }
+        // if (isServer) {
+        //     console.log('[Platform API] Attaching auth token to request');
+        // }
         headers['Authorization'] = `Bearer ${token}`;
     } else {
-        if (isServer) {
-            console.log('[Platform API] No auth token available');
-        }
+        // if (isServer) {
+        //     console.log('[Platform API] No auth token available');
+        // }
     }
 
     const startTime = Date.now();
@@ -57,25 +57,25 @@ export async function apiClient(
     });
 
     // Server-side logging for response
-    if (isServer) {
-        const duration = Date.now() - startTime;
-        console.log(
-            `[Platform API] ${response.status} ${options.method || 'GET'} ${endpoint} (${duration}ms)`
-        );
-        if (!response.ok) {
-            console.error(
-                `[Platform API] Error response: ${response.status} ${response.statusText}`
-            );
-        }
-    }
+    // if (isServer) {
+    //     const duration = Date.now() - startTime;
+    //     console.log(
+    //         `[Platform API] ${response.status} ${options.method || 'GET'} ${endpoint} (${duration}ms)`
+    //     );
+    //     if (!response.ok) {
+    //         console.error(
+    //             `[Platform API] Error response: ${response.status} ${response.statusText}`
+    //         );
+    //     }
+    // }
 
     // Retry once with fresh token if we get a 401 and haven't retried yet
     if (response.status === 401 && retryCount === 0 && auth?.currentUser) {
-        if (isServer) {
-            console.log(
-                '[Platform API] Got 401, refreshing token and retrying...'
-            );
-        }
+        // if (isServer) {
+        //     console.log(
+        //         '[Platform API] Got 401, refreshing token and retrying...'
+        //     );
+        // }
         return apiClient(endpoint, options, retryCount + 1);
     }
 

@@ -51,51 +51,51 @@ async function getRecentListings(): Promise<RecentListingsResponse> {
 
         if (appConfig.NODE_ENV === 'development') {
             baseUrl = appConfig.backendBaseUrl;
-            console.log(
-                '[Landing API] getRecentListings: development mode detected'
-            );
-            console.log(`[Landing API] Using backend base URL: ${baseUrl}`);
+            // console.log(
+            //     '[Landing API] getRecentListings: development mode detected'
+            // );
+            // console.log(`[Landing API] Using backend base URL: ${baseUrl}`);
         } else {
             baseUrl = appConfig.dockerBackendBaseUrl;
-            console.log(
-                '[Landing API] getRecentListings: production mode detected'
-            );
-            console.log(
-                `[Landing API] Using docker backend base URL: ${baseUrl}`
-            );
+            // console.log(
+            //     '[Landing API] getRecentListings: production mode detected'
+            // );
+            // console.log(
+            //     `[Landing API] Using docker backend base URL: ${baseUrl}`
+            // );
         }
 
         if (!baseUrl) {
-            console.warn(
-                '[Landing API] getRecentListings: no baseUrl configured — returning empty list',
-                baseUrl
-            );
+            // console.warn(
+            //     '[Landing API] getRecentListings: no baseUrl configured — returning empty list',
+            //     baseUrl
+            // );
             return { listings: [], total: 0 };
         }
 
-        console.log(`[Landing API] GET ${baseUrl}/public/publicItems`);
-        const startTime = Date.now();
+        // console.log(`[Landing API] GET ${baseUrl}/public/publicItems`);
+        // const startTime = Date.now();
 
         const response = await fetch(`${baseUrl}/public/publicItems`, {
             cache: 'no-store', // Always fetch fresh data
         });
 
-        const duration = Date.now() - startTime;
-        console.log(
-            `[Landing API] ${response.status} GET /public/publicItems (${duration}ms)`
-        );
+        // const duration = Date.now() - startTime;
+        // console.log(
+        //     `[Landing API] ${response.status} GET /public/publicItems (${duration}ms)`
+        // );
 
         if (!response.ok) {
-            console.error(
-                `[Landing API] Failed to fetch recent listings: ${response.status} ${response.statusText}`
-            );
+            // console.error(
+            //     `[Landing API] Failed to fetch recent listings: ${response.status} ${response.statusText}`
+            // );
             throw new Error('Failed to fetch listings');
         }
 
         const data = await response.json();
-        console.log(
-            `[Landing API] Fetched ${data.items?.length || 0} recent listings successfully`
-        );
+        // console.log(
+        //     `[Landing API] Fetched ${data.items?.length || 0} recent listings successfully`
+        // );
 
         // Backend returns { items: [] }, map to { listings: [], total: 0 }
         return {
@@ -103,8 +103,8 @@ async function getRecentListings(): Promise<RecentListingsResponse> {
             total: data.items?.length || 0,
         };
     } catch (error) {
-        console.error('[Landing API] Error fetching recent listings:', error);
-        console.log('[Landing API] return nothing');
+        // console.error('[Landing API] Error fetching recent listings:', error);
+        // console.log('[Landing API] return nothing');
 
         return {
             listings: [],

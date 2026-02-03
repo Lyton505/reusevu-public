@@ -27,10 +27,10 @@ export default async function ListingDetailPage({
         } else if (response.status === 404) {
             notFound();
         } else {
-            console.error('Failed to fetch listing:', response.status);
+            // console.error('Failed to fetch listing:', response.status);
         }
     } catch (error) {
-        console.error('Error fetching listing:', error);
+        // console.error('Error fetching listing:', error);
     }
 
     // If listing not found after error, show not found page

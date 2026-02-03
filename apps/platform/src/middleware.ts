@@ -27,7 +27,7 @@ export async function middleware(request: NextRequest) {
 
     // If no token and trying to access protected route, redirect to login
     if (!firebaseToken && !isPublicPath) {
-        console.log('No auth token - redirecting to /login');
+        // console.log('No auth token - redirecting to /login');
         return NextResponse.redirect(new URL('/login', request.url));
     }
 
@@ -42,18 +42,18 @@ export async function middleware(request: NextRequest) {
 
             // If verified user tries to access /verify, redirect to home
             if (payload.schoolEmailVerified && pathname === '/verify') {
-                console.log('Redirecting to / - user already verified');
+                // console.log('Redirecting to / - user already verified');
                 return NextResponse.redirect(new URL('/', request.url));
             }
 
             // If not verified and trying to access protected path, redirect to /verify
             if (!payload.schoolEmailVerified && !isPublicPath) {
-                console.log('Redirecting to /verify - email not verified');
+                // console.log('Redirecting to /verify - email not verified');
                 return NextResponse.redirect(new URL('/verify', request.url));
             }
         } catch (error) {
             // If token parsing fails, redirect to login
-            console.error('Error parsing token:', error);
+            // console.error('Error parsing token:', error);
             if (!isPublicPath) {
                 return NextResponse.redirect(new URL('/login', request.url));
             }

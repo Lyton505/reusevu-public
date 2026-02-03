@@ -54,7 +54,7 @@ export function SearchBar({ className = '' }: SearchBarProps) {
                 setSuggestions(data.suggestions || []);
             }
         } catch (error) {
-            console.error('Autocomplete error:', error);
+            // console.error('Autocomplete error:', error);
             setSuggestions([]);
         } finally {
             setIsLoading(false);

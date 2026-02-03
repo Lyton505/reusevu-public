@@ -54,7 +54,7 @@ export function MobileFilterSort({
     };
 
     const handleOpen = () => {
-        console.log('Opening mobile filter and sort modal');
+        // console.log('Opening mobile filter and sort modal');
         setIsOpen(true);
     };
 

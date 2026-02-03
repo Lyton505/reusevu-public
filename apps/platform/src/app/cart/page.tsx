@@ -407,11 +407,11 @@ export default function CartPage() {
                                 avatar_url: listings[0].user_avatar_url,
                             };
 
-                            console.log(
-                                'Rendering seller group:',
-                                seller,
-                                listings
-                            );
+                            // console.log(
+                            //     'Rendering seller group:',
+                            //     seller,
+                            //     listings
+                            // );
 
                             return (
                                 <SellerGroup
