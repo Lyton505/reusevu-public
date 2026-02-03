@@ -12,6 +12,11 @@ RUN pnpm install --frozen-lockfile --ignore-scripts
 
 COPY apps/landing ./apps/landing
 COPY packages/shared-types ./packages/shared-types
+
+# Build shared-types first
+WORKDIR /repo/packages/shared-types
+RUN pnpm build
+
 WORKDIR /repo/apps/landing
 RUN pnpm run build
 

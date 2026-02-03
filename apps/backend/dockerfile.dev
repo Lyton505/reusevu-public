@@ -19,5 +19,9 @@ RUN pnpm install --frozen-lockfile
 # Copy full source
 COPY . .
 
+# Build shared-types package
+WORKDIR /repo/packages/shared-types
+RUN pnpm build
+
 WORKDIR /repo/apps/backend
 CMD ["pnpm", "dev"]

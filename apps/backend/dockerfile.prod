@@ -13,6 +13,12 @@ RUN pnpm install --frozen-lockfile
 # Copy source code and build only backend
 COPY apps/backend ./apps/backend
 COPY packages/shared-types ./packages/shared-types
+
+# Build shared-types first
+WORKDIR /repo/packages/shared-types
+RUN pnpm build
+
+# Build backend
 WORKDIR /repo/apps/backend
 RUN pnpm build && ls -la dist/
 

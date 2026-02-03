@@ -6,10 +6,17 @@ RUN corepack enable && corepack prepare pnpm@9.1.0 --activate
 
 COPY pnpm-workspace.yaml package.json pnpm-lock.yaml ./
 COPY apps/platform/package.json ./apps/platform/
+COPY packages/shared-types/package.json ./packages/shared-types/
 
 RUN pnpm install --frozen-lockfile --ignore-scripts
 
 COPY apps/platform ./apps/platform
+COPY packages/shared-types ./packages/shared-types
+
+# Build shared-types first
+WORKDIR /repo/packages/shared-types
+RUN pnpm build
+
 WORKDIR /repo/apps/platform
 RUN pnpm run build
 

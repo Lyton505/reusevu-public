@@ -25,6 +25,11 @@ RUN --mount=type=secret,id=doppler_platform_token \
 
 COPY apps/platform ./apps/platform
 COPY packages/shared-types ./packages/shared-types
+
+# Build shared-types first
+WORKDIR /repo/packages/shared-types
+RUN pnpm build
+
 WORKDIR /repo/apps/platform
 
 # Rebuild node_modules after copying source files to ensure proper linking
