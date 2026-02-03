@@ -117,7 +117,7 @@ const configSchema = z
             .describe('PIN expiry time in seconds (default: 6 hours)'),
         PIN_ATTEMPTS: z.coerce
             .number()
-            .default(3)
+            .default(5)
             .describe('Maximum PIN verification attempts'),
         PBKDF2_ITER: z.coerce
             .number()
