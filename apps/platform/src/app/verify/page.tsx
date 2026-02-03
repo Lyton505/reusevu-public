@@ -476,7 +476,7 @@ export default function VerifyPage() {
                         <button
                             type="submit"
                             disabled={isLoading || pin.join('').length !== 5}
-                            className="w-full bg-blue-600 text-white py-3 rounded-lg font-medium hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors"
+                            className="w-full bg-blue-600 text-white py-3 rounded-lg font-medium hover:bg-blue-700 disabled:bg-gray-300 disabled:text-gray-600 disabled:cursor-not-allowed transition-colors"
                         >
                             {isLoading ? 'Verifying...' : 'Confirm'}
                         </button>
