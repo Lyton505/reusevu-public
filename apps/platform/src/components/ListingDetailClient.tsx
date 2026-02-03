@@ -94,7 +94,7 @@ export function ListingDetailClient({ listing }: ListingDetailClientProps) {
 
     const imageUrls = listing.image_urls || [];
     const searchPreview = getSearchPreview(listing.title);
-    const sellerName = listing.user_name || listing.seller?.name || 'Seller';
+    const sellerName = listing.user_name || 'Seller';
 
     const scrollPrev = useCallback(() => {
         emblaApi?.scrollPrev();
@@ -340,19 +340,19 @@ export function ListingDetailClient({ listing }: ListingDetailClientProps) {
                         )}
 
                         {/* Seller Info */}
-                        {listing.seller && (
+                        {listing.user_name && (
                             <div className="bg-white rounded-lg p-6">
                                 <h3 className="text-lg font-semibold text-gray-900 mb-4">
                                     Seller Information
                                 </h3>
                                 <div className="flex items-center gap-4">
                                     <UserAvatar
-                                        name={listing.seller.name}
+                                        name={listing.user_name}
                                         size="lg"
                                     />
                                     <div>
                                         <p className="font-medium text-gray-900">
-                                            {listing.seller.name}
+                                            {listing.user_name}
                                         </p>
                                         <p className="text-sm text-gray-500">
                                             Member since{' '}
