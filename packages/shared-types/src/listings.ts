@@ -54,11 +54,14 @@ export interface Listing {
     description?: string;
 
     /** Seller information */
-    seller?: {
-        name: string;
-        user_id: string;
-        avatar_url?: string;
-    };
+    user_name?: string;
+    user_id?: string;
+    user_avatar_url?: string;
+    /** GroupMe group ID this listing belongs to */
+    group_id?: string;
+
+    /** GroupMe group name */
+    group_name?: string;
 }
 
 /**

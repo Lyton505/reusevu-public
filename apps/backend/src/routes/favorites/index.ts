@@ -6,8 +6,10 @@
 import { FastifyPluginAsync } from 'fastify';
 import { blockNonVerifiedUsers } from '../../utils/blockNonVerifiedUsers.js';
 import type { Listing } from '@reusevu/shared-types';
+import type { PublicListingItem } from '../../types/archive.js';
 import { getCached, setCached, invalidateCache } from '../../utils/redis.js';
 import { logger } from 'src/utils/logger.js';
+import { getSignedListingImages } from '../../services/s3.js';
 
 const favoritesRoutes: FastifyPluginAsync = async (fastify) => {
     // Require authentication and verification for all favorites routes
@@ -50,12 +52,35 @@ const favoritesRoutes: FastifyPluginAsync = async (fastify) => {
 
             // Fetch all favorited listings (only active ones, exclude sold)
             const listings = await mongo.db
-                .collection('listings')
+                .collection<PublicListingItem>('listings')
                 .find({
                     _id: { $in: user.favorites },
                     status: 'active', // Only include active listings, automatically remove sold ones
                 })
                 .toArray();
+
+            // Get unique group IDs from listings
+            const groupIds = [
+                ...new Set(listings.map((doc) => doc.group_id).filter(Boolean)),
+            ];
+
+            // Fetch group names from groupme_groups collection
+            const groups = await mongo.db
+                .collection('groupme_groups')
+                .find({ group_id: { $in: groupIds } })
+                .toArray();
+
+            // Create a map of group_id to group_name
+            const groupNameMap = new Map(
+                groups.map((g) => [g.group_id, g.name])
+            );
+
+            // Log first listing to debug
+            if (listings.length > 0) {
+                logger.info(
+                    `First favorite listing fetched: ${listings[0].source_id} - ${listings[0].title}`
+                );
+            }
 
             // Transform to Listing type
             const items: Listing[] = listings.map((doc) => ({
@@ -63,13 +88,17 @@ const favoritesRoutes: FastifyPluginAsync = async (fastify) => {
                 source_id: doc.source_id,
                 title: doc.title,
                 price: doc.price,
-                image_urls: doc.image_urls || [],
+                image_urls: getSignedListingImages(doc),
                 productCategory: doc.productCategory || [],
-                condition: doc.condition,
+                condition: doc.condition as any,
                 status: doc.status,
                 created_at: doc.created_at,
                 description: doc.description,
-                seller: doc.seller,
+                user_name: doc.user_name,
+                user_id: doc.user_id,
+                user_avatar_url: doc.user_avatar_url,
+                group_id: doc.group_id,
+                group_name: groupNameMap.get(doc.group_id) || 'Unknown Group',
             }));
 
             const response = { items, count: items.length };

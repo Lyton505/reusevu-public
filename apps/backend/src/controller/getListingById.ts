@@ -58,6 +58,10 @@ export async function getListingById(req: FastifyRequest, reply: FastifyReply) {
             status: item.status,
             created_at: item.created_at,
             description: item.description,
+            user_name: item.user_name,
+            user_id: item.user_id,
+            user_avatar_url: item.user_avatar_url,
+            group_id: item.group_id,
             seller: {
                 name: item.user_name,
                 user_id: item.user_id,

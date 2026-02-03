@@ -28,7 +28,16 @@ export const metadata: Metadata = {
     openGraph: {
         title: 'ReuseVU - Student Marketplace at Vanderbilt',
         description: 'Buy and sell with verified Vanderbilt students',
+        locale: 'en_US',
         type: 'website',
+        images: [
+            {
+                url: 'https://reusevu.com/og-image.png',
+                width: 1200,
+                height: 630,
+                alt: 'ReuseVU - Pre-Loved Items',
+            },
+        ],
     },
 };
 
@@ -98,9 +107,9 @@ async function getRecentListings(): Promise<RecentListingsResponse> {
         console.log('[Landing API] return nothing');
 
         return {
-            listings:[],
-            total: 0
-        }
+            listings: [],
+            total: 0,
+        };
     }
 }
 

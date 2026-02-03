@@ -17,7 +17,7 @@ function groupBySeller(listings: Listing[]): Map<string, Listing[]> {
     const grouped = new Map<string, Listing[]>();
 
     listings.forEach((listing) => {
-        const sellerId = listing.seller?.user_id || 'unknown';
+        const sellerId = listing.user_id || 'unknown';
         if (!grouped.has(sellerId)) {
             grouped.set(sellerId, []);
         }
@@ -57,7 +57,7 @@ function CartItem({
     };
 
     const searchPreview = getSearchPreview(listing.title);
-    const sellerName = listing.seller?.name || 'Seller';
+    const sellerName = listing.user_name || 'Seller';
 
     return (
         <div className="bg-white border border-gray-200 rounded-lg overflow-hidden">
@@ -89,6 +89,12 @@ function CartItem({
                     <h3 className="font-semibold text-gray-900 line-clamp-2 mb-1">
                         {listing.title}
                     </h3>
+
+                    {listing.group_name && (
+                        <p className="text-xs text-gray-500 mb-1">
+                            📍 {listing.group_name}
+                        </p>
+                    )}
 
                     {listing.condition && (
                         <p className="text-sm text-gray-500 capitalize mb-2">
@@ -181,7 +187,8 @@ function CartItem({
                                 <span>
                                     Choose the GroupMe called{' '}
                                     <span className="font-semibold">
-                                        Vanderbilt Free & For Sale
+                                        {listing.group_name ||
+                                            "the seller's group"}
                                     </span>
                                 </span>
                             </li>
@@ -356,10 +363,17 @@ export default function CartPage() {
                 <div className="space-y-6 mb-8">
                     {Array.from(sellerGroups.entries()).map(
                         ([sellerId, listings]) => {
-                            const seller = listings[0].seller || {
-                                name: 'Unknown Seller',
-                                user_id: sellerId,
+                            const seller = {
+                                name: listings[0].user_name || 'Unknown Seller',
+                                user_id: listings[0].user_id || sellerId,
+                                avatar_url: listings[0].user_avatar_url,
                             };
+
+                            console.log(
+                                'Rendering seller group:',
+                                seller,
+                                listings
+                            );
 
                             return (
                                 <SellerGroup
@@ -374,7 +388,7 @@ export default function CartPage() {
                 </div>
 
                 {/* Order Summary */}
-                <div className="bg-white rounded-xl shadow-lg p-6 border border-gray-200 sticky bottom-4">
+                <div className="bg-white rounded-xl shadow-lg p-6 border border-gray-200">
                     <h2 className="text-xl font-bold text-gray-900 mb-4">
                         Order Summary
                     </h2>
