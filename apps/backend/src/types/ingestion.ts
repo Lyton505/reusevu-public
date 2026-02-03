@@ -6,17 +6,26 @@
 
 import type { ArchiveItem } from './archive.js';
 import type { ArchivedMessagesCollection } from './groupme.js';
+import type { DirectListingJobPayload } from '@reusevu/shared-types';
 
 // ==================== BullMQ Job Payload ====================
 
 /**
- * BullMQ Job Payload for Ingestion Queue
+ * BullMQ Job Payload for Ingestion Queue (GroupMe messages)
  */
 export interface IngestionJobPayload {
     group_id: string;
     message_id: string;
     archive_collection: ArchivedMessagesCollection;
 }
+
+/**
+ * Combined job payload type for ingestion worker
+ * Can be either GroupMe message or direct listing
+ */
+export type CombinedIngestionJobPayload =
+    | IngestionJobPayload
+    | DirectListingJobPayload;
 
 // ==================== Ingestion Stages ====================
 

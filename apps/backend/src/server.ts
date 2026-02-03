@@ -2,6 +2,7 @@ import Fastify, { FastifyInstance } from 'fastify';
 import { loggerOptions } from './utils/logger';
 import { fastifyHelmet } from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
+import multipart from '@fastify/multipart';
 import mongoPlugin from './plugins/mongodb';
 import firebasePlugin from './plugins/firebase';
 import errorHandlerPlugin from './utils/errorHandler';
@@ -14,6 +15,7 @@ import { publicListingsRoutes } from './routes/listings';
 import adminDiscordUserControlRoutes from './routes/admin/authDiscordUserControl.js';
 import loginRoute from './routes/auth/login.js';
 import { DiscordModerationQueue } from './workers/queues/discord.js';
+import { IngestionQueueManager } from './workers/queues/ingestion.js';
 
 const server: FastifyInstance = Fastify({
     logger: loggerOptions,
@@ -24,6 +26,10 @@ const server: FastifyInstance = Fastify({
 // Initialize Discord moderation queue for admin routes
 const discordModerationQueue = new DiscordModerationQueue(config.REDIS_URL);
 (server as any).discordModerationQueue = discordModerationQueue;
+
+// Initialize ingestion queue for direct listings
+const ingestionQueueManager = new IngestionQueueManager(config.REDIS_URL);
+(server as any).ingestionQueue = ingestionQueueManager.listings;
 
 const start = async () => {
     // Add raw body parser for Discord signature verification
@@ -91,6 +97,12 @@ const start = async () => {
         });
 
         // Register plugins
+        await server.register(multipart, {
+            limits: {
+                fileSize: 10 * 1024 * 1024, // 10MB max file size
+                files: 5, // Max 5 files
+            },
+        });
         await server.register(mongoPlugin);
         await server.register(firebasePlugin);
         await server.register(bullBoardPlugin);

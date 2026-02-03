@@ -1,12 +1,19 @@
+import { nanoid } from 'nanoid';
+
 /**
  * Listing status values
  */
-export type ListingStatus = 'active' | 'sold' | 'inactive';
+export type ListingStatus = 'active' | 'sold' | 'inactive' | 'pending';
 
 /**
  * Listing condition values
  */
 export type ListingCondition = 'new' | 'like-new' | 'good' | 'fair' | 'poor';
+
+/**
+ * Pickup location options for direct listings
+ */
+export type PickupLocation = 'Rand Hall' | 'FGH' | 'Buttrick' | 'Other';
 
 /**
  * Core listing document structure
@@ -65,6 +72,12 @@ export interface Listing {
 
     /** GroupMe group share URL to join the group */
     group_share_url?: string;
+
+    /** Contact details for direct listings (phone, email, etc.) */
+    contact_details?: string;
+
+    /** Rejection reason if listing was rejected during processing */
+    rejection_reason?: string;
 }
 
 /**
@@ -127,4 +140,60 @@ export interface ListingQueryParams {
 
     /** Include free items only */
     freeOnly?: boolean;
+}
+
+/**
+ * Payload for direct listing processing jobs
+ */
+export interface DirectListingJobPayload {
+    /** Unique listing ID (generated with nano ID, starts with 98) */
+    listing_id: string;
+
+    /** Source ID (same as listing_id for direct listings) */
+    source_id: string;
+
+    /** Firebase user ID */
+    user_id: string;
+
+    /** User's display name */
+    user_name: string;
+
+    /** User's avatar URL */
+    user_avatar_url?: string;
+
+    /** Listing title from form */
+    title: string;
+
+    /** Listing description from form */
+    description: string;
+
+    /** Price in dollars (null for OBO) */
+    price: number | null;
+
+    /** User-selected condition */
+    condition?: ListingCondition;
+
+    /** Contact details (phone, email, etc.) */
+    contact_details?: string;
+
+    /** Image file buffers for async upload */
+    image_buffers: Array<{
+        buffer: Buffer;
+        filename: string;
+        mimetype: string;
+    }>;
+
+    /** Source type identifier */
+    source: 'direct_listing';
+}
+
+/**
+ * Generate a unique listing ID for direct listings
+ * Format: 98 + 12-character nano ID
+ * Example: 98abc123xyz789
+ *
+ * @returns Unique listing ID starting with "98"
+ */
+export function generateDirectListingId(): string {
+    return `98${nanoid(12)}`;
 }

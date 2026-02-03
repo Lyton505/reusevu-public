@@ -28,8 +28,10 @@ import type {
     IngestionResult,
     ArchiveItemWithIngestion,
     VisionLabel,
+    CombinedIngestionJobPayload,
 } from '../types/ingestion.js';
 import type { GroupMeAttachment } from '../types/groupme.js';
+import type { DirectListingJobPayload } from '@reusevu/shared-types';
 
 import { IngestionCollections } from '../utils/ingestionSchema.js';
 import { generateListingId, generateDeadLetterId } from '../utils/listingId.js';
@@ -59,6 +61,7 @@ import {
     notifyListingCreated,
     notifyRekognitionRejected,
 } from '../utils/discordWebhook.js';
+import { processDirectListing } from './directListingProcessor.js';
 
 // ==================== Worker Configuration ====================
 
@@ -96,6 +99,15 @@ function generateWorkerId(): string {
     return `ingestion-worker-${process.pid}-${Date.now()}`;
 }
 
+/**
+ * Type guard to check if job is a direct listing
+ */
+function isDirectListingJob(
+    payload: CombinedIngestionJobPayload
+): payload is DirectListingJobPayload {
+    return (payload as DirectListingJobPayload).source === 'direct_listing';
+}
+
 // ==================== Worker Factory ====================
 
 /**
@@ -103,7 +115,7 @@ function generateWorkerId(): string {
  */
 export function createIngestionWorker(
     config: IngestionWorkerConfig
-): Worker<IngestionJobPayload, IngestionResult> {
+): Worker<CombinedIngestionJobPayload, IngestionResult> {
     const {
         db,
         redisConnection,
@@ -132,10 +144,28 @@ export function createIngestionWorker(
         'Creating ingestion worker'
     );
 
-    const worker = new Worker<IngestionJobPayload, IngestionResult>(
+    const worker = new Worker<CombinedIngestionJobPayload, IngestionResult>(
         INGESTION_QUEUE_NAMES.LISTINGS,
-        async (job: Job<IngestionJobPayload>): Promise<IngestionResult> => {
-            const { group_id, message_id, archive_collection } = job.data;
+        async (
+            job: Job<CombinedIngestionJobPayload>
+        ): Promise<IngestionResult> => {
+            // Route to appropriate handler based on job type
+            if (isDirectListingJob(job.data)) {
+                return processDirectListing(
+                    job as Job<DirectListingJobPayload>,
+                    {
+                        db,
+                        rekognitionService,
+                        llmService,
+                        logger,
+                        searchQueueManager,
+                    }
+                );
+            }
+
+            // Process GroupMe listing (existing flow)
+            const { group_id, message_id, archive_collection } =
+                job.data as IngestionJobPayload;
 
             const jobLogger = logger.child({
                 job_id: job.id,
@@ -328,7 +358,9 @@ export function createIngestionWorker(
                                 group_id,
                                 archiveItem.text || '',
                                 imageUrls,
-                                moderationResult.allLabels.map((l) => l.Name || 'unknown')
+                                moderationResult.allLabels.map(
+                                    (l) => l.Name || 'unknown'
+                                )
                             );
 
                             return {

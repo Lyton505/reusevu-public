@@ -1,6 +1,9 @@
 import { FastifyPluginAsync } from 'fastify';
 import { getAuthenticatedListings } from 'src/controller/getAuthenticatedListings';
 import { getAuthenticatedListingById } from 'src/controller/getAuthenticatedListingById';
+import { createDirectListing } from 'src/controller/createDirectListing';
+import { getMyListings } from 'src/controller/getMyListings';
+import { updateListing } from 'src/controller/updateListing';
 
 /**
  * Authenticated listings routes for platform users
@@ -15,6 +18,15 @@ const authenticatedListingsRoutes: FastifyPluginAsync = async (fastify) => {
 
     // Get individual listing by ID
     fastify.get('/listings/:id', getAuthenticatedListingById);
+
+    // Get user's own listings
+    fastify.get('/my-listings', getMyListings);
+
+    // Update listing status (mark sold/delete)
+    fastify.patch('/listings/:id', updateListing);
+
+    // Create new direct listing (multipart form data handled by @fastify/multipart)
+    fastify.post('/listings', createDirectListing);
 };
 
 export default authenticatedListingsRoutes;

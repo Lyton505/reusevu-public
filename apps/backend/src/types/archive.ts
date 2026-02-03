@@ -68,11 +68,11 @@ export interface ArchiveItem {
  * Represents a public listing item created from ingested messages
  */
 export interface PublicListingItem {
-    _id: string; // Format: "gm:group_id:source_id"
+    _id: string; // Format: "gm:group_id:source_id" or "direct:source_id"
     condition: string | null;
     created_at: number; // Unix timestamp
     description: string;
-    group_id: string;
+    group_id?: string; // Optional for direct listings
     hide?: boolean; // Optional field to hide item from public view
     image_urls: string[];
     ingested_at: string; // ISO timestamp
@@ -80,16 +80,19 @@ export interface PublicListingItem {
     llm_model: string;
     llm_prompt_version: string;
     original_text: string;
-    price: number;
+    price: number | null; // null for "Best Offer"
     productCategory: string[];
-    source: 'groupme' | string;
+    source: 'groupme' | 'direct_listing' | string;
     source_id: string;
-    status: 'active' | 'sold' | 'inactive';
+    status: 'active' | 'sold' | 'inactive' | 'pending';
     title: string;
-    user_avatar_url: string;
+    user_avatar_url?: string; // Optional for direct listings
     user_id: string;
     user_name: string;
     listing_img_s3_keys?: string[]; // S3 keys for dynamic URL generation
     listing_img_urls?: string[]; // Deprecated: Pre-generated CloudFront URLs
     last_url_refresh?: string; // Deprecated: Last refresh timestamp
+    contact_details?: string; // Contact info for direct listings
+    rejection_reason?: string; // Reason if listing was rejected
+    updated_at?: number; // Unix timestamp of last update
 }

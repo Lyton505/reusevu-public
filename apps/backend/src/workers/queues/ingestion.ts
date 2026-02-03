@@ -5,8 +5,12 @@
  */
 
 import { Queue } from 'bullmq';
-import type { IngestionJobPayload } from '../../types/ingestion.js';
+import type {
+    IngestionJobPayload,
+    CombinedIngestionJobPayload,
+} from '../../types/ingestion.js';
 import type { ArchivedMessagesCollection } from '../../types/groupme.js';
+import type { DirectListingJobPayload } from '@reusevu/shared-types';
 import { getRedisConnection, closeRedisConnection } from './groupme.js';
 
 // ==================== Queue Names ====================
@@ -26,12 +30,12 @@ export const INGESTION_QUEUE_NAMES = {
  * 4. Write to appropriate collection
  */
 export class IngestionListingsQueue {
-    private queue: Queue<IngestionJobPayload>;
+    private queue: Queue<CombinedIngestionJobPayload>;
 
     constructor(redisUrl: string) {
         const connection = getRedisConnection(redisUrl);
 
-        this.queue = new Queue<IngestionJobPayload>(
+        this.queue = new Queue<CombinedIngestionJobPayload>(
             INGESTION_QUEUE_NAMES.LISTINGS,
             {
                 connection,
@@ -110,9 +114,23 @@ export class IngestionListingsQueue {
     }
 
     /**
+     * Enqueue a direct listing for processing
+     * @param jobName - Unique job name
+     * @param payload - Direct listing job payload
+     * @param opts - Job options (including jobId)
+     */
+    async addDirectListing(
+        jobName: string,
+        payload: DirectListingJobPayload,
+        opts?: { jobId?: string }
+    ) {
+        return this.queue.add(jobName, payload, opts);
+    }
+
+    /**
      * Get the underlying BullMQ queue (for BullBoard integration)
      */
-    getQueue(): Queue<IngestionJobPayload> {
+    getQueue(): Queue<CombinedIngestionJobPayload> {
         return this.queue;
     }
 
