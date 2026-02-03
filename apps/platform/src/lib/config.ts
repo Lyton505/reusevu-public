@@ -28,6 +28,7 @@ const appDefaults = z.object({
         .string()
         .optional()
         .default('de31d7dcb50a7dd7603c49ed1c807375'),
+    environment: z.string().optional().default('development'),
 });
 
 const parsedFirebaseConfig = firebaseConfigSchema.safeParse(firebaseConfig);
@@ -36,6 +37,7 @@ const parsedAppDefaults = appDefaults.safeParse({
     backendBaseUrl: process.env.NEXT_PUBLIC_BACKEND_BASE_URL,
     discordInviteLink: process.env.NEXT_PUBLIC_DISCORD_URL,
     amplitudeApiKey: process.env.NEXT_PUBLIC_AMPLITUDE_API_KEY,
+    environment: process.env.NEXT_PUBLIC_ENVIRONMENT,
 });
 
 if (!parsedAppDefaults.success) {

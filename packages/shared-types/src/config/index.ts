@@ -10,6 +10,7 @@ export interface PlatformAppConfig {
     backendBaseUrl: string;
     discordInviteLink: string;
     amplitudeApiKey: string;
+    environment: 'development' | 'production';
 }
 
 /**
