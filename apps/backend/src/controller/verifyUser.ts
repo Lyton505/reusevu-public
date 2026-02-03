@@ -98,13 +98,17 @@ export async function verifyUserHandler(
         // Check if PIN is provided (verification mode) or not (request mode)
         if (!body.pin) {
             // REQUEST PIN MODE
-            logger.info({ identifier }, 'Processing PIN request for user');
+            logger.info(
+                { identifier, firebaseUid: req.user?.uid },
+                'Processing PIN request for user'
+            );
             return await handlePinRequest(
                 reply,
                 collection,
                 identifier,
                 kind,
-                body.email
+                body.email,
+                req.user?.uid
             );
         } else {
             // VERIFY PIN MODE
@@ -139,13 +143,15 @@ export async function verifyUserHandler(
  * @param identifier - User identifier (email or firebaseUid)
  * @param kind - Type of identifier
  * @param email - Email address (may be undefined if using firebaseUid)
+ * @param firebaseUid - Firebase UID for associating verification with user
  */
 async function handlePinRequest(
     reply: FastifyReply,
     collection: any,
     identifier: string,
     kind: 'email' | 'firebaseUid',
-    email?: string
+    email?: string,
+    firebaseUid?: string
 ): Promise<VerificationSuccessResponse | VerificationErrorResponse> {
     // Check if email has already been verified
     const verifiedRecord = await collection.findOne({
@@ -260,6 +266,7 @@ async function handlePinRequest(
         expiresAt,
         consumed: false,
         valid: true,
+        firebaseUid,
     };
 
     await collection.insertOne(newRecord);

@@ -35,6 +35,7 @@ export const verifyPinBodySchema = z
 
 /**
  * Combined schema that handles both request and verification
+ * Accepts email (required) and firebaseUid (optional)
  */
 export const verificationBodySchema = z
     .object({
@@ -71,6 +72,7 @@ export interface VerificationRecord {
     consumed: boolean;
     valid: boolean;
     exceedRetries?: boolean;
+    firebaseUid?: string; // Firebase UID associated with this verification
 }
 
 /**
