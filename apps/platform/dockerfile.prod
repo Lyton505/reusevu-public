@@ -14,7 +14,7 @@ RUN --mount=type=secret,id=doppler_platform_token \
     export DOPPLER_TOKEN=$(cat /run/secrets/doppler_platform_token) && \
     corepack enable && corepack prepare pnpm@9.1.0 --activate
 
-COPY pnpm-workspace.yaml package.json pnpm-lock.yaml .npmrc ./
+COPY pnpm-workspace.yaml package.json pnpm-lock.yaml .npmrc tsconfig_base.json ./
 COPY apps/platform/package.json ./apps/platform/
 COPY packages/shared-types/package.json ./packages/shared-types/
 

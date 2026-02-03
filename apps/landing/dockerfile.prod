@@ -13,7 +13,7 @@ RUN --mount=type=secret,id=doppler_landing_token \
     export DOPPLER_TOKEN=$(cat /run/secrets/doppler_landing_token) && \
     corepack enable && corepack prepare pnpm@9.1.0 --activate
 
-COPY pnpm-workspace.yaml package.json pnpm-lock.yaml .npmrc ./
+COPY pnpm-workspace.yaml package.json pnpm-lock.yaml .npmrc tsconfig_base.json ./
 COPY apps/landing/package.json ./apps/landing/
 COPY packages/shared-types/package.json ./packages/shared-types/
 

@@ -4,7 +4,7 @@ WORKDIR /repo
 
 RUN corepack enable && corepack prepare pnpm@9.1.0 --activate
 
-COPY pnpm-workspace.yaml package.json pnpm-lock.yaml ./
+COPY pnpm-workspace.yaml package.json pnpm-lock.yaml tsconfig_base.json ./
 COPY apps/platform/package.json ./apps/platform/
 COPY packages/shared-types/package.json ./packages/shared-types/
 
