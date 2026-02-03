@@ -13,7 +13,7 @@ const paramsSchema = z.object({
 
 /**
  * Get a single listing by its ID (authenticated endpoint)
- * The ID is derived from source_id by removing the first 2 digits
+ * The ID is the source_id (GroupMe message ID) which is unique platform-wide
  * @param req - Fastify request object
  * @param reply - Fastify reply object
  */
@@ -35,43 +35,14 @@ export async function getAuthenticatedListingById(
 
         const { id } = paramsResult.data;
 
-        // Convert URL-safe underscore format back to colon format for _id lookup
-        // e.g., gm_98899089_175926083839608575 -> gm:98899089:175926083839608575
-        const actualId = id.replace(/_/g, ':');
-
-        // Try multiple lookup strategies to find the listing
-        let item: PublicListingItem | null = null;
-
-        // Strategy 1: Direct _id lookup (for IDs from search results like gm:98899089:...)
-        item = await mongo.db
+        // Lookup by source_id (GroupMe message ID) - unique platform-wide
+        const item = await mongo.db
             .collection<PublicListingItem>('listings')
             .findOne({
-                _id: actualId,
+                source_id: id,
                 hide: { $ne: true },
                 $or: [{ intent: 'sell' }, { category: 'sell' }],
             });
-
-        // Strategy 2: Direct source_id lookup (for numeric IDs from page 1)
-        if (!item && /^\d+$/.test(id)) {
-            item = await mongo.db
-                .collection<PublicListingItem>('listings')
-                .findOne({
-                    source_id: id,
-                    hide: { $ne: true },
-                    $or: [{ intent: 'sell' }, { category: 'sell' }],
-                });
-        }
-
-        // Strategy 3: source_id pattern match (legacy format with first 2 digits removed)
-        if (!item && /^\d+$/.test(id)) {
-            item = await mongo.db
-                .collection<PublicListingItem>('listings')
-                .findOne({
-                    source_id: new RegExp(`^\\d{2}${id}$`),
-                    hide: { $ne: true },
-                    $or: [{ intent: 'sell' }, { category: 'sell' }],
-                });
-        }
 
         if (!item) {
             return reply.code(404).send({
@@ -81,7 +52,7 @@ export async function getAuthenticatedListingById(
 
         // Transform to response format
         const listing = {
-            id: (Number(item._id.toString().slice(19)) * 23).toString(),
+            id: item.source_id,
             source_id: item.source_id,
             title: item.title,
             price: item.price,

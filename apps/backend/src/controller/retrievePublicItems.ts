@@ -105,7 +105,7 @@ export async function getPublicItems(req: FastifyRequest, reply: FastifyReply) {
 
         // Transform items to public format with actual created_at from collection
         const publicItems = items.map((item) => ({
-            id: item._id.toString(),
+            id: item.source_id,
             title: item.title,
             price: item.price,
             image_urls: getSignedListingImages(item),

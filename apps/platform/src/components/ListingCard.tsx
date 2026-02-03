@@ -7,6 +7,7 @@ import { Heart, ChevronLeft, ChevronRight, Camera } from 'lucide-react';
 import useEmblaCarousel from 'embla-carousel-react';
 import type { Listing } from '@reusevu/shared-types';
 import { getListingUrlId } from '@/lib/utils/listings';
+import { useFavorites } from '@/context/FavoritesContext';
 
 /**
  * Format Unix timestamp to friendly relative time
@@ -71,7 +72,7 @@ export function ListingCard({
     priority = false,
 }: ListingCardProps) {
     const router = useRouter();
-    const [isFavorited, setIsFavorited] = useState(false);
+    const { isFavorited, addToFavorites, removeFromFavorites } = useFavorites();
     const [emblaRef, emblaApi] = useEmblaCarousel({ loop: false });
     const [selectedIndex, setSelectedIndex] = useState(0);
     const [canScrollPrev, setCanScrollPrev] = useState(false);
@@ -81,6 +82,7 @@ export function ListingCard({
     const hasImages = imageUrls.length > 0;
     const hasMultipleImages = imageUrls.length > 1;
     const showCarouselControls = showCarousel && hasMultipleImages;
+    const isListingFavorited = isFavorited(listing.id);
 
     const scrollPrev = useCallback(
         (e: React.MouseEvent) => {
@@ -117,10 +119,15 @@ export function ListingCard({
         router.push(`/listing/${urlId}`);
     };
 
-    const handleFavoriteClick = (e: React.MouseEvent) => {
+    const handleFavoriteClick = async (e: React.MouseEvent) => {
         e.stopPropagation();
-        setIsFavorited(!isFavorited);
-        // TODO: Implement favorite functionality with backend
+        if (isListingFavorited) {
+            console.log('removing from favorites', listing.id);
+            await removeFromFavorites(listing.id);
+        } else {
+            console.log('adding to favorites', listing.id);
+            await addToFavorites(listing.id);
+        }
     };
 
     return (
@@ -223,14 +230,14 @@ export function ListingCard({
                     onClick={handleFavoriteClick}
                     className="absolute top-2 right-2 w-9 h-9 rounded-full bg-white/90 hover:bg-white flex items-center justify-center shadow-sm z-10 transition-colors"
                     aria-label={
-                        isFavorited
+                        isListingFavorited
                             ? 'Remove from favorites'
                             : 'Add to favorites'
                     }
                 >
                     <Heart
                         className={`w-5 h-5 transition-colors ${
-                            isFavorited
+                            isListingFavorited
                                 ? 'fill-red-500 text-red-500'
                                 : 'text-gray-600'
                         }`}

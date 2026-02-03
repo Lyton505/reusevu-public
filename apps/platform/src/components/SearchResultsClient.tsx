@@ -8,6 +8,8 @@ import { Pagination } from '@/components/Pagination';
 import { CategorySelector } from '@/components/CategorySelector';
 import { SortDropdown, type SortOption } from '@/components/SortDropdown';
 import { ScrollToTop } from '@/components/ScrollToTop';
+import { useAuth } from '@/context/AuthContext';
+import Link from 'next/link';
 import type { Listing } from '@reusevu/shared-types';
 import type { ProductCategorySlug } from '@/lib/constants/categories';
 
@@ -46,6 +48,7 @@ export function SearchResultsClient({
     searchParams,
 }: SearchResultsClientProps) {
     const router = useRouter();
+    const { user, loading: authLoading } = useAuth();
     const [isLoading, setIsLoading] = useState(false);
 
     const currentSort: SortOption =
@@ -188,22 +191,66 @@ export function SearchResultsClient({
                 {/* Empty State */}
                 {!isLoading && initialListings.length === 0 && (
                     <div className="flex flex-col items-center justify-center py-16 text-center">
-                        <div className="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mb-6">
-                            <SearchX className="w-10 h-10 text-gray-400" />
-                        </div>
-                        <h2 className="text-xl font-semibold text-gray-900 mb-2">
-                            No items found
-                        </h2>
-                        <p className="text-gray-600 max-w-md mb-6">
-                            We couldn&apos;t find any items matching &quot;
-                            {query}&quot;. Try adjusting your search or filters.
-                        </p>
-                        <button
-                            onClick={() => router.push('/')}
-                            className="inline-flex items-center gap-2 px-6 py-3 bg-[#b68c3d] text-white rounded-lg hover:bg-[#a07a2f] transition-colors"
-                        >
-                            Browse All Listings
-                        </button>
+                        {!authLoading && !user ? (
+                            <>
+                                <div className="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mb-6">
+                                    <svg
+                                        className="w-10 h-10 text-gray-400"
+                                        fill="none"
+                                        viewBox="0 0 24 24"
+                                        stroke="currentColor"
+                                    >
+                                        <path
+                                            strokeLinecap="round"
+                                            strokeLinejoin="round"
+                                            strokeWidth={2}
+                                            d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
+                                        />
+                                    </svg>
+                                </div>
+                                <h2 className="text-xl font-semibold text-gray-900 mb-2">
+                                    Please Log In
+                                </h2>
+                                <p className="text-gray-600 max-w-md mb-6">
+                                    You need to be logged in to search listings.
+                                    Please log in or refresh the page.
+                                </p>
+                                <div className="flex flex-col sm:flex-row gap-3 justify-center">
+                                    <button
+                                        onClick={() => window.location.reload()}
+                                        className="px-6 py-3 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-medium"
+                                    >
+                                        Refresh Page
+                                    </button>
+                                    <Link
+                                        href="/login"
+                                        className="px-6 py-3 bg-[#b68c3d] text-white rounded-lg hover:bg-[#a07a2f] transition-colors font-medium"
+                                    >
+                                        Go to Login
+                                    </Link>
+                                </div>
+                            </>
+                        ) : (
+                            <>
+                                <div className="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mb-6">
+                                    <SearchX className="w-10 h-10 text-gray-400" />
+                                </div>
+                                <h2 className="text-xl font-semibold text-gray-900 mb-2">
+                                    No items found
+                                </h2>
+                                <p className="text-gray-600 max-w-md mb-6">
+                                    We couldn&apos;t find any items matching
+                                    &quot;{query}&quot;. Try adjusting your
+                                    search or filters.
+                                </p>
+                                <button
+                                    onClick={() => router.push('/')}
+                                    className="inline-flex items-center gap-2 px-6 py-3 bg-[#b68c3d] text-white rounded-lg hover:bg-[#a07a2f] transition-colors"
+                                >
+                                    Browse All Listings
+                                </button>
+                            </>
+                        )}
                     </div>
                 )}
 

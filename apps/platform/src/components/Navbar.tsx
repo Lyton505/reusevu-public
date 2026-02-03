@@ -13,6 +13,7 @@ import {
     LogOut,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import { useFavorites } from '@/context/FavoritesContext';
 import { SearchBar } from './SearchBar';
 import { MobileSearchBar } from './MobileSearchBar';
 
@@ -24,6 +25,7 @@ import { MobileSearchBar } from './MobileSearchBar';
  */
 export function Navbar() {
     const { user, signOut } = useAuth();
+    const { favorites } = useFavorites();
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
     const [isSearchSheetOpen, setIsSearchSheetOpen] = useState(false);
 
@@ -89,10 +91,15 @@ export function Navbar() {
                             </Link>
                             <Link
                                 href="/cart"
-                                className="p-2 rounded-full hover:bg-gray-100"
+                                className="p-2 rounded-full hover:bg-gray-100 relative"
                                 aria-label="Cart"
                             >
                                 <ShoppingCart className="h-6 w-6" />
+                                {favorites.length > 0 && (
+                                    <span className="absolute -top-1 -right-1 bg-[#b68c3d] text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center">
+                                        {favorites.length}
+                                    </span>
+                                )}
                             </Link>
                         </div>
 
@@ -142,7 +149,14 @@ export function Navbar() {
                                 className="flex items-center gap-3 py-4 px-6 hover:bg-gray-50 border-b border-gray-200"
                                 onClick={() => setIsMobileMenuOpen(false)}
                             >
-                                <ShoppingCart className="h-6 w-6 text-[#CFAE70]" />
+                                <div className="relative">
+                                    <ShoppingCart className="h-6 w-6 text-[#CFAE70]" />
+                                    {favorites.length > 0 && (
+                                        <span className="absolute -top-2 -right-2 bg-[#b68c3d] text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center">
+                                            {favorites.length}
+                                        </span>
+                                    )}
+                                </div>
                                 <span className="text-lg">Cart</span>
                             </Link>
                             <Link

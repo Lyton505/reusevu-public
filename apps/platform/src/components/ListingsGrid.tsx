@@ -2,6 +2,8 @@
 
 import { ListingCard } from './ListingCard';
 import type { Listing } from '@reusevu/shared-types';
+import { useAuth } from '@/context/AuthContext';
+import Link from 'next/link';
 
 interface ListingsGridProps {
     listings: Listing[];
@@ -31,8 +33,72 @@ function ListingCardSkeleton() {
 
 /**
  * Empty state component
+ * Shows different messages based on authentication status
  */
 function EmptyState({ onViewAll }: { onViewAll?: () => void }) {
+    const { user, loading: authLoading } = useAuth();
+
+    // If auth is still loading, show a simple loading state
+    if (authLoading) {
+        return (
+            <div className="col-span-full flex flex-col items-center justify-center py-16 px-4">
+                <div className="text-center max-w-md">
+                    <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-gray-100 flex items-center justify-center">
+                        <div className="w-8 h-8 border-4 border-gray-300 border-t-[#b68c3d] rounded-full animate-spin" />
+                    </div>
+                    <p className="text-gray-600">Loading...</p>
+                </div>
+            </div>
+        );
+    }
+
+    // If user is not authenticated, show login prompt
+    if (!user) {
+        return (
+            <div className="col-span-full flex flex-col items-center justify-center py-16 px-4">
+                <div className="text-center max-w-md">
+                    <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-gray-100 flex items-center justify-center">
+                        <svg
+                            className="w-8 h-8 text-gray-400"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            stroke="currentColor"
+                        >
+                            <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
+                            />
+                        </svg>
+                    </div>
+                    <h3 className="text-xl font-semibold text-gray-900 mb-2">
+                        Please Log In
+                    </h3>
+                    <p className="text-gray-600 mb-6">
+                        You need to be logged in to view listings. Please log in
+                        or refresh the page.
+                    </p>
+                    <div className="flex flex-col sm:flex-row gap-3 justify-center">
+                        <button
+                            onClick={() => window.location.reload()}
+                            className="px-6 py-2.5 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-medium"
+                        >
+                            Refresh Page
+                        </button>
+                        <Link
+                            href="/login"
+                            className="px-6 py-2.5 bg-[#b68c3d] text-white rounded-lg hover:bg-[#a07a2f] transition-colors font-medium"
+                        >
+                            Go to Login
+                        </Link>
+                    </div>
+                </div>
+            </div>
+        );
+    }
+
+    // Default empty state for authenticated users
     return (
         <div className="col-span-full flex flex-col items-center justify-center py-16 px-4">
             <div className="text-center max-w-md">

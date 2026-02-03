@@ -6,3 +6,4 @@
 export * from './listings';
 export * from './categories';
 export * from './config';
+export * from './favorites';

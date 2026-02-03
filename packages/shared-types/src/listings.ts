@@ -10,12 +10,23 @@ export type ListingCondition = 'new' | 'like-new' | 'good' | 'fair' | 'poor';
 
 /**
  * Core listing document structure
+ *
+ * ID Format Note:
+ * - id: GroupMe message ID (source_id), unique platform-wide
+ * - source_id: Same as id, kept for backward compatibility
+ * - Both are numeric strings like "176892227048914543"
  */
 export interface Listing {
-    /** Unique identifier for the listing */
+    /**
+     * Unique identifier for the listing
+     * This is the GroupMe message ID (source_id), which is unique across all groups
+     */
     id: string;
 
-    /** Source ID from GroupMe (format: 2XXXXXXXXXXXXX) */
+    /**
+     * Source ID from GroupMe (same as id)
+     * Kept for backward compatibility
+     */
     source_id: string;
 
     /** Listing title */

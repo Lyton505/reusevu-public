@@ -46,9 +46,9 @@ export function transformListingForSearch(
     const doc = listing as any;
 
     return {
-        // Replace colons with underscores to make ID compatible with MeiliSearch
-        // MeiliSearch only allows alphanumeric characters, hyphens, and underscores
-        id: doc._id.replace(/:/g, '_'),
+        // Use source_id as the document ID - GroupMe message IDs are unique platform-wide
+        // This is compatible with MeiliSearch (alphanumeric only)
+        id: doc.source_id,
         title: doc.title || '',
         description: doc.description || '',
         price: doc.price ?? null,

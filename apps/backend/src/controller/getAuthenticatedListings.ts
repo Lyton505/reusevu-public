@@ -167,7 +167,7 @@ export async function getAuthenticatedListings(
 
         // Transform items to response format
         const listings = items.map((item) => ({
-            id: (Number(item._id.toString().slice(19)) * 23).toString(),
+            id: item.source_id,
             source_id: item.source_id,
             title: item.title,
             price: item.price,

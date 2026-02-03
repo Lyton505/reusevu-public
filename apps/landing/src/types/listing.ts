@@ -1,8 +1,11 @@
 /**
  * Listing interface matching the backend schema
+ *
+ * ID Format:
+ * - id: GroupMe message ID, unique platform-wide (e.g., "176892227048914543")
  */
 export interface Listing {
-    id: string; // Format: "gm:group_id:source_id"
+    id: string; // GroupMe message ID (source_id)
     title: string;
     condition: string | null;
     created_at: number; // Unix timestamp

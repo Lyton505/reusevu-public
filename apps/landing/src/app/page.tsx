@@ -95,16 +95,12 @@ async function getRecentListings(): Promise<RecentListingsResponse> {
         };
     } catch (error) {
         console.error('[Landing API] Error fetching recent listings:', error);
-        console.log('[Landing API] Attempting fallback to localhost:4085');
+        console.log('[Landing API] return nothing');
 
-        const response = await fetch(
-            `https://localhost:4085/api/public/home/recent?limit=25`,
-            {
-                cache: 'no-store', // Always fetch fresh data
-            }
-        );
-
-        return response.json();
+        return {
+            listings:[],
+            total: 0
+        }
     }
 }
 

@@ -68,7 +68,6 @@ const firebasePlugin: FastifyPluginAsync = async (fastify) => {
             logger.debug(
                 {
                     uid: decodedToken.uid,
-                    email: decodedToken.email,
                 },
                 'User authenticated via Firebase'
             );

@@ -6,7 +6,7 @@ import type { ListingsResponse } from '@reusevu/shared-types';
 
 /**
  * Server Component - Home page with marketplace browsing
- * Fetches listings server-side and manages URL search params
+ * Fetches   listings server-side and manages URL search params
  * Auth check handled by middleware
  * ISR enabled with 60-second revalidation for performance
  */

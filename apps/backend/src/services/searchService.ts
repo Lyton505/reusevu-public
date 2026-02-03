@@ -144,8 +144,8 @@ function getSortConfig(sortBy: SearchParams['sortBy']): string[] | undefined {
  * Transform Meilisearch hit to Listing format
  */
 function transformHitToListing(hit: any): Listing {
-    // Convert colon format (gm:group:id) to underscore format (gm_group_id) for URL compatibility
-    const formattedId = hit.id.replace(/:/g, '_');
+    // hit.id is now the source_id (GroupMe message ID) - unique platform-wide
+    const sourceId = hit.id;
 
     // Generate signed CloudFront URLs from S3 keys
     const imageUrls = (hit.image_s3_keys || []).map((s3Key: string) => {
@@ -153,8 +153,8 @@ function transformHitToListing(hit: any): Listing {
     });
 
     return {
-        id: formattedId,
-        source_id: formattedId,
+        id: sourceId,
+        source_id: sourceId,
         title: hit.title,
         price: hit.price,
         image_urls: imageUrls,

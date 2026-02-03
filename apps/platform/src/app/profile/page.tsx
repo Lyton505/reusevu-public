@@ -59,7 +59,7 @@ export default function ProfilePage() {
                 // Fetch user's listings
                 setListingsLoading(true);
                 const listingsResponse = await fetch(
-                    `${API_BASE_URL}/apiv1/listings?userId=${user.uid}&limit=50`,
+                    `${API_BASE_URL}/listings?userId=${user.uid}&limit=50`,
                     {
                         headers: {
                             Authorization: `Bearer ${token}`,

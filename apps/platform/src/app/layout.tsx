@@ -4,6 +4,7 @@ import { Inter } from 'next/font/google';
 import { ReactNode } from 'react';
 import Script from 'next/script';
 import { AuthProvider } from '@/context/AuthContext';
+import { FavoritesProvider } from '@/context/FavoritesContext';
 import { ConditionalNavbar } from '@/components/ConditionalNavbar';
 
 const inter = Inter({
@@ -74,23 +75,28 @@ export default function RootLayout({
         <html lang="en">
             <body className={` ${inter.variable} antialiased`}>
                 <AuthProvider>
-                    {/* toDo: use actual reuse vandy items */}
-                    <Script
-                        src="https://www.googletagmanager.com/gtag/js?id=G-WM75HT8Y7D7"
-                        strategy="afterInteractive"
-                    />
-                    <Script id="google-analytics" strategy="afterInteractive">
-                        {`
+                    <FavoritesProvider>
+                        {/* toDo: use actual reuse vandy items */}
+                        <Script
+                            src="https://www.googletagmanager.com/gtag/js?id=G-WM75HT8Y7D7"
+                            strategy="afterInteractive"
+                        />
+                        <Script
+                            id="google-analytics"
+                            strategy="afterInteractive"
+                        >
+                            {`
                         window.dataLayer = window.dataLayer || [];
                         function gtag(){dataLayer.push(arguments);}
                         gtag('js', new Date());
                         gtag('config', 'G-WM75HT8Y7D7');
                         `}
-                    </Script>
-                    <div className="min-h-screen bg-[#fafafa]">
-                        <ConditionalNavbar />
-                        {children}
-                    </div>
+                        </Script>
+                        <div className="min-h-screen bg-[#fafafa]">
+                            <ConditionalNavbar />
+                            {children}
+                        </div>
+                    </FavoritesProvider>
                 </AuthProvider>
             </body>
         </html>
