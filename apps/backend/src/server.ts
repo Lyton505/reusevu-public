@@ -1,5 +1,5 @@
 import Fastify, { FastifyInstance } from 'fastify';
-import { loggerOptions } from './utils/logger';
+import { logger, loggerOptions } from './utils/logger';
 import { fastifyHelmet } from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
 import multipart from '@fastify/multipart';
@@ -62,12 +62,33 @@ const start = async () => {
         // Enable CORS
         await server.register(cors, {
             // Reflect request origin
-            origin: [
-                'http://localhost:4080',
-                'https://reusevu.com',
-                'https://app.reusevu.com',
-                'https://apiv1.reusevu.com',
-            ],
+            origin: (origin, cb) => {
+                const allowedOrigins = [
+                    'https://reusevu.com',
+                    'https://www.reusevu.com',
+                    'https://app.reusevu.com',
+                    'https://apiv1.reusevu.com',
+                ];
+
+                // Block requests with no origin - all requests should come from browsers
+                if (!origin) {
+                    cb(new Error('Not allowed by CORS - no origin'), false);
+                    return;
+                }
+
+                // allow all origins in development
+                if (config.NODE_ENV === 'development') {
+                    logger.info(`CORS check for origin: ${origin}`);
+                    cb(null, true);
+                    return;
+                }
+
+                if (allowedOrigins.includes(origin)) {
+                    cb(null, true);
+                } else {
+                    cb(new Error('Not allowed by CORS'), false);
+                }
+            },
             methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
             allowedHeaders: [
                 'Content-Type',

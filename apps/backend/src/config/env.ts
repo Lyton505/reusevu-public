@@ -24,7 +24,7 @@ if (result.error) {
 
 const configSchema = z
     .object({
-        BODY_LIMIT: z.coerce.number().default(1048576), // 1MB
+        BODY_LIMIT: z.coerce.number().default(20971520), // 20MB (to handle listings with multiple images)
         BACKEND_PORT: z.coerce.number().default(4040),
         LOG_LEVEL: z.string().default('info'),
         MONGODB_DB_NAME: z.string().default('reusedb'),
