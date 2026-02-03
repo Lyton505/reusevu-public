@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 
 /**
  * Middleware function to protect routes and redirect unauthenticated users
- * Public routes: /login and static assets
+ * Public routes: /login, /verify and static assets
  * /verify requires authentication (Google login) but not email verification
  * All other routes require both authentication and email verification
  */
@@ -10,7 +10,7 @@ export async function middleware(request: NextRequest) {
     const { pathname } = request.nextUrl;
 
     // Public routes that don't require authentication
-    const publicPaths = ['/login', '/terms', '/privacy'];
+    const publicPaths = ['/login', '/verify', '/terms', '/privacy'];
     const isPublicPath = publicPaths.some((path) => pathname.startsWith(path));
 
     // Allow access to static files and API routes
