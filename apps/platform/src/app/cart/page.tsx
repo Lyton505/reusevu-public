@@ -59,6 +59,16 @@ function CartItem({
     const searchPreview = getSearchPreview(listing.title);
     const sellerName = listing.user_name || 'Seller';
 
+    // Format created_at timestamp to readable date
+    const postedDate = new Date(listing.created_at * 1000).toLocaleDateString(
+        'en-US',
+        {
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric',
+        }
+    );
+
     return (
         <div className="bg-white border border-gray-200 rounded-lg overflow-hidden">
             {/* Main Item Row */}
@@ -95,6 +105,10 @@ function CartItem({
                             📍 {listing.group_name}
                         </p>
                     )}
+
+                    <p className="text-xs text-gray-500 mb-2">
+                        Posted {postedDate}
+                    </p>
 
                     {listing.condition && (
                         <p className="text-sm text-gray-500 capitalize mb-2">
@@ -168,33 +182,57 @@ function CartItem({
                                     1.
                                 </span>
                                 <span>
-                                    Go to{' '}
-                                    <a
-                                        href="https://groupme.com"
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="text-blue-600 hover:text-blue-700 underline font-medium"
-                                        onClick={(e) => e.stopPropagation()}
-                                    >
-                                        GroupMe.com
-                                    </a>
+                                    {listing.group_share_url ? (
+                                        <>
+                                            Join or open the GroupMe group:{' '}
+                                            <a
+                                                href={listing.group_share_url}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="text-blue-600 hover:text-blue-700 underline font-medium"
+                                                onClick={(e) =>
+                                                    e.stopPropagation()
+                                                }
+                                            >
+                                                {listing.group_name ||
+                                                    "Seller's Group"}
+                                            </a>
+                                        </>
+                                    ) : (
+                                        <>
+                                            Go to{' '}
+                                            <a
+                                                href="https://groupme.com"
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="text-blue-600 hover:text-blue-700 underline font-medium"
+                                                onClick={(e) =>
+                                                    e.stopPropagation()
+                                                }
+                                            >
+                                                GroupMe.com
+                                            </a>
+                                        </>
+                                    )}
                                 </span>
                             </li>
-                            <li className="flex gap-2">
-                                <span className="font-semibold text-blue-600 shrink-0">
-                                    2.
-                                </span>
-                                <span>
-                                    Choose the GroupMe called{' '}
-                                    <span className="font-semibold">
-                                        {listing.group_name ||
-                                            "the seller's group"}
+                            {!listing.group_share_url && (
+                                <li className="flex gap-2">
+                                    <span className="font-semibold text-blue-600 shrink-0">
+                                        2.
                                     </span>
-                                </span>
-                            </li>
+                                    <span>
+                                        Choose the GroupMe called{' '}
+                                        <span className="font-semibold">
+                                            {listing.group_name ||
+                                                "the seller's group"}
+                                        </span>
+                                    </span>
+                                </li>
+                            )}
                             <li className="flex gap-2">
                                 <span className="font-semibold text-blue-600 shrink-0">
-                                    3.
+                                    {listing.group_share_url ? '2' : '3'}.
                                 </span>
                                 <span>
                                     Search for "
@@ -209,7 +247,7 @@ function CartItem({
                             </li>
                             <li className="flex gap-2">
                                 <span className="font-semibold text-blue-600 shrink-0">
-                                    4.
+                                    {listing.group_share_url ? '3' : '4'}.
                                 </span>
                                 <span>
                                     Reach out to the seller and arrange pickup

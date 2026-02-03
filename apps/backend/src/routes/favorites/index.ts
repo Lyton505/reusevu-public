@@ -70,9 +70,12 @@ const favoritesRoutes: FastifyPluginAsync = async (fastify) => {
                 .find({ group_id: { $in: groupIds } })
                 .toArray();
 
-            // Create a map of group_id to group_name
+            // Create maps for group_id to group_name and group_id to share_url
             const groupNameMap = new Map(
                 groups.map((g) => [g.group_id, g.name])
+            );
+            const groupShareUrlMap = new Map(
+                groups.map((g) => [g.group_id, g.raw?.share_url])
             );
 
             // Log first listing to debug
@@ -99,6 +102,7 @@ const favoritesRoutes: FastifyPluginAsync = async (fastify) => {
                 user_avatar_url: doc.user_avatar_url,
                 group_id: doc.group_id,
                 group_name: groupNameMap.get(doc.group_id) || 'Unknown Group',
+                group_share_url: groupShareUrlMap.get(doc.group_id),
             }));
 
             const response = { items, count: items.length };

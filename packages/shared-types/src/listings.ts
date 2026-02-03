@@ -62,6 +62,9 @@ export interface Listing {
 
     /** GroupMe group name */
     group_name?: string;
+
+    /** GroupMe group share URL to join the group */
+    group_share_url?: string;
 }
 
 /**
