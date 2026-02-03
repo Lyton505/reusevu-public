@@ -13,6 +13,8 @@ module.exports = {
             colors: {
                 primary: 'var(--color-primary)',
                 'primary-foreground': 'var(--color-primary-foreground)',
+                secondary: 'var(--color-secondary)',
+                'secondary-foreground': 'var(--color-secondary-foreground)',
             },
             keyframes: {
                 slideUp: {
