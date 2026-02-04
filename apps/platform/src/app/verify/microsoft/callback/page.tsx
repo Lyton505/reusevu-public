@@ -144,6 +144,9 @@ function MicrosoftCallbackContent() {
                         await user.getIdToken(true);
                     }
 
+                    // Wait briefly to ensure cookie is set before redirect
+                    await new Promise((resolve) => setTimeout(resolve, 100));
+
                     // Redirect to home
                     router.push('/');
                     return;
@@ -214,6 +217,9 @@ function MicrosoftCallbackContent() {
                 if (user) {
                     await user.getIdToken(true);
                 }
+
+                // Wait briefly to ensure cookie is set before redirect
+                await new Promise((resolve) => setTimeout(resolve, 100));
 
                 // Redirect to home
                 router.push('/');
