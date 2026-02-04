@@ -197,15 +197,17 @@ export async function verifyMicrosoftHandler(
 
         // Create or update user in users collection
         await collection.db.collection('users').updateOne(
-            { email },
+            { firebaseUid: req.user?.uid },
             {
                 $setOnInsert: {
-                    vanderbiltEmail: email,
                     createdAt: new Date(),
                     firebaseUid: req.user?.uid,
                     gmail: req.user?.email,
                     name: claims.name || req.user?.customClaims?.name || '',
                     picture: req.user?.customClaims?.picture || '',
+                },
+                $set: {
+                    vanderbiltEmail: email,
                 },
             },
             { upsert: true }

@@ -411,7 +411,7 @@ export default function VerifyPage() {
                             </div>
                             <button
                                 onClick={handleMicrosoftAuth}
-                                className="w-full flex items-center justify-center gap-3 bg-white border-2 border-gray-300 hover:border-blue-500 hover:bg-blue-50 py-3 px-4 rounded-lg font-medium transition-all shadow-sm"
+                                className="w-full flex items-center justify-center gap-3 bg-blue-50 border-2 border-blue-200 hover:bg-blue-100 hover:border-blue-300 py-3 px-4 rounded-lg font-medium transition-all shadow-md"
                                 disabled={isLoading}
                             >
                                 <svg
@@ -466,7 +466,7 @@ export default function VerifyPage() {
                         <div>
                             <button
                                 onClick={() => setStep('email')}
-                                className="w-full flex items-center justify-center gap-3 bg-primary hover:bg-secondary text-white py-3 px-4 rounded-lg font-medium transition-colors shadow-sm"
+                                className="w-full flex items-center justify-center gap-3 bg-white border-2 border-[#CFAE70] hover:border-[#b68c3d] hover:bg-[#FFFBF5] text-[#8B6A2E] py-3 px-4 rounded-lg font-medium transition-colors shadow-sm"
                                 disabled={isLoading}
                             >
                                 <svg
@@ -485,10 +485,10 @@ export default function VerifyPage() {
                                 </svg>
                                 <span>Verify with Vanderbilt email</span>
                             </button>
-                            <p className="text-xs text-gray-500 mt-2 ml-1">
+                            {/* <p className="text-xs text-gray-500 mt-2 ml-1">
                                 We&apos;ll send a verification link to a
                                 @vanderbilt.edu email
-                            </p>
+                            </p> */}
                         </div>
 
                         {/* Discord Manual Verification */}
@@ -631,12 +631,12 @@ export default function VerifyPage() {
                 {step === 'pin' && (
                     <form onSubmit={handlePinSubmit} className="space-y-6">
                         {/* Email Quarantine Disclaimer */}
-                        <div className="bg-yellow-50 border border-yellow-200 rounded-lg px-4 py-3">
+                        <div className="bg-gray-50 border border-gray-200 rounded-lg px-4 py-3">
                             <div className="flex gap-3">
                                 {/* Envelope Icon */}
                                 <div className="shrink-0">
                                     <svg
-                                        className="w-6 h-6 text-yellow-600 mt-0.5"
+                                        className="w-6 h-6 text-gray-500 mt-0.5"
                                         fill="none"
                                         stroke="currentColor"
                                         viewBox="0 0 24 24"
@@ -651,17 +651,17 @@ export default function VerifyPage() {
                                     </svg>
                                 </div>
                                 <div className="flex-1">
-                                    <h3 className="font-semibold text-yellow-900 mb-1">
+                                    <h3 className="font-semibold text-gray-900 mb-1">
                                         Check your email
                                     </h3>
-                                    <p className="text-sm text-yellow-800">
+                                    <p className="text-sm text-gray-700">
                                         If you don&apos;t see the email shortly,
-                                        check your spam folder or your{' '}
+                                        check your spam folder or your <br />
                                         <a
                                             href="https://security.microsoft.com/quarantine"
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            className="font-medium text-yellow-700 hover:text-yellow-900 underline"
+                                            className="font-medium text-blue-600 hover:text-blue-800 underline"
                                         >
                                             Vandy Microsoft Quarantine
                                         </a>
@@ -726,7 +726,7 @@ export default function VerifyPage() {
                         <button
                             type="submit"
                             disabled={isLoading || pin.join('').length !== 5}
-                            className="w-full bg-blue-600 text-white py-3 rounded-lg font-medium hover:bg-blue-700 disabled:bg-gray-300 disabled:text-gray-600 disabled:cursor-not-allowed transition-colors"
+                            className="w-full bg-[#8B6A2E] text-white py-3 rounded-lg font-medium hover:bg-[#7A5A24] disabled:bg-gray-300 disabled:text-gray-600 disabled:cursor-not-allowed transition-colors"
                         >
                             {isLoading ? 'Verifying...' : 'Confirm'}
                         </button>

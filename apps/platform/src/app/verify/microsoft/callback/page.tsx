@@ -45,15 +45,36 @@ function MicrosoftCallbackContent() {
                 // Get Firebase ID token
                 const token = await getIdToken();
                 if (!token) {
-                    // Wait 2 seconds in case token is being refreshed after OAuth redirect
-                    await new Promise((resolve) => setTimeout(resolve, 2000));
-                    const retryToken = await getIdToken();
+                    // Wait up to 5 seconds for token, checking every 500ms if verified
+                    let retryToken = null;
+                    for (let i = 0; i < 10; i++) {
+                        await new Promise((resolve) =>
+                            setTimeout(resolve, 500)
+                        );
+                        retryToken = await getIdToken();
+
+                        if (retryToken) {
+                            // Check if user is already verified
+                            if (user) {
+                                await user.getIdToken(true);
+                                const idTokenResult =
+                                    await user.getIdTokenResult();
+                                if (idTokenResult.claims.schoolEmailVerified) {
+                                    router.push('/');
+                                    return;
+                                }
+                            }
+                            break;
+                        }
+                    }
+
                     if (!retryToken) {
                         setError(
                             'Authentication required. Please sign in again.'
                         );
                         return;
                     }
+
                     // Use the retry token for subsequent requests
                     const stateValidationResponse = await fetch(
                         `${appConfig.backendBaseUrl}/auth/oauth/state/${state}`,
