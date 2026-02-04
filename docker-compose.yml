@@ -76,7 +76,13 @@ services:
             - TSX_TSCONFIG_PATH=/repo/apps/backend/tsconfig.json
         mem_limit: 1g
         mem_reservation: 512m
-        command: ["pnpm", "exec", "tsx", "src/scripts/startIngestionWorker.ts"]
+        command:
+            [
+                "pnpm",
+                "exec",
+                "tsx",
+                "src/scripts/startPollingAndSearchWorkers.ts",
+            ]
 
     redis:
         image: redis:7-alpine
