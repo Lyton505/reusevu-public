@@ -128,6 +128,14 @@ const configSchema = z
             .min(32, 'PIN pepper must be at least 32 characters')
             .describe('Server-side pepper for additional PIN security'),
 
+        // Microsoft OAuth Configuration
+        MICROSOFT_CLIENT_ID: z
+            .string()
+            .min(1, 'Microsoft Client ID is required'),
+        MICROSOFT_CLIENT_SECRET: z
+            .string()
+            .min(1, 'Microsoft Client Secret is required'),
+
         // AWS Rekognition Configuration
         AWS_REKOGNITION_MIN_MODERATION_CONFIDENCE: z.coerce
             .number()

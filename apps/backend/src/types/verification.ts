@@ -63,7 +63,7 @@ export type VerificationBody = z.infer<typeof verificationBodySchema>;
 export interface VerificationRecord {
     _id?: string;
     identifier: string; // canonical identifier: email or firebaseUid
-    kind: 'email' | 'firebaseUid';
+    kind: 'email' | 'firebaseUid' | 'microsoft';
     salt: string;
     pinHash: string;
     attemptsLeft: number;
@@ -73,6 +73,19 @@ export interface VerificationRecord {
     valid: boolean;
     exceedRetries?: boolean;
     firebaseUid?: string; // Firebase UID associated with this verification
+
+    // Microsoft OAuth specific fields
+    email?: string; // lowercase email from Microsoft
+    email_verified_by_ms?: boolean; // Microsoft's email_verified claim
+    subject?: string; // Microsoft subject (sub claim)
+    issuer?: string; // Microsoft issuer (iss claim)
+    tenant_id?: string; // Microsoft tenant ID (tid claim)
+    aud?: string; // Audience claim
+    issued_at?: Date; // Token issue time (iat claim)
+    expires_at?: Date; // Token expiry time (exp claim)
+    token_hash?: string; // SHA256 hash of the id_token
+    method?: string; // Verification method (e.g., "microsoft")
+    status?: 'verified' | 'failed'; // Verification status
 }
 
 /**

@@ -5,6 +5,7 @@ import rateLimit from '@fastify/rate-limit';
 import multipart from '@fastify/multipart';
 import mongoPlugin from './plugins/mongodb';
 import firebasePlugin from './plugins/firebase';
+import redisPlugin from './plugins/redis';
 import errorHandlerPlugin from './utils/errorHandler';
 import { config } from './config/env';
 import notFoundHandlerPlugin from './utils/notFoundHandler';
@@ -14,6 +15,7 @@ import cors from '@fastify/cors';
 import { publicListingsRoutes } from './routes/listings';
 import adminDiscordUserControlRoutes from './routes/admin/authDiscordUserControl.js';
 import loginRoute from './routes/auth/login.js';
+import oauthRoutes from './routes/auth/oauth.js';
 import { DiscordModerationQueue } from './workers/queues/discord.js';
 import { IngestionQueueManager } from './workers/queues/ingestion.js';
 
@@ -105,6 +107,7 @@ const start = async () => {
         });
         await server.register(mongoPlugin);
         await server.register(firebasePlugin);
+        await server.register(redisPlugin);
         await server.register(bullBoardPlugin);
 
         // Register error handler BEFORE routes so it catches all errors
@@ -136,6 +139,9 @@ const start = async () => {
         await server.register(publicListingsRoutes, {
             prefix: '/apiv1/public',
         });
+
+        // Register OAuth state management routes (requires auth)
+        await server.register(oauthRoutes, { prefix: '/apiv1/auth/oauth' });
 
         // Register login tracking route (requires auth)
         await server.register(loginRoute, { prefix: '/apiv1/auth' });

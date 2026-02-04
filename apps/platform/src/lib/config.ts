@@ -32,6 +32,8 @@ const appDefaults = z.object({
         .enum(['development', 'production'])
         .optional()
         .default('development'),
+    platformBaseUrl: z.string().min(1, 'Platform Base URL is required'),
+    microsoftClientId: z.string().min(1, 'Microsoft Client ID is required'),
 });
 
 const parsedFirebaseConfig = firebaseConfigSchema.safeParse(firebaseConfig);
@@ -41,6 +43,8 @@ const parsedAppDefaults = appDefaults.safeParse({
     discordInviteLink: process.env.NEXT_PUBLIC_DISCORD_URL,
     amplitudeApiKey: process.env.NEXT_PUBLIC_AMPLITUDE_API_KEY,
     environment: process.env.NEXT_PUBLIC_ENVIRONMENT,
+    platformBaseUrl: process.env.NEXT_PUBLIC_PLATFORM_BASE_URL,
+    microsoftClientId: process.env.NEXT_PUBLIC_MICROSOFT_CLIENT_ID,
 });
 
 if (!parsedAppDefaults.success) {

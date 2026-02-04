@@ -46,28 +46,51 @@ const firebasePlugin: FastifyPluginAsync = async (fastify) => {
             const idToken = authHeader.split('Bearer ')[1];
 
             if (!idToken) {
+                logger.debug({ uid: 'unknown' }, 'Verifying Firebase ID token');
+
                 return reply.code(401).send({
                     error: 'unauthorized',
                     message: 'No token provided',
                 });
             }
 
-            logger.debug({ uid: 'unknown' }, 'Verifying Firebase ID token');
-
             // Verify the ID token with Firebase Admin
             const decodedToken = await admin.auth().verifyIdToken(idToken);
+
+            // Extract custom claims (everything except standard Firebase claims)
+            const standardClaims = new Set([
+                'aud',
+                'auth_time',
+                'email',
+                'email_verified',
+                'exp',
+                'firebase',
+                'iat',
+                'iss',
+                'sub',
+                'uid',
+                'user_id',
+            ]);
+
+            const customClaims: Record<string, any> = {};
+            for (const [key, value] of Object.entries(decodedToken)) {
+                if (!standardClaims.has(key)) {
+                    customClaims[key] = value;
+                }
+            }
 
             // Attach decoded user info to request
             request.user = {
                 uid: decodedToken.uid,
                 email: decodedToken.email,
                 emailVerified: decodedToken.email_verified,
-                customClaims: decodedToken,
+                customClaims,
             };
 
             logger.debug(
                 {
                     uid: decodedToken.uid,
+                    customClaims,
                 },
                 'User authenticated via Firebase'
             );

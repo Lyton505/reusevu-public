@@ -11,6 +11,8 @@ export interface PlatformAppConfig {
     discordInviteLink: string;
     amplitudeApiKey: string;
     environment: 'development' | 'production';
+    platformBaseUrl: string;
+    microsoftClientId: string;
 }
 
 /**
