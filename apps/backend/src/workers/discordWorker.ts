@@ -624,7 +624,7 @@ async function processDiscordModerationJob(
 export function createDiscordNotificationWorker(
     config: DiscordWorkerConfig
 ): Worker<DiscordJobData, DiscordNotificationResult> {
-    const { db, redisConnection, logger, concurrency = 5 } = config;
+    const { db, redisConnection, logger, concurrency = 2 } = config;
 
     const worker = new Worker<DiscordJobData, DiscordNotificationResult>(
         DISCORD_QUEUE_NAMES.NOTIFICATIONS,
@@ -632,6 +632,10 @@ export function createDiscordNotificationWorker(
         {
             connection: redisConnection,
             concurrency,
+            limiter: {
+                max: 25, // Max 25 requests
+                duration: 60000, // Per 60 seconds (discord 30/min)
+            },
         }
     );
 
@@ -669,6 +673,10 @@ export function createDiscordModerationWorker(
         {
             connection: redisConnection,
             concurrency,
+            limiter: {
+                max: 20, // Max 20 requests
+                duration: 60000, // Per 60 seconds
+            },
         }
     );
 

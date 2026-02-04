@@ -90,7 +90,7 @@ export function createPollingWorker(
                 // Step 2: If we got a message, insert it
                 if (messages.length > 0) {
                     console.info(
-                        `Fetched ${count} new messages from GroupMe API for group ${group_id}`
+                        `Fetched ${messages.length} new message(s) from GroupMe API for group ${group_id} (${count} total available)`
                     );
                     const message = messages[0];
                     await job.log(
