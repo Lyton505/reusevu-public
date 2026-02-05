@@ -274,7 +274,7 @@ function MicrosoftCallbackContent() {
                     {/* Action Buttons */}
                     <div className="space-y-3">
                         <button
-                            onClick={() => window.location.reload()}
+                            onClick={() => (window.location.href = '/')}
                             className="w-full bg-blue-600 text-white py-3 rounded-lg font-medium hover:bg-blue-700 transition-colors"
                         >
                             Refresh Page

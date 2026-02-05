@@ -3,6 +3,7 @@
 import { useEffect, useState, useRef } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import Image from 'next/image';
 import { appConfig } from '@/lib/config';
 import { LoadingWithFact } from '@/components/LoadingWithFact';
@@ -45,6 +46,45 @@ export default function VerifyPage() {
             setCanResend(true);
         }
     }, [countdown, canResend]);
+
+    /**
+     * Auto-refresh polling to detect verification completion
+     * Polls Firebase claims every 2 seconds for 30 seconds total
+     * Redirects to home when schoolEmailVerified claim is detected
+     */
+    useEffect(() => {
+        if (!user || loading) return;
+
+        const startTime = Date.now();
+        const POLL_INTERVAL = 2000; // 2 seconds
+        const MAX_DURATION = 30000; // 30 seconds
+
+        const checkVerification = async () => {
+            try {
+                const idTokenResult = await user.getIdTokenResult(true);
+                if (idTokenResult.claims.schoolEmailVerified) {
+                    router.push('/');
+                }
+            } catch (err) {
+                // Silently ignore polling errors
+                console.debug('Verification poll error:', err);
+            }
+        };
+
+        // Check immediately on mount
+        checkVerification();
+
+        const interval = setInterval(() => {
+            const elapsed = Date.now() - startTime;
+            if (elapsed >= MAX_DURATION) {
+                clearInterval(interval);
+                return;
+            }
+            checkVerification();
+        }, POLL_INTERVAL);
+
+        return () => clearInterval(interval);
+    }, [user, loading, router]);
 
     /**
      * Handle Microsoft authentication
@@ -377,26 +417,38 @@ export default function VerifyPage() {
             <div className="bg-white rounded-3xl shadow-2xl p-8 sm:p-12 max-w-md w-full">
                 {/* Logo */}
                 <div className="flex justify-center mb-8">
-                    <div className="relative w-24 h-24">
+                    <Link
+                        href="/"
+                        className="relative w-24 h-24 cursor-pointer hover:opacity-80 transition-opacity"
+                    >
                         <Image
                             src="/reuse_logo_selection.svg"
                             alt="ReuseVU Logo"
                             fill
                             priority
                         />
-                    </div>
+                    </Link>
                 </div>
 
                 {/* Title */}
                 <h1 className="text-2xl font-bold text-center mb-2">
                     Verify Your Vanderbilt Email
                 </h1>
-                <p className="text-gray-600 text-center mb-8">
+                <p className="text-gray-600 text-center mb-4">
                     {step === 'methods'
                         ? 'Choose a verification method to get started'
                         : step === 'email'
                           ? 'Enter your Vanderbilt email to receive a verification PIN'
                           : `Enter the 5-digit PIN sent to ${email}@vanderbilt.edu`}
+                </p>
+                <p className="text-gray-500 text-center text-sm mb-8">
+                    Seeing this after sign on?{' '}
+                    <button
+                        onClick={() => (window.location.href = '/')}
+                        className="text-blue-600 hover:underline cursor-pointer bg-transparent border-none p-0"
+                    >
+                        Try refreshing
+                    </button>
                 </p>
 
                 {/* Verification Method Selection */}
