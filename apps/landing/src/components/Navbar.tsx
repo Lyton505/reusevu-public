@@ -8,6 +8,7 @@ import {
     ShoppingCart,
     Menu,
     CirclePlus,
+    Store,
 } from 'lucide-react';
 import { appConfig } from '@/lib/config';
 
@@ -32,12 +33,6 @@ export function Navbar() {
                 <div className="flex items-center justify-between h-16">
                     {/* Left: Brand */}
                     <div className="flex items-center gap-2">
-                        <button
-                            className="md:hidden p-2 rounded-md hover:bg-gray-100"
-                            aria-label="Menu"
-                        >
-                            <Menu className="h-6 w-6" />
-                        </button>
                         <Link href="/" className="flex items-center gap-2">
                             <span className="text-2xl">🐿️</span>
                             <span className="text-xl font-bold">ReuseVU</span>
@@ -64,8 +59,8 @@ export function Navbar() {
                             href={`${appConfig.platformBaseUrl}/add-listing`}
                             className="hidden md:flex items-center gap-2 px-4 py-2 bg-[#b68c3d] text-white rounded-lg hover:bg-[#a07a2f] transition-colors"
                         >
-                            <CirclePlus className="h-5 w-5" />
-                            <span>Sell Item</span>
+                            <Store className="h-5 w-5" />
+                            <span>Go to marketplace</span>
                         </a>
                         <a
                             href={appConfig.discordInviteLink}
@@ -87,7 +82,7 @@ export function Navbar() {
                 </div>
 
                 {/* Mobile: Full-width search */}
-                <div className="md:hidden pb-3">
+                <div className="md:hidden pb-3 space-y-2">
                     <div className="relative">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
                         <input
@@ -98,6 +93,13 @@ export function Navbar() {
                             onInput={handleSearchInput}
                         />
                     </div>
+                    <a
+                        href={`${appConfig.platformBaseUrl}/add-listing`}
+                        className="flex items-center justify-center gap-2 w-full px-4 py-2 bg-[#b68c3d] text-white rounded-lg hover:bg-[#a07a2f] transition-colors"
+                    >
+                        <Store className="h-5 w-5" />
+                        <span>Go to marketplace</span>
+                    </a>
                 </div>
             </div>
         </nav>
