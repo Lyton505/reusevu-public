@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useEffect } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import useEmblaCarousel from 'embla-carousel-react';
 import {
@@ -14,6 +15,7 @@ import {
     ArrowLeft,
     ChevronDown,
     ChevronUp,
+    BadgeCheck,
 } from 'lucide-react';
 import type { Listing } from '@reusevu/shared-types';
 import { UserAvatar } from './UserAvatar';
@@ -53,9 +55,12 @@ function formatAbsoluteDate(timestamp: number): string {
 }
 
 /**
- * Format price - show 'FREE' for 0, 'Best Offer' for null, or price with commas
+ * Format price - show 'FREE' for 0, 'Best Offer' for null, 'SOLD' for sold items, or price with commas
  */
-function formatPrice(price: number | null): string {
+function formatPrice(price: number | null, status?: string): string {
+    if (status === 'sold') {
+        return 'SOLD';
+    }
     if (price === null) {
         return 'Best Offer';
     }
@@ -142,9 +147,19 @@ export function ListingDetailClient({ listing }: ListingDetailClientProps) {
                     >
                         <ArrowLeft className="w-5 h-5 text-gray-700" />
                     </button>
-                    <h1 className="text-lg font-semibold text-gray-900 truncate">
-                        {listing.title}
-                    </h1>
+                    <div className="flex items-center gap-2 min-w-0">
+                        <h1 className="text-lg font-semibold text-gray-900 truncate">
+                            {listing.title}
+                        </h1>
+                        {listing.source_id.startsWith('98') && (
+                            <div className="group relative shrink-0">
+                                <BadgeCheck className="w-5 h-5 text-blue-500" />
+                                <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 text-xs text-white bg-gray-900 rounded whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+                                    Direct
+                                </span>
+                            </div>
+                        )}
+                    </div>
                 </div>
             </div>
 
@@ -206,6 +221,15 @@ export function ListingDetailClient({ listing }: ListingDetailClientProps) {
                                     </div>
                                 </>
                             )}
+
+                            {/* SOLD Overlay */}
+                            {listing.status === 'sold' && (
+                                <div className="absolute inset-0 bg-black/50 flex items-center justify-center z-30">
+                                    <div className="bg-red-600 text-white px-12 py-6 rounded-lg text-5xl font-bold shadow-lg transform rotate-[-15deg]">
+                                        SOLD
+                                    </div>
+                                </div>
+                            )}
                         </div>
 
                         {/* Thumbnail Navigation */}
@@ -245,17 +269,32 @@ export function ListingDetailClient({ listing }: ListingDetailClientProps) {
                                 <div>
                                     <p
                                         className={`text-3xl font-bold ${
-                                            listing.price === null ||
-                                            listing.price === 0
-                                                ? 'text-emerald-600'
-                                                : 'text-gray-900'
+                                            listing.status === 'sold'
+                                                ? 'text-red-600'
+                                                : listing.price === null ||
+                                                    listing.price === 0
+                                                  ? 'text-emerald-600'
+                                                  : 'text-gray-900'
                                         }`}
                                     >
-                                        {formatPrice(listing.price)}
+                                        {formatPrice(
+                                            listing.price,
+                                            listing.status
+                                        )}
                                     </p>
-                                    <h2 className="text-2xl font-semibold text-gray-900 mt-2">
-                                        {listing.title}
-                                    </h2>
+                                    <div className="flex items-center gap-2 mt-2">
+                                        <h2 className="text-2xl font-semibold text-gray-900">
+                                            {listing.title}
+                                        </h2>
+                                        {listing.source_id.startsWith('98') && (
+                                            <div className="group relative shrink-0">
+                                                <BadgeCheck className="w-6 h-6 text-blue-500" />
+                                                <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 text-xs text-white bg-gray-900 rounded whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+                                                    Direct
+                                                </span>
+                                            </div>
+                                        )}
+                                    </div>
                                 </div>
                                 <button
                                     onClick={handleFavoriteClick}
@@ -340,148 +379,183 @@ export function ListingDetailClient({ listing }: ListingDetailClientProps) {
                         )}
 
                         {/* Seller Info */}
-                        {listing.user_name && (
+                        {listing.user_name && listing.user_id && (
                             <div className="bg-white rounded-lg p-6">
                                 <h3 className="text-lg font-semibold text-gray-900 mb-4">
                                     Seller Information
                                 </h3>
-                                <div className="flex items-center gap-4">
-                                    <UserAvatar
-                                        name={listing.user_name}
-                                        size="lg"
-                                    />
-                                    <div>
-                                        <p className="font-medium text-gray-900">
-                                            {listing.user_name}
-                                        </p>
-                                        <p className="text-sm text-gray-500">
-                                            Member since{' '}
-                                            {new Date().getFullYear()}
-                                        </p>
+                                <Link
+                                    href={`/seller/${listing.user_id}`}
+                                    className="flex items-center justify-between hover:bg-gray-50 rounded-lg p-2 -m-2 transition-colors group"
+                                >
+                                    <div className="flex items-center gap-4">
+                                        <UserAvatar
+                                            name={listing.user_name}
+                                            size="lg"
+                                        />
+                                        <div>
+                                            <p className="font-medium text-gray-900 group-hover:text-[#a07a2f] transition-colors">
+                                                {listing.user_name}
+                                            </p>
+                                            <p className="text-sm text-gray-500">
+                                                Member since{' '}
+                                                {new Date().getFullYear()}
+                                            </p>
+                                        </div>
                                     </div>
-                                </div>
+                                    <span className="text-sm text-gray-400 group-hover:text-gray-500 transition-colors">
+                                        View profile
+                                    </span>
+                                </Link>
                             </div>
                         )}
 
-                        {/* Contact Button (placeholder for future) */}
+                        {/* Contact Seller Section */}
                         <div className="bg-white rounded-lg overflow-hidden border border-gray-200">
-                            <div className="p-6 border-b border-gray-200">
-                                <h3 className="text-lg font-semibold text-gray-900">
-                                    Contact Seller
+                            <div className="bg-[#a07a2f]/70 px-6 py-4">
+                                <h3 className="text-lg font-semibold text-white">
+                                    {listing.source_id.startsWith('98')
+                                        ? 'How to Reach Seller'
+                                        : 'Contact Seller'}
                                 </h3>
                             </div>
 
-                            {/* GroupMe Instructions */}
-                            <button
-                                onClick={() =>
-                                    setShowGroupMeInstructions(
-                                        !showGroupMeInstructions
-                                    )
-                                }
-                                className="w-full flex items-center justify-between px-6 py-4 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
-                            >
-                                <span className="flex items-center gap-2">
-                                    <svg
-                                        className="w-4 h-4"
-                                        viewBox="0 0 24 24"
-                                        fill="currentColor"
-                                    >
-                                        <path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm6 16h-5v5h-2v-5H6v-2h5V9h2v5h5v2z" />
-                                    </svg>
-                                    How to reach seller on GroupMe
-                                </span>
-                                {showGroupMeInstructions ? (
-                                    <ChevronUp className="w-4 h-4" />
-                                ) : (
-                                    <ChevronDown className="w-4 h-4" />
-                                )}
-                            </button>
-
-                            {showGroupMeInstructions && (
-                                <div className="px-6 pb-6 bg-blue-50 border-t border-blue-100">
-                                    <ol className="space-y-2 text-sm text-gray-700 mt-3">
-                                        <li className="flex gap-2">
-                                            <span className="font-semibold text-blue-600 shrink-0">
-                                                1.
-                                            </span>
-                                            <span>
-                                                {listing.group_share_url ? (
-                                                    <>
-                                                        Join or open the GroupMe
-                                                        group:{' '}
-                                                        <a
-                                                            href={
-                                                                listing.group_share_url
-                                                            }
-                                                            target="_blank"
-                                                            rel="noopener noreferrer"
-                                                            className="text-blue-600 hover:text-blue-700 underline font-medium"
-                                                        >
-                                                            {listing.group_name ||
-                                                                "Seller's Group"}
-                                                        </a>
-                                                    </>
-                                                ) : (
-                                                    <>
-                                                        Go to{' '}
-                                                        <a
-                                                            href="https://groupme.com"
-                                                            target="_blank"
-                                                            rel="noopener noreferrer"
-                                                            className="text-blue-600 hover:text-blue-700 underline font-medium"
-                                                        >
-                                                            GroupMe.com
-                                                        </a>
-                                                    </>
-                                                )}
-                                            </span>
-                                        </li>
-                                        {!listing.group_share_url && (
-                                            <li className="flex gap-2">
-                                                <span className="font-semibold text-blue-600 shrink-0">
-                                                    2.
-                                                </span>
-                                                <span>
-                                                    Choose the GroupMe called{' '}
-                                                    <span className="font-semibold">
-                                                        {listing.group_name ||
-                                                            "the seller's group"}
-                                                    </span>
-                                                </span>
-                                            </li>
+                            {/* Direct Listing Contact Info */}
+                            {listing.source_id.startsWith('98') ? (
+                                <div className="px-6 py-4">
+                                    <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                                        <p className="text-sm text-gray-700 mb-2">
+                                            Contact the seller using the
+                                            information below:
+                                        </p>
+                                        {listing.contact_details ? (
+                                            <p className="text-gray-900 font-medium whitespace-pre-wrap">
+                                                {listing.contact_details}
+                                            </p>
+                                        ) : (
+                                            <p className="text-gray-500 italic">
+                                                Contact information not
+                                                available
+                                            </p>
                                         )}
-                                        <li className="flex gap-2">
-                                            <span className="font-semibold text-blue-600 shrink-0">
-                                                {listing.group_share_url
-                                                    ? '2'
-                                                    : '3'}
-                                                .
-                                            </span>
-                                            <span>
-                                                Search for "
-                                                <span className="font-semibold">
-                                                    {searchPreview}
-                                                </span>
-                                                " by{' '}
-                                                <span className="font-semibold">
-                                                    {sellerName}
-                                                </span>
-                                            </span>
-                                        </li>
-                                        <li className="flex gap-2">
-                                            <span className="font-semibold text-blue-600 shrink-0">
-                                                {listing.group_share_url
-                                                    ? '3'
-                                                    : '4'}
-                                                .
-                                            </span>
-                                            <span>
-                                                Reach out to the seller and
-                                                arrange pickup
-                                            </span>
-                                        </li>
-                                    </ol>
+                                    </div>
                                 </div>
+                            ) : (
+                                <>
+                                    {/* GroupMe Instructions */}
+                                    <button
+                                        onClick={() =>
+                                            setShowGroupMeInstructions(
+                                                !showGroupMeInstructions
+                                            )
+                                        }
+                                        className="w-full flex items-center justify-between px-6 py-4 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+                                    >
+                                        <span className="flex items-center gap-2">
+                                            <svg
+                                                className="w-4 h-4"
+                                                viewBox="0 0 24 24"
+                                                fill="currentColor"
+                                            >
+                                                <path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm6 16h-5v5h-2v-5H6v-2h5V9h2v5h5v2z" />
+                                            </svg>
+                                            How to reach seller on GroupMe
+                                        </span>
+                                        {showGroupMeInstructions ? (
+                                            <ChevronUp className="w-4 h-4" />
+                                        ) : (
+                                            <ChevronDown className="w-4 h-4" />
+                                        )}
+                                    </button>
+
+                                    {showGroupMeInstructions && (
+                                        <div className="px-6 pb-6 bg-blue-50 border-t border-blue-100">
+                                            <ol className="space-y-2 text-sm text-gray-700 mt-3">
+                                                <li className="flex gap-2">
+                                                    <span className="font-semibold text-blue-600 shrink-0">
+                                                        1.
+                                                    </span>
+                                                    <span>
+                                                        {listing.group_share_url ? (
+                                                            <>
+                                                                Join or open the
+                                                                GroupMe group:{' '}
+                                                                <a
+                                                                    href={
+                                                                        listing.group_share_url
+                                                                    }
+                                                                    target="_blank"
+                                                                    rel="noopener noreferrer"
+                                                                    className="text-blue-600 hover:text-blue-700 underline font-medium"
+                                                                >
+                                                                    {listing.group_name ||
+                                                                        "Seller's Group"}
+                                                                </a>
+                                                            </>
+                                                        ) : (
+                                                            <>
+                                                                Go to{' '}
+                                                                <a
+                                                                    href="https://groupme.com"
+                                                                    target="_blank"
+                                                                    rel="noopener noreferrer"
+                                                                    className="text-blue-600 hover:text-blue-700 underline font-medium"
+                                                                >
+                                                                    GroupMe.com
+                                                                </a>
+                                                            </>
+                                                        )}
+                                                    </span>
+                                                </li>
+                                                {!listing.group_share_url && (
+                                                    <li className="flex gap-2">
+                                                        <span className="font-semibold text-blue-600 shrink-0">
+                                                            2.
+                                                        </span>
+                                                        <span>
+                                                            Choose the GroupMe
+                                                            called{' '}
+                                                            <span className="font-semibold">
+                                                                {listing.group_name ||
+                                                                    "the seller's group"}
+                                                            </span>
+                                                        </span>
+                                                    </li>
+                                                )}
+                                                <li className="flex gap-2">
+                                                    <span className="font-semibold text-blue-600 shrink-0">
+                                                        {listing.group_share_url
+                                                            ? '2'
+                                                            : '3'}
+                                                        .
+                                                    </span>
+                                                    <span>
+                                                        Search for "
+                                                        <span className="font-semibold">
+                                                            {searchPreview}
+                                                        </span>
+                                                        " by{' '}
+                                                        <span className="font-semibold">
+                                                            {sellerName}
+                                                        </span>
+                                                    </span>
+                                                </li>
+                                                <li className="flex gap-2">
+                                                    <span className="font-semibold text-blue-600 shrink-0">
+                                                        {listing.group_share_url
+                                                            ? '3'
+                                                            : '4'}
+                                                        .
+                                                    </span>
+                                                    <span>
+                                                        Reach out to the seller
+                                                        and arrange pickup
+                                                    </span>
+                                                </li>
+                                            </ol>
+                                        </div>
+                                    )}
+                                </>
                             )}
                         </div>
                     </div>

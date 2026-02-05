@@ -208,7 +208,7 @@ export default function MyListingsPage() {
         <div className="min-h-screen bg-gray-50 py-8 px-4">
             <div className="max-w-6xl mx-auto">
                 {/* Header */}
-                <div className="flex items-center justify-between mb-8">
+                <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8">
                     <div>
                         <h1 className="text-3xl font-bold text-gray-900">
                             My Listings
@@ -219,7 +219,7 @@ export default function MyListingsPage() {
                     </div>
                     <Link
                         href="/add-listing"
-                        className="px-6 py-3 bg-[#a07a2f] text-white rounded-lg font-medium hover:bg-[#8c6e28] transition-colors"
+                        className="px-6 py-3 bg-[#a07a2f] text-white rounded-lg font-medium hover:bg-[#8c6e28] transition-colors text-center md:w-auto"
                     >
                         + Create Listing
                     </Link>

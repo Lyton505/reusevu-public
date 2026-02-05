@@ -3,7 +3,13 @@
 import { useState, useCallback, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
-import { Heart, ChevronLeft, ChevronRight, Camera } from 'lucide-react';
+import {
+    Heart,
+    ChevronLeft,
+    ChevronRight,
+    Camera,
+    BadgeCheck,
+} from 'lucide-react';
 import useEmblaCarousel from 'embla-carousel-react';
 import type { Listing } from '@reusevu/shared-types';
 import { getListingUrlId } from '@/lib/utils/listings';
@@ -243,18 +249,41 @@ export function ListingCard({
                         }`}
                     />
                 </button>
+
+                {/* SOLD Overlay */}
+                {listing.status === 'sold' && (
+                    <div className="absolute inset-0 bg-black/50 flex items-center justify-center z-20">
+                        <div className="bg-red-600 text-white px-6 py-3 rounded-lg text-2xl font-bold shadow-lg transform rotate-[-15deg]">
+                            SOLD
+                        </div>
+                    </div>
+                )}
             </div>
 
             {/* Content Section */}
             <div className="p-4">
                 {/* Title */}
-                <h3 className="font-semibold text-gray-900 line-clamp-2 mb-2 group-hover:text-gray-700 transition-colors">
-                    {listing.title}
-                </h3>
+                <div className="flex items-start gap-2 mb-2">
+                    <h3 className="font-semibold text-gray-900 line-clamp-2 group-hover:text-gray-700 transition-colors flex-1">
+                        {listing.title}
+                    </h3>
+                    {listing.source_id.startsWith('98') && (
+                        <div className="group/badge relative shrink-0">
+                            <BadgeCheck className="w-4 h-4 text-blue-500 mt-0.5" />
+                            <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 text-xs text-white bg-gray-900 rounded whitespace-nowrap opacity-0 group-hover/badge:opacity-100 transition-opacity pointer-events-none z-10">
+                                Direct
+                            </span>
+                        </div>
+                    )}
+                </div>
 
                 {/* Price */}
                 <div className="mb-2">
-                    {listing.price === 0 ? (
+                    {listing.status === 'sold' ? (
+                        <span className="text-lg font-bold text-red-600">
+                            SOLD
+                        </span>
+                    ) : listing.price === 0 ? (
                         <span className="text-lg font-bold text-green-600">
                             Free
                         </span>

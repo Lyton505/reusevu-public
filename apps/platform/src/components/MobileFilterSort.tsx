@@ -12,8 +12,16 @@ interface MobileFilterSortProps {
 }
 
 const sortOptions = [
+    { value: 'newest' as const, label: 'Newest' },
+    { value: 'direct' as const, label: 'Direct/Verified' },
+    { value: 'price-asc' as const, label: 'Price: Low to High' },
+    { value: 'price-desc' as const, label: 'Price: High to Low' },
+];
+
+const searchSortOptions = [
     { value: 'relevance' as const, label: 'Most Relevant' },
     { value: 'newest' as const, label: 'Newest' },
+    { value: 'direct' as const, label: 'Direct/Verified' },
     { value: 'price-asc' as const, label: 'Price: Low to High' },
     { value: 'price-desc' as const, label: 'Price: High to Low' },
 ];
@@ -101,7 +109,10 @@ export function MobileFilterSort({
                                 </div>
                             ) : (
                                 <div className="space-y-2">
-                                    {sortOptions.map((option) => (
+                                    {(searchOnly
+                                        ? searchSortOptions
+                                        : sortOptions
+                                    ).map((option) => (
                                         <button
                                             key={option.value}
                                             onClick={() =>

@@ -28,7 +28,7 @@ interface SearchResultsClientProps {
         minPrice?: string;
         maxPrice?: string;
         freeOnly?: string;
-        sort?: 'relevance' | 'newest' | 'price-asc' | 'price-desc';
+        sort?: 'relevance' | 'newest' | 'price-asc' | 'price-desc' | 'direct';
         page?: string;
     };
 }

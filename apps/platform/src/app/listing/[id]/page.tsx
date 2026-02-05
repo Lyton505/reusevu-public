@@ -3,6 +3,9 @@ import { serverApiClient } from '@/lib/serverApiClient';
 import { ListingDetailClient } from '@/components/ListingDetailClient';
 import type { Listing } from '@reusevu/shared-types';
 
+// Force dynamic rendering for this page
+export const dynamic = 'force-dynamic';
+
 /**
  * Server Component - Listing detail page
  * Fetches listing data server-side and passes to client component

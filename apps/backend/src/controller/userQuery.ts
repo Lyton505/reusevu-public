@@ -1,7 +1,8 @@
 import fastify, { FastifyRequest, FastifyReply } from 'fastify';
+import { ObjectId } from 'mongodb';
 
 /**
- * Query user by Firebase UID
+ * Query user by Firebase UID or MongoDB ObjectId
  * @param req - Fastify request object
  * @param reply - Fastify reply object
  */
@@ -12,12 +13,43 @@ export async function queryUserHandler(
     const { firebaseUid } = req.params as { firebaseUid: string };
     const { mongo } = req.server;
 
-    const user = await mongo.db
-        .collection('users')
-        .findOne({ firebaseUid: firebaseUid });
+    req.server.log.debug(
+        { firebaseUid },
+        'Looking up user by Firebase UID or MongoDB ObjectId'
+    );
 
-    req.log.warn(`Queried user with firebaseUid: ${firebaseUid}`);
-    if (!user) return reply.code(404).send({ error: 'Not found' });
+    // Try to query by MongoDB ObjectId first, then fallback to Firebase UID
+    let user;
+    let lookedUpByObjectId = false;
+    try {
+        // Try as MongoDB ObjectId
+        user = await mongo.db
+            .collection('users')
+            .findOne({ _id: new ObjectId(firebaseUid) });
+        lookedUpByObjectId = true;
+    } catch (error) {
+        // Not a valid ObjectId, try as Firebase UID
+        req.server.log.debug(
+            { firebaseUid },
+            'Not a valid ObjectId, trying as Firebase UID'
+        );
+        user = await mongo.db
+            .collection('users')
+            .findOne({ firebaseUid: firebaseUid });
+    }
+
+    if (!user) {
+        req.server.log.warn(
+            { firebaseUid, lookedUpByObjectId },
+            'User not found'
+        );
+        return reply.code(404).send({ error: 'Not found' });
+    }
+
+    req.server.log.debug(
+        { firebaseUid: user.firebaseUid, lookedUpByObjectId },
+        'User found'
+    );
 
     // Check if user is deleted
     if (user.deleted === true) {

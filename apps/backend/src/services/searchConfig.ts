@@ -13,6 +13,7 @@ import type { PublicListingItem } from '../types/archive.js';
  */
 export interface SearchDocument {
     id: string;
+    source_id: string;
     title: string;
     description: string;
     price: number | null;
@@ -49,6 +50,7 @@ export function transformListingForSearch(
         // Use source_id as the document ID - GroupMe message IDs are unique platform-wide
         // This is compatible with MeiliSearch (alphanumeric only)
         id: doc.source_id,
+        source_id: doc.source_id,
         title: doc.title || '',
         description: doc.description || '',
         price: doc.price ?? null,
@@ -76,6 +78,7 @@ export async function configureIndexSettings(index: any): Promise<void> {
         ],
         displayedAttributes: [
             'id',
+            'source_id',
             'title',
             'price',
             'price_bucket',
@@ -88,6 +91,7 @@ export async function configureIndexSettings(index: any): Promise<void> {
             'seller_name',
         ],
         filterableAttributes: [
+            'source_id',
             'category',
             'condition',
             'status',

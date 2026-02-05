@@ -489,7 +489,8 @@ export function createIngestionWorker(
                             job_id: job.id,
                             group_id,
                             message_id,
-                        }
+                        },
+                        'groupme' // Use strict GroupMe classification
                     );
                 } catch (error) {
                     if (error instanceof LLMRateLimitError) {

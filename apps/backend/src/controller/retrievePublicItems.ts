@@ -59,6 +59,7 @@ export async function getPublicItems(req: FastifyRequest, reply: FastifyReply) {
             hide: { $ne: true },
             $or: [{ intent: 'sell' }, { category: 'sell' }],
             listing_img_s3_keys: { $exists: true, $ne: [] },
+            status: 'active', // Exclude sold items
         };
 
         // Category filter (if not 'all')

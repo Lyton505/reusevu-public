@@ -3,7 +3,12 @@
 import { ChevronDown } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 
-export type SortOption = 'relevance' | 'newest' | 'price-asc' | 'price-desc';
+export type SortOption =
+    | 'relevance'
+    | 'newest'
+    | 'price-asc'
+    | 'price-desc'
+    | 'direct';
 
 interface SortDropdownProps {
     value: SortOption;
@@ -12,8 +17,16 @@ interface SortDropdownProps {
 }
 
 const sortOptions = [
+    { value: 'newest' as const, label: 'Newest First' },
+    { value: 'direct' as const, label: 'Direct/Verified' },
+    { value: 'price-asc' as const, label: 'Price: Low to High' },
+    { value: 'price-desc' as const, label: 'Price: High to Low' },
+];
+
+const searchSortOptions = [
     { value: 'relevance' as const, label: 'Most Relevant' },
     { value: 'newest' as const, label: 'Newest First' },
+    { value: 'direct' as const, label: 'Direct/Verified' },
     { value: 'price-asc' as const, label: 'Price: Low to High' },
     { value: 'price-desc' as const, label: 'Price: High to Low' },
 ];
@@ -29,9 +42,7 @@ export function SortDropdown({
     const [isOpen, setIsOpen] = useState(false);
     const dropdownRef = useRef<HTMLDivElement>(null);
 
-    const displayOptions = searchOnly
-        ? sortOptions.filter((opt) => opt.value === 'relevance')
-        : sortOptions;
+    const displayOptions = searchOnly ? searchSortOptions : sortOptions;
 
     const selectedOption =
         displayOptions.find((opt) => opt.value === value) || displayOptions[0];

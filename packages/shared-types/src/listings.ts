@@ -63,6 +63,7 @@ export interface Listing {
     /** Seller information */
     user_name?: string;
     user_id?: string;
+    user_object_id?: string;
     user_avatar_url?: string;
     /** GroupMe group ID this listing belongs to */
     group_id?: string;
@@ -75,6 +76,9 @@ export interface Listing {
 
     /** Contact details for direct listings (phone, email, etc.) */
     contact_details?: string;
+
+    /** Seller's Vanderbilt email (for direct listings) */
+    vanderbiltEmail?: string;
 
     /** Rejection reason if listing was rejected during processing */
     rejection_reason?: string;

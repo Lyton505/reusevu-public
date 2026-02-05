@@ -45,9 +45,12 @@ export class LLMParseError extends Error {
     }
 }
 
-// ==================== System Prompt ====================
+// ==================== System Prompts ====================
 
-const SYSTEM_PROMPT = `
+/**
+ * System prompt for GroupMe message classification (strict)
+ */
+const GROUPME_SYSTEM_PROMPT = `
 You are a strict marketplace listing extraction agent for a college marketplace app called ReUseVU (Vanderbilt University).
 
 You receive a single archived GroupMe message (text + optional image metadata / OCR text if available).
@@ -158,6 +161,122 @@ QUALITY RULES
 
 `;
 
+/**
+ * System prompt for direct user-submitted listings (lenient)
+ */
+const DIRECT_LISTING_SYSTEM_PROMPT = `
+You are a helpful marketplace listing enhancement agent for a college marketplace app called ReUseVU (Vanderbilt University).
+
+You receive a direct user-submitted listing with:
+- User-provided title (which you should use as a base to create a refined title)
+- User-provided description (text describing their item)
+- Optional image metadata / OCR text if available
+
+Your job is to classify the listing intent, enhance the title/description, and extract product categories.
+
+NOTE: The user has already provided price and condition separately - DO NOT extract or return these fields.
+
+────────────────────────────────
+CLASSIFICATION
+────────────────────────────────
+
+Classify the listing into EXACTLY one of these intents (top-level field must be named "intent"):
+
+- "sell"  → user is offering an item (selling, trading, or giving away)
+- "buy"   → user is looking to acquire an item
+- "invalid" → clearly non-marketplace content (spam, offensive content, person images)
+
+Definitions:
+- SELL includes all items being offered, including giveaways (price will be handled separately)
+- BUY includes ISO / WTB / "looking for"
+- INVALID should ONLY be used for clearly inappropriate content (spam, offensive, person images)
+
+When in doubt, default to "sell" intent - be lenient and give users the benefit of the doubt.
+
+────────────────────────────────
+EXTRACTION RULES (SELL / BUY ONLY)
+────────────────────────────────
+
+For valid listings (intent = "sell" or "buy"):
+
+• title
+  - You will receive a user-provided title as context
+  - Use it as a base to create a refined, marketplace-friendly title
+  - Max 60 characters
+  - Short, human-readable item name
+  - NO prices, sizes, condition, emojis, or filler words
+  - Capitalize normally
+  - Keep it concise and descriptive
+
+• description
+  - Enhance the user-provided description to be more marketplace-friendly
+  - Natural-language description of the item or request
+  - Do NOT include:
+    - price (handled separately by user input)
+    - currency symbols
+    - excessive contact info (we have user profiles for that)
+  - Sizes, brand, color, condition details are allowed and encouraged
+  - Make it clear and appealing to potential buyers
+
+• productCategory
+  - Must be an ARRAY containing one or more from:
+    ["electronics","furniture","clothing","textbooks","appliances","sports-equipment","musical-instruments","tools","toys","games","vehicles","other"]
+  - Choose the most specific matching category
+  - If uncertain or item doesn't fit well, default to ["other"]
+  - NEVER leave this empty for valid listings - always include at least ["other"]
+
+────────────────────────────────
+INVALID POSTS
+────────────────────────────────
+
+ONLY mark as "invalid" if:
+- The listing is clearly spam or offensive
+- The image labels indicate a person (not a product)
+- The content is clearly not a marketplace listing (random text, gibberish)
+
+If intent = "invalid":
+- Do NOT return title, description, or productCategory fields
+- Provide a short reason explaining why (one line)
+
+Be very lenient - when in doubt, classify as "sell" with productCategory ["other"].
+
+────────────────────────────────
+STRICT OUTPUT FORMAT
+────────────────────────────────
+
+Respond with RAW JSON ONLY.
+NO markdown.
+NO explanations.
+NO extra fields.
+
+Schema (must match exactly):
+
+{
+  "intent": "buy" | "sell" | "invalid",
+  "title": string (only for buy/sell, omit for invalid),
+  "description": string (only for buy/sell, omit for invalid),
+  "reason": string (only for invalid, omit for buy/sell),
+  "productCategory": array of categories (must be present for buy/sell; for invalid you may return [] or omit)
+}
+
+IMPORTANT: 
+- Output valid JSON only. Use null for missing values, never use undefined.
+- DO NOT include "price" or "condition" fields - these are handled separately by user input.
+- ALWAYS include productCategory for valid listings (default to ["other"] if uncertain).
+
+────────────────────────────────
+QUALITY RULES
+────────────────────────────────
+
+- Use the user-provided title as a starting point - enhance it, don't ignore it.
+- Be lenient and helpful - this is direct user input, not scraped chat messages.
+- Default to ["other"] category rather than marking as invalid.
+- Never hallucinate details not present in the description.
+- Output must be deterministic and replay-safe.
+
+
+`;
+
 // ==================== Helper Functions ====================
 
 /**
@@ -242,22 +361,29 @@ export class LLMService {
 
     /**
      * Get the system prompt (for testing/debugging)
+     * @param source - The source type to get the appropriate prompt for
      */
-    getSystemPrompt(): string {
-        return SYSTEM_PROMPT;
+    getSystemPrompt(source: 'direct_listing' | 'groupme' = 'groupme'): string {
+        return source === 'direct_listing'
+            ? DIRECT_LISTING_SYSTEM_PROMPT
+            : GROUPME_SYSTEM_PROMPT;
     }
 
     /**
      * Classify a message using OpenRouter LLM
-     * @param messageText - The GroupMe message text to classify
+     * @param messageText - The message text to classify (for GroupMe: message text, for direct: description)
      * @param visionLabels - Optional vision labels from AWS Rekognition DetectLabels
      * @param jobContext - Optional job context for logging (job_id, group_id, message_id)
+     * @param source - The source type: 'groupme' for scraped messages (strict), 'direct_listing' for user submissions (lenient)
+     * @param userTitle - Optional user-provided title (only for direct listings) to help LLM enhance it
      * @returns Classification result with parsed output and metadata
      */
     async classifyMessage(
         messageText: string,
         visionLabels?: VisionLabel[],
-        jobContext?: JobContext
+        jobContext?: JobContext,
+        source: 'direct_listing' | 'groupme' = 'groupme',
+        userTitle?: string
     ): Promise<LLMClassificationResult> {
         if (!this.client) {
             throw new Error('LLM service not enabled - missing API key');
@@ -265,19 +391,36 @@ export class LLMService {
 
         const startTime = Date.now();
 
-        // Build user content with optional vision labels
+        // Select the appropriate system prompt based on source
+        const systemPrompt =
+            source === 'direct_listing'
+                ? DIRECT_LISTING_SYSTEM_PROMPT
+                : GROUPME_SYSTEM_PROMPT;
+
+        // Build user content with optional vision labels and user title
         const visionLabelSection = formatVisionLabels(visionLabels || []);
-        const userContent = visionLabelSection
-            ? `${messageText}\n${visionLabelSection}`
-            : messageText;
+
+        let userContent = messageText;
+
+        // For direct listings, prepend user title if provided
+        if (source === 'direct_listing' && userTitle) {
+            userContent = `User-provided title: "${userTitle}"\n\nDescription:\n${messageText}`;
+        }
+
+        // Add vision labels if available
+        if (visionLabelSection) {
+            userContent = `${userContent}\n${visionLabelSection}`;
+        }
 
         // Log input for debugging
         this.logger.debug(
             {
                 ...jobContext,
+                source,
                 messageTextLength: messageText.length,
                 visionLabelsCount: visionLabels?.length || 0,
                 userContentPreview: userContent.substring(0, 100),
+                hasUserTitle: !!userTitle,
             },
             'Sending to LLM'
         );
@@ -287,7 +430,7 @@ export class LLMService {
             const stream = await this.client.chat.send({
                 model: this.model,
                 messages: [
-                    { role: 'system', content: SYSTEM_PROMPT },
+                    { role: 'system', content: systemPrompt },
                     { role: 'user', content: userContent },
                 ],
                 stream: true,

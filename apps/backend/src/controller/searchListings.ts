@@ -39,7 +39,7 @@ function parseSearchParams(query: SearchQueryParams): SearchParams {
         filters.freeOnly = true;
     }
 
-    // Status always active for public search
+    // Status always active for public search - exclude sold items
     filters.status = ['active'];
 
     return {

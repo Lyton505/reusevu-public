@@ -78,8 +78,56 @@ export async function processDirectListing(
 
         for (const imageBuffer of image_buffers) {
             try {
+                // Convert serialized buffer object back to Buffer
+                // BullMQ JSON serialization converts Buffer to {type: "Buffer", data: [...]}
+                // which is not automatically converted back when job is retrieved
+                let bufferData: Buffer;
+
+                if (Buffer.isBuffer(imageBuffer.buffer)) {
+                    bufferData = imageBuffer.buffer;
+                } else if (
+                    imageBuffer.buffer &&
+                    typeof imageBuffer.buffer === 'object' &&
+                    'data' in imageBuffer.buffer &&
+                    Array.isArray((imageBuffer.buffer as any).data)
+                ) {
+                    // Handle BullMQ serialized buffer: {type: "Buffer", data: number[]}
+                    bufferData = Buffer.from((imageBuffer.buffer as any).data);
+                } else {
+                    const bufferType = typeof imageBuffer.buffer;
+                    const hasData =
+                        imageBuffer.buffer &&
+                        typeof imageBuffer.buffer === 'object' &&
+                        'data' in imageBuffer.buffer;
+                    jobLogger.error(
+                        {
+                            filename: imageBuffer.filename,
+                            bufferType,
+                            hasData,
+                            isBuffer: Buffer.isBuffer(imageBuffer.buffer),
+                            bufferKeys:
+                                imageBuffer.buffer &&
+                                typeof imageBuffer.buffer === 'object'
+                                    ? Object.keys(imageBuffer.buffer)
+                                    : [],
+                        },
+                        'invalid_buffer_format_details'
+                    );
+                    throw new Error(
+                        `Invalid buffer format for image: ${imageBuffer.filename}`
+                    );
+                }
+
+                jobLogger.debug(
+                    {
+                        filename: imageBuffer.filename,
+                        size: bufferData.length,
+                    },
+                    'buffer_deserialized_successfully'
+                );
+
                 const uploadResult = await uploadImageToS3({
-                    source: imageBuffer.buffer,
+                    source: bufferData,
                     userId: user_id,
                     filename: imageBuffer.filename,
                 });
@@ -105,6 +153,7 @@ export async function processDirectListing(
                             error instanceof Error
                                 ? error.message
                                 : String(error),
+                        stack: error instanceof Error ? error.stack : undefined,
                         filename: imageBuffer.filename,
                     },
                     'image_upload_failed'
@@ -134,7 +183,7 @@ export async function processDirectListing(
                         'rekognition_rejected_direct_listing'
                     );
 
-                    // Update listing to inactive with rejection reason
+                    // Update listing to inactive with rejection reason, but still save the images
                     await listingsCollection.updateOne(
                         { source_id },
                         {
@@ -142,6 +191,8 @@ export async function processDirectListing(
                                 status: 'inactive',
                                 rejection_reason:
                                     'Image violates content policy',
+                                image_urls: signedUrls,
+                                listing_img_s3_keys: s3Keys,
                                 updated_at: Math.floor(Date.now() / 1000),
                             },
                         }
@@ -172,12 +223,25 @@ export async function processDirectListing(
 
         let llmResult;
         try {
-            llmResult = await llmService.classifyMessage(description);
+            llmResult = await llmService.classifyMessage(
+                description,
+                undefined, // visionLabels (not used for direct listings yet)
+                { job_id: job.id },
+                'direct_listing',
+                title // Pass user-provided title for enhancement
+            );
 
+            // Log detailed LLM output for debugging
             jobLogger.info(
                 {
+                    job_id: job.id,
                     intent: llmResult.output.intent,
-                    has_category: !!llmResult.output.productCategory,
+                    title: llmResult.output.title,
+                    description_preview:
+                        llmResult.output.description?.substring(0, 100),
+                    productCategory: llmResult.output.productCategory,
+                    reason: llmResult.output.reason,
+                    model: llmResult.model,
                 },
                 'llm_classification_complete'
             );
@@ -190,13 +254,15 @@ export async function processDirectListing(
                 'llm_error'
             );
 
-            // Update listing with error status
+            // Update listing with error status, but still save the uploaded images
             await listingsCollection.updateOne(
                 { source_id },
                 {
                     $set: {
                         status: 'inactive',
                         rejection_reason: 'Processing error - please try again',
+                        image_urls: signedUrls,
+                        listing_img_s3_keys: s3Keys,
                         updated_at: Math.floor(Date.now() / 1000),
                     },
                 }
@@ -209,30 +275,19 @@ export async function processDirectListing(
             };
         }
 
-        // Check if LLM marked as invalid
+        // For direct listings, be lenient - default to 'other' category if LLM marked as invalid
         if (llmResult.output.intent === 'invalid') {
             jobLogger.info(
                 { reason: llmResult.output.reason },
-                'llm_marked_invalid'
+                'llm_marked_invalid_defaulting_to_sell'
             );
 
-            await listingsCollection.updateOne(
-                { source_id },
-                {
-                    $set: {
-                        status: 'inactive',
-                        rejection_reason:
-                            'Listing does not meet marketplace guidelines',
-                        updated_at: Math.floor(Date.now() / 1000),
-                    },
-                }
-            );
-
-            return {
-                success: true,
-                reason: 'llm_invalid',
-                listing_id,
-            };
+            // Override invalid intent - treat as sell with 'other' category
+            llmResult.output.intent = 'sell';
+            llmResult.output.productCategory = ['other'];
+            llmResult.output.title = title; // Use user's original title
+            llmResult.output.description = description; // Use user's original description
+            delete llmResult.output.reason;
         }
 
         // ==================== STEP 4: Update Listing to Active ====================
@@ -248,9 +303,15 @@ export async function processDirectListing(
                     status: 'active',
                     image_urls: signedUrls,
                     listing_img_s3_keys: s3Keys,
-                    productCategory: llmResult.output.productCategory || [],
-                    // Use LLM condition if it extracted one, otherwise use user's
-                    condition: llmResult.output.condition || condition || null,
+                    // Use LLM-enhanced title if available, otherwise user's original
+                    title: llmResult.output.title || title,
+                    // Use LLM-enhanced description if available, otherwise user's original
+                    description: llmResult.output.description || description,
+                    productCategory: llmResult.output.productCategory || [
+                        'other',
+                    ],
+                    // Use user-provided condition (LLM doesn't extract condition for direct listings)
+                    condition: condition || null,
                     llm_model: llmResult.model || 'unknown',
                     llm_prompt_version: PROMPT_VERSION,
                     updated_at: now,

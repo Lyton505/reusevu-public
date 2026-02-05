@@ -33,7 +33,7 @@ export interface SearchFilters {
 export interface SearchParams {
     query: string;
     filters?: SearchFilters;
-    sortBy?: 'relevance' | 'newest' | 'price-asc' | 'price-desc';
+    sortBy?: 'relevance' | 'newest' | 'price-asc' | 'price-desc' | 'direct';
     page?: number;
     limit?: number;
 }
@@ -73,7 +73,10 @@ function generateSearchCacheKey(params: SearchParams): string {
 /**
  * Build Meilisearch filter string from filters
  */
-function buildFilterString(filters: SearchFilters): string | undefined {
+function buildFilterString(
+    filters: SearchFilters,
+    sortBy?: string
+): string | undefined {
     const filterParts: string[] = [];
 
     // Status filter (default to active)
@@ -90,6 +93,11 @@ function buildFilterString(filters: SearchFilters): string | undefined {
 
     // Image filter - only show items with images
     filterParts.push(`image_s3_keys IS NOT EMPTY`);
+
+    // Direct/Verified filter - only show listings with source_id starting with "98"
+    if (sortBy === 'direct') {
+        filterParts.push(`source_id >= '98' AND source_id < '99'`);
+    }
 
     // Category filter
     if (filters.category?.length) {
@@ -127,6 +135,7 @@ function buildFilterString(filters: SearchFilters): string | undefined {
  */
 function getSortConfig(sortBy: SearchParams['sortBy']): string[] | undefined {
     switch (sortBy) {
+        case 'direct':
         case 'newest':
             return ['created_at:desc'];
         case 'price-asc':
@@ -190,7 +199,7 @@ export async function searchListings(
 
     // Build query
     const index = getListingsIndex();
-    const filterString = buildFilterString(params.filters || {});
+    const filterString = buildFilterString(params.filters || {}, params.sortBy);
     const sortConfig = getSortConfig(params.sortBy);
 
     // Execute search
@@ -302,14 +311,15 @@ export async function getAutocompleteSuggestions(
  */
 export async function getFacetCounts(
     query: string,
-    filters: SearchFilters
+    filters: SearchFilters,
+    sortBy?: string
 ): Promise<{
     categories: Record<string, number>;
     conditions: Record<string, number>;
     priceBuckets: Record<string, number>;
 }> {
     const index = getListingsIndex();
-    const filterString = buildFilterString(filters);
+    const filterString = buildFilterString(filters, sortBy);
 
     const searchResults = await index.search(query, {
         filter: filterString,

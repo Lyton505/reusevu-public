@@ -4,6 +4,9 @@ import { serverApiClient } from '@/lib/serverApiClient';
 import type { Listing } from '@reusevu/shared-types';
 import { redirect } from 'next/navigation';
 
+// Force dynamic rendering for this page
+export const dynamic = 'force-dynamic';
+
 interface SearchPageProps {
     searchParams: Promise<{
         q?: string;
@@ -12,7 +15,7 @@ interface SearchPageProps {
         minPrice?: string;
         maxPrice?: string;
         freeOnly?: string;
-        sort?: 'relevance' | 'newest' | 'price-asc' | 'price-desc';
+        sort?: 'relevance' | 'newest' | 'price-asc' | 'price-desc' | 'direct';
         page?: string;
     }>;
 }

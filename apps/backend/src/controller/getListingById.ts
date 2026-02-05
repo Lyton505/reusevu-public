@@ -61,6 +61,20 @@ export async function getListingById(req: FastifyRequest, reply: FastifyReply) {
             }
         }
 
+        // Fetch seller's vanderbilt email for direct listings
+        let vanderbiltEmail: string | undefined;
+        if (item.source === 'direct_listing' && item.user_id) {
+            const user = await mongo.db
+                .collection('users')
+                .findOne(
+                    { firebaseUid: item.user_id },
+                    { projection: { vanderbiltEmail: 1 } }
+                );
+            if (user?.vanderbiltEmail) {
+                vanderbiltEmail = user.vanderbiltEmail;
+            }
+        }
+
         // Transform to public format
         const listing = {
             id: item.source_id,
@@ -79,6 +93,8 @@ export async function getListingById(req: FastifyRequest, reply: FastifyReply) {
             group_id: item.group_id,
             group_name: groupName,
             group_share_url: groupShareUrl,
+            contact_details: item.contact_details,
+            vanderbiltEmail,
             seller: {
                 name: item.user_name,
                 user_id: item.user_id,

@@ -15,9 +15,9 @@ import {
 const querySchema = z.object({
     category: z.string().optional(),
     sortBy: z
-        .enum(['newest', 'price-asc', 'price-desc'])
+        .enum(['newest', 'price-asc', 'price-desc', 'direct'])
         .optional()
-        .default('newest'),
+        .default('direct'),
     page: z.coerce.number().int().positive().optional().default(1),
     limit: z.coerce.number().int().positive().max(100).optional().default(30),
     minPrice: z.coerce.number().nonnegative().optional(),
@@ -85,7 +85,13 @@ export async function getAuthenticatedListings(
             hide: { $ne: true },
             $or: [{ intent: 'sell' }, { category: 'sell' }],
             listing_img_s3_keys: { $exists: true, $ne: [] },
+            status: { $ne: 'sold' }, // Filter out sold listings
         };
+
+        // Direct/Verified filter - only show listings with source_id starting with "98"
+        if (sortBy === 'direct') {
+            filter.source_id = { $regex: /^98/ };
+        }
 
         // Category filter (if not 'all')
         if (category && category !== 'all') {
@@ -117,37 +123,57 @@ export async function getAuthenticatedListings(
         // MongoDB sorts nulls first in ascending order, but we want them last
         let items: PublicListingItem[];
 
-        if (sortBy === 'price-asc' || sortBy === 'price-desc') {
-            // Use aggregation to sort nulls last
-            const sortOrder = sortBy === 'price-asc' ? 1 : -1;
+        if (
+            sortBy === 'direct' ||
+            sortBy === 'price-asc' ||
+            sortBy === 'price-desc'
+        ) {
+            // Use aggregation for special sorts
+            let sortCriteria: any;
+
+            if (sortBy === 'direct') {
+                // For direct sort, sort by created_at descending (newest first)
+                sortCriteria = { created_at: -1, _id: -1 };
+            } else {
+                // For price sorts, handle nulls specially
+                const sortOrder = sortBy === 'price-asc' ? 1 : -1;
+                sortCriteria = { sortPrice: sortOrder, _id: -1 };
+            }
+
+            const pipeline: any[] = [{ $match: filter }];
+
+            // Add sortPrice field only for price sorts
+            if (sortBy === 'price-asc' || sortBy === 'price-desc') {
+                const sortOrder = sortBy === 'price-asc' ? 1 : -1;
+                pipeline.push({
+                    $addFields: {
+                        sortPrice: {
+                            $ifNull: [
+                                '$price',
+                                sortBy === 'price-asc' ? 999999999 : -999999999,
+                            ],
+                        },
+                    },
+                });
+                sortCriteria = { sortPrice: sortOrder, _id: -1 };
+            }
+
+            pipeline.push(
+                { $sort: sortCriteria },
+                { $skip: skip },
+                { $limit: limit },
+                {
+                    $project: {
+                        group_id: 0,
+                        hide: 0,
+                        sortPrice: 0,
+                    },
+                }
+            );
+
             items = (await mongo.db
                 .collection<PublicListingItem>('listings')
-                .aggregate([
-                    { $match: filter },
-                    {
-                        $addFields: {
-                            // Create a sort key that treats null as a very high value
-                            sortPrice: {
-                                $ifNull: [
-                                    '$price',
-                                    sortBy === 'price-asc'
-                                        ? 999999999
-                                        : -999999999,
-                                ],
-                            },
-                        },
-                    },
-                    { $sort: { sortPrice: sortOrder, _id: -1 } },
-                    { $skip: skip },
-                    { $limit: limit },
-                    {
-                        $project: {
-                            group_id: 0,
-                            hide: 0,
-                            sortPrice: 0, // Remove the temporary field
-                        },
-                    },
-                ])
+                .aggregate(pipeline)
                 .toArray()) as PublicListingItem[];
         } else {
             // For newest sort, use regular find

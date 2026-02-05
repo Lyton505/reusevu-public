@@ -4,6 +4,7 @@ import { getAuthenticatedListingById } from 'src/controller/getAuthenticatedList
 import { createDirectListing } from 'src/controller/createDirectListing';
 import { getMyListings } from 'src/controller/getMyListings';
 import { updateListing } from 'src/controller/updateListing';
+import { getSellerListings } from 'src/controller/getSellerListings';
 
 /**
  * Authenticated listings routes for platform users
@@ -21,6 +22,9 @@ const authenticatedListingsRoutes: FastifyPluginAsync = async (fastify) => {
 
     // Get user's own listings
     fastify.get('/my-listings', getMyListings);
+
+    // Get seller's active listings (public profile)
+    fastify.get('/listings/seller/:firebaseUid', getSellerListings);
 
     // Update listing status (mark sold/delete)
     fastify.patch('/listings/:id', updateListing);

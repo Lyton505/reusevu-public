@@ -65,6 +65,24 @@ export async function getAuthenticatedListingById(
             }
         }
 
+        // Fetch seller's vanderbilt email and MongoDB ObjectId for direct listings
+        let vanderbiltEmail: string | undefined;
+        let userObjectId: string | undefined;
+        if (item.source === 'direct_listing' && item.user_id) {
+            const user = await mongo.db
+                .collection('users')
+                .findOne(
+                    { firebaseUid: item.user_id },
+                    { projection: { vanderbiltEmail: 1, _id: 1 } }
+                );
+            if (user?.vanderbiltEmail) {
+                vanderbiltEmail = user.vanderbiltEmail;
+            }
+            if (user?._id) {
+                userObjectId = user._id.toString();
+            }
+        }
+
         // Transform to response format
         const listing = {
             id: item.source_id,
@@ -79,10 +97,13 @@ export async function getAuthenticatedListingById(
             description: item.description,
             user_name: item.user_name,
             user_id: item.user_id,
+            user_object_id: userObjectId,
             user_avatar_url: item.user_avatar_url,
             group_id: item.group_id,
             group_name: groupName,
             group_share_url: groupShareUrl,
+            contact_details: item.contact_details,
+            vanderbiltEmail,
             seller: {
                 name: item.user_name,
                 user_id: item.user_id,
