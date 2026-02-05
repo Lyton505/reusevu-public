@@ -50,6 +50,7 @@ function CartItem({
     const router = useRouter();
     const [showGroupMeInstructions, setShowGroupMeInstructions] =
         useState(false);
+    const [showContactInfo, setShowContactInfo] = useState(false);
 
     const handleCardClick = () => {
         const urlId = getListingUrlId(listing.source_id);
@@ -58,6 +59,12 @@ function CartItem({
 
     const searchPreview = getSearchPreview(listing.title);
     const sellerName = listing.user_name || 'Seller';
+
+    // Check if this is a direct listing (has contact details or starts with 98)
+    const isDirectListing =
+        listing.contact_details ||
+        listing.vanderbiltEmail ||
+        listing.source_id?.startsWith('98');
 
     // Format created_at timestamp to readable date
     const postedDate = new Date(listing.created_at * 1000).toLocaleDateString(
@@ -148,115 +155,213 @@ function CartItem({
                 </div>
             )}
 
-            {/* GroupMe Instructions Dropdown */}
-            <div className="border-t border-gray-100">
-                <button
-                    onClick={(e) => {
-                        e.stopPropagation();
-                        setShowGroupMeInstructions(!showGroupMeInstructions);
-                    }}
-                    className="w-full flex items-center justify-between px-4 py-3 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
-                >
-                    <span className="flex items-center gap-2">
-                        <svg
-                            className="w-4 h-4"
-                            viewBox="0 0 24 24"
-                            fill="currentColor"
-                        >
-                            <path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm6 16h-5v5h-2v-5H6v-2h5V9h2v5h5v2z" />
-                        </svg>
-                        How to reach seller on GroupMe
-                    </span>
-                    {showGroupMeInstructions ? (
-                        <ChevronUp className="w-4 h-4" />
-                    ) : (
-                        <ChevronDown className="w-4 h-4" />
-                    )}
-                </button>
+            {/* Contact Info for Direct Listings */}
+            {isDirectListing && (
+                <div className="border-t border-gray-100">
+                    <button
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            setShowContactInfo(!showContactInfo);
+                        }}
+                        className="w-full flex items-center justify-between px-4 py-3 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+                    >
+                        <span className="flex items-center gap-2">
+                            <svg
+                                className="w-4 h-4"
+                                fill="none"
+                                viewBox="0 0 24 24"
+                                stroke="currentColor"
+                            >
+                                <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    strokeWidth={2}
+                                    d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
+                                />
+                            </svg>
+                            How to reach seller
+                        </span>
+                        {showContactInfo ? (
+                            <ChevronUp className="w-4 h-4" />
+                        ) : (
+                            <ChevronDown className="w-4 h-4" />
+                        )}
+                    </button>
 
-                {showGroupMeInstructions && (
-                    <div className="px-4 pb-4 bg-blue-50 border-t border-blue-100">
-                        <ol className="space-y-2 text-sm text-gray-700 mt-3">
-                            <li className="flex gap-2">
-                                <span className="font-semibold text-blue-600 shrink-0">
-                                    1.
-                                </span>
-                                <span>
-                                    {listing.group_share_url ? (
-                                        <>
-                                            Join or open the GroupMe group:{' '}
-                                            <a
-                                                href={listing.group_share_url}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                className="text-blue-600 hover:text-blue-700 underline font-medium"
-                                                onClick={(e) =>
-                                                    e.stopPropagation()
-                                                }
-                                            >
-                                                {listing.group_name ||
-                                                    "Seller's Group"}
-                                            </a>
-                                        </>
-                                    ) : (
-                                        <>
-                                            Go to{' '}
-                                            <a
-                                                href="https://groupme.com"
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                className="text-blue-600 hover:text-blue-700 underline font-medium"
-                                                onClick={(e) =>
-                                                    e.stopPropagation()
-                                                }
-                                            >
-                                                GroupMe.com
-                                            </a>
-                                        </>
+                    {showContactInfo && (
+                        <div className="px-4 pb-4 bg-blue-50 border-t border-blue-100">
+                            <div className="space-y-3 text-sm text-gray-700 mt-3">
+                                {/* Only show Vanderbilt email - personal emails are masked by backend */}
+                                {listing.vanderbiltEmail && (
+                                    <div className="flex gap-2">
+                                        <span className="font-semibold text-blue-600 shrink-0">
+                                            Email:
+                                        </span>
+                                        <a
+                                            href={`mailto:${listing.vanderbiltEmail}`}
+                                            className="text-blue-600 hover:text-blue-700 underline"
+                                            onClick={(e) => e.stopPropagation()}
+                                        >
+                                            {listing.vanderbiltEmail}
+                                        </a>
+                                    </div>
+                                )}
+                                {/* Contact details with personal emails masked as **redacted** */}
+                                {listing.contact_details &&
+                                    listing.contact_details.trim() !== '' &&
+                                    listing.contact_details.trim() !==
+                                        '**redacted**' && (
+                                        <div className="flex gap-2">
+                                            <span className="font-semibold text-blue-600 shrink-0">
+                                                Contact:
+                                            </span>
+                                            <span className="whitespace-pre-wrap">
+                                                {listing.contact_details}
+                                            </span>
+                                        </div>
                                     )}
-                                </span>
-                            </li>
-                            {!listing.group_share_url && (
+                                {!listing.vanderbiltEmail &&
+                                    (!listing.contact_details ||
+                                        listing.contact_details.trim() === '' ||
+                                        listing.contact_details.trim() ===
+                                            '**redacted**') && (
+                                        <p className="text-gray-600 italic">
+                                            Seller has not provided contact
+                                            information. Try searching for{' '}
+                                            <span className="font-semibold">
+                                                {listing.user_name}
+                                            </span>{' '}
+                                            in Outlook.
+                                        </p>
+                                    )}
+                                <div className="mt-3 pt-3 border-t border-blue-200">
+                                    <p className="text-xs text-blue-800">
+                                        💡 This is a direct listing. Contact the
+                                        seller to arrange pickup details.
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            )}
+
+            {/* GroupMe Instructions Dropdown - Only for GroupMe listings */}
+            {!isDirectListing && (
+                <div className="border-t border-gray-100">
+                    <button
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            setShowGroupMeInstructions(
+                                !showGroupMeInstructions
+                            );
+                        }}
+                        className="w-full flex items-center justify-between px-4 py-3 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+                    >
+                        <span className="flex items-center gap-2">
+                            <svg
+                                className="w-4 h-4"
+                                viewBox="0 0 24 24"
+                                fill="currentColor"
+                            >
+                                <path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm6 16h-5v5h-2v-5H6v-2h5V9h2v5h5v2z" />
+                            </svg>
+                            How to reach seller on GroupMe
+                        </span>
+                        {showGroupMeInstructions ? (
+                            <ChevronUp className="w-4 h-4" />
+                        ) : (
+                            <ChevronDown className="w-4 h-4" />
+                        )}
+                    </button>
+
+                    {showGroupMeInstructions && (
+                        <div className="px-4 pb-4 bg-blue-50 border-t border-blue-100">
+                            <ol className="space-y-2 text-sm text-gray-700 mt-3">
                                 <li className="flex gap-2">
                                     <span className="font-semibold text-blue-600 shrink-0">
-                                        2.
+                                        1.
                                     </span>
                                     <span>
-                                        Choose the GroupMe called{' '}
+                                        {listing.group_share_url ? (
+                                            <>
+                                                Join or open the GroupMe group:{' '}
+                                                <a
+                                                    href={
+                                                        listing.group_share_url
+                                                    }
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className="text-blue-600 hover:text-blue-700 underline font-medium"
+                                                    onClick={(e) =>
+                                                        e.stopPropagation()
+                                                    }
+                                                >
+                                                    {listing.group_name ||
+                                                        "Seller's Group"}
+                                                </a>
+                                            </>
+                                        ) : (
+                                            <>
+                                                Go to{' '}
+                                                <a
+                                                    href="https://groupme.com"
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className="text-blue-600 hover:text-blue-700 underline font-medium"
+                                                    onClick={(e) =>
+                                                        e.stopPropagation()
+                                                    }
+                                                >
+                                                    GroupMe.com
+                                                </a>
+                                            </>
+                                        )}
+                                    </span>
+                                </li>
+                                {!listing.group_share_url && (
+                                    <li className="flex gap-2">
+                                        <span className="font-semibold text-blue-600 shrink-0">
+                                            2.
+                                        </span>
+                                        <span>
+                                            Choose the GroupMe called{' '}
+                                            <span className="font-semibold">
+                                                {listing.group_name ||
+                                                    "the seller's group"}
+                                            </span>
+                                        </span>
+                                    </li>
+                                )}
+                                <li className="flex gap-2">
+                                    <span className="font-semibold text-blue-600 shrink-0">
+                                        {listing.group_share_url ? '2' : '3'}.
+                                    </span>
+                                    <span>
+                                        Search for "
                                         <span className="font-semibold">
-                                            {listing.group_name ||
-                                                "the seller's group"}
+                                            {searchPreview}
+                                        </span>
+                                        " by{' '}
+                                        <span className="font-semibold">
+                                            {sellerName}
                                         </span>
                                     </span>
                                 </li>
-                            )}
-                            <li className="flex gap-2">
-                                <span className="font-semibold text-blue-600 shrink-0">
-                                    {listing.group_share_url ? '2' : '3'}.
-                                </span>
-                                <span>
-                                    Search for "
-                                    <span className="font-semibold">
-                                        {searchPreview}
+                                <li className="flex gap-2">
+                                    <span className="font-semibold text-blue-600 shrink-0">
+                                        {listing.group_share_url ? '3' : '4'}.
                                     </span>
-                                    " by{' '}
-                                    <span className="font-semibold">
-                                        {sellerName}
+                                    <span>
+                                        Reach out to the seller and arrange
+                                        pickup
                                     </span>
-                                </span>
-                            </li>
-                            <li className="flex gap-2">
-                                <span className="font-semibold text-blue-600 shrink-0">
-                                    {listing.group_share_url ? '3' : '4'}.
-                                </span>
-                                <span>
-                                    Reach out to the seller and arrange pickup
-                                </span>
-                            </li>
-                        </ol>
-                    </div>
-                )}
-            </div>
+                                </li>
+                            </ol>
+                        </div>
+                    )}
+                </div>
+            )}
         </div>
     );
 }

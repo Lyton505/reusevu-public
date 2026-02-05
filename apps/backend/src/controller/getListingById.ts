@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { PublicListingItem } from '../types/archive';
 import { getSignedListingImages } from '../services/s3.js';
 import type { ListingDetailResponse } from '@reusevu/shared-types';
+import { maskPersonalEmails } from '../utils/maskEmail.js';
 /**
  * Params schema for listing detail route
  */
@@ -93,7 +94,7 @@ export async function getListingById(req: FastifyRequest, reply: FastifyReply) {
             group_id: item.group_id,
             group_name: groupName,
             group_share_url: groupShareUrl,
-            contact_details: item.contact_details,
+            contact_details: maskPersonalEmails(item.contact_details),
             vanderbiltEmail,
             seller: {
                 name: item.user_name,

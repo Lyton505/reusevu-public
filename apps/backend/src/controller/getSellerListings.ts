@@ -2,6 +2,7 @@ import { FastifyRequest, FastifyReply } from 'fastify';
 import type { PublicListingItem } from '../types/archive';
 import { getSignedListingImages } from '../services/s3.js';
 import type { Listing, ListingCondition } from '@reusevu/shared-types';
+import { maskPersonalEmails } from '../utils/maskEmail.js';
 
 /**
  * Query parameters for seller listings
@@ -114,7 +115,7 @@ export async function getSellerListings(
                     group_id: item.group_id,
                     group_name: (item as any).group_name,
                     group_share_url: (item as any).group_share_url,
-                    contact_details: item.contact_details,
+                    contact_details: maskPersonalEmails(item.contact_details),
                 };
             })
         );

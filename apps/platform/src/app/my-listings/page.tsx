@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
+import { Trash2 } from 'lucide-react';
 import { auth } from '@/lib/firebase';
 import { appConfig } from '@/lib/config';
 import type { Listing } from '@reusevu/shared-types';
@@ -494,6 +495,17 @@ function ListingGrid({
 
                         {/* Action Buttons */}
                         <div className="flex gap-2 mt-4">
+                            <button
+                                onClick={() => onDelete(listing.id)}
+                                disabled={updatingId === listing.id}
+                                className="flex-1 px-3 py-2 bg-gray-100 text-gray-700 text-sm font-medium rounded hover:bg-gray-200 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
+                            >
+                                <Trash2 className="w-4 h-4" />
+                                {updatingId === listing.id
+                                    ? 'Deleting...'
+                                    : 'Delete'}
+                            </button>
+
                             {!isPending && !isSold && !isRejected && (
                                 <button
                                     onClick={() => onMarkSold(listing.id)}
@@ -505,15 +517,6 @@ function ListingGrid({
                                         : 'Mark Sold'}
                                 </button>
                             )}
-                            <button
-                                onClick={() => onDelete(listing.id)}
-                                disabled={updatingId === listing.id}
-                                className="flex-1 px-3 py-2 bg-red-600 text-white text-sm font-medium rounded hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                            >
-                                {updatingId === listing.id
-                                    ? 'Deleting...'
-                                    : 'Delete'}
-                            </button>
                         </div>
                     </div>
                 </div>

@@ -422,24 +422,92 @@ export function ListingDetailClient({ listing }: ListingDetailClientProps) {
 
                             {/* Direct Listing Contact Info */}
                             {listing.source_id.startsWith('98') ? (
-                                <div className="px-6 py-4">
-                                    <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-                                        <p className="text-sm text-gray-700 mb-2">
-                                            Contact the seller using the
-                                            information below:
-                                        </p>
-                                        {listing.contact_details ? (
-                                            <p className="text-gray-900 font-medium whitespace-pre-wrap">
-                                                {listing.contact_details}
-                                            </p>
+                                <>
+                                    {/* Direct Listing Contact Instructions */}
+                                    <button
+                                        onClick={() =>
+                                            setShowGroupMeInstructions(
+                                                !showGroupMeInstructions
+                                            )
+                                        }
+                                        className="w-full flex items-center justify-between px-6 py-4 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+                                    >
+                                        <span className="flex items-center gap-2">
+                                            <svg
+                                                className="w-4 h-4"
+                                                fill="none"
+                                                viewBox="0 0 24 24"
+                                                stroke="currentColor"
+                                            >
+                                                <path
+                                                    strokeLinecap="round"
+                                                    strokeLinejoin="round"
+                                                    strokeWidth={2}
+                                                    d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
+                                                />
+                                            </svg>
+                                            Direct listing info
+                                        </span>
+                                        {showGroupMeInstructions ? (
+                                            <ChevronUp className="w-4 h-4" />
                                         ) : (
-                                            <p className="text-gray-500 italic">
-                                                Contact information not
-                                                available
-                                            </p>
+                                            <ChevronDown className="w-4 h-4" />
                                         )}
-                                    </div>
-                                </div>
+                                    </button>
+
+                                    {showGroupMeInstructions && (
+                                        <div className="px-6 pb-6 bg-blue-50 border-t border-blue-100">
+                                            <div className="space-y-3 text-sm text-gray-700 mt-3">
+                                                {listing.vanderbiltEmail && (
+                                                    <div className="flex gap-2">
+                                                        <span className="font-semibold text-blue-600 shrink-0">
+                                                            Email:
+                                                        </span>
+                                                        <a
+                                                            href={`mailto:${listing.vanderbiltEmail}`}
+                                                            className="text-blue-600 hover:text-blue-700 underline"
+                                                        >
+                                                            {
+                                                                listing.vanderbiltEmail
+                                                            }
+                                                        </a>
+                                                    </div>
+                                                )}
+                                                {/* {listing.contact_details && (
+                                                    <div className="flex gap-2">
+                                                        <span className="font-semibold text-blue-600 shrink-0">
+                                                            Contact:
+                                                        </span>
+                                                        <span className="whitespace-pre-wrap">
+                                                            {
+                                                                listing.contact_details
+                                                            }
+                                                        </span>
+                                                    </div>
+                                                )} */}
+                                                {!listing.vanderbiltEmail &&
+                                                    !listing.contact_details && (
+                                                        <p className="text-gray-500 italic">
+                                                            Contact information
+                                                            not available.
+                                                            Please check back
+                                                            later or contact the
+                                                            seller through the
+                                                            platform.
+                                                        </p>
+                                                    )}
+                                                <div className="mt-3 pt-3 border-t border-blue-200">
+                                                    <p className="text-xs text-blue-800">
+                                                        💡 This is a direct
+                                                        listing. Contact the
+                                                        seller to arrange pickup
+                                                        details.
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    )}
+                                </>
                             ) : (
                                 <>
                                     {/* GroupMe Instructions */}

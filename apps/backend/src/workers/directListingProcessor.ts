@@ -16,6 +16,7 @@ import type { IngestionResult } from '../types/ingestion.js';
 import type { RekognitionService } from '../services/rekognition.js';
 import { LLMService, PROMPT_VERSION } from '../services/llm.js';
 import type { SearchQueueManager } from './queues/searchIndex.js';
+import { IngestionCollections } from '../utils/ingestionSchema.js';
 import {
     uploadImageToS3,
     generateCloudFrontSignedUrl,
@@ -63,6 +64,7 @@ export async function processDirectListing(
 
     jobLogger.info('job_start_direct_listing');
 
+    const collections = new IngestionCollections(db);
     const listingsCollection = db.collection<PublicListingItem>('listings');
 
     try {
@@ -275,6 +277,9 @@ export async function processDirectListing(
             };
         }
 
+        // Store original LLM output before any overrides for audit trail
+        const originalLLMOutput = JSON.parse(JSON.stringify(llmResult.output));
+
         // For direct listings, be lenient - default to 'other' category if LLM marked as invalid
         if (llmResult.output.intent === 'invalid') {
             jobLogger.info(
@@ -289,6 +294,49 @@ export async function processDirectListing(
             llmResult.output.description = description; // Use user's original description
             delete llmResult.output.reason;
         }
+
+        // ==================== STEP 3.5: Store LLM Output for Audit ====================
+        await job.updateProgress(75);
+        jobLogger.info('storing_llm_output');
+
+        await collections.llmOutputs().updateOne(
+            { _id: listing_id },
+            {
+                $setOnInsert: {
+                    _id: listing_id,
+                    source: 'direct_listing',
+                    group_id: 'direct_listing', // Placeholder for direct listings
+                    message_id: source_id, // Use source_id as message_id
+                    prompt_version: PROMPT_VERSION,
+                    model: llmResult.model,
+                    input: {
+                        text: description,
+                        has_images: image_buffers.length > 0,
+                        image_count: image_buffers.length,
+                        vision_labels: [], // Empty for now, ready for future Rekognition integration
+                    },
+                    user_provided_title: title, // Store user's original title for comparison
+                    raw_response: llmResult.rawResponse,
+                    parsed_output: originalLLMOutput, // Store original before overrides
+                    created_at: new Date().toISOString(),
+                    tokens_used: llmResult.tokensUsed,
+                    rate_limit: llmResult.rateLimit
+                        ? {
+                              limit_requests: llmResult.rateLimit.limitRequests,
+                              remaining_requests:
+                                  llmResult.rateLimit.remainingRequests,
+                              limit_tokens: llmResult.rateLimit.limitTokens,
+                              remaining_tokens:
+                                  llmResult.rateLimit.remainingTokens,
+                              reset_time: llmResult.rateLimit.resetTime,
+                          }
+                        : undefined,
+                },
+            },
+            { upsert: true }
+        );
+
+        jobLogger.info('llm_output_stored');
 
         // ==================== STEP 4: Update Listing to Active ====================
         await job.updateProgress(80);
@@ -305,8 +353,8 @@ export async function processDirectListing(
                     listing_img_s3_keys: s3Keys,
                     // Use LLM-enhanced title if available, otherwise user's original
                     title: llmResult.output.title || title,
-                    // Use LLM-enhanced description if available, otherwise user's original
-                    description: llmResult.output.description || description,
+                    // Always use user's original description for direct listings
+                    description: description,
                     productCategory: llmResult.output.productCategory || [
                         'other',
                     ],

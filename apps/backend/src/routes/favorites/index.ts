@@ -10,6 +10,7 @@ import type { PublicListingItem } from '../../types/archive.js';
 import { getCached, setCached, invalidateCache } from '../../utils/redis.js';
 import { logger } from 'src/utils/logger.js';
 import { getSignedListingImages } from '../../services/s3.js';
+import { maskPersonalEmails } from '../../utils/maskEmail.js';
 
 const favoritesRoutes: FastifyPluginAsync = async (fastify) => {
     // Require authentication and verification for all favorites routes
@@ -85,6 +86,32 @@ const favoritesRoutes: FastifyPluginAsync = async (fastify) => {
                 );
             }
 
+            // Fetch vanderbilt emails for direct listings
+            const directListingUserIds = listings
+                .filter((doc) => doc.source === 'direct_listing')
+                .map((doc) => doc.user_id)
+                .filter(Boolean);
+
+            const vanderbiltEmailMap = new Map<string, string>();
+            if (directListingUserIds.length > 0) {
+                const users = await mongo.db
+                    .collection('users')
+                    .find(
+                        { firebaseUid: { $in: directListingUserIds } },
+                        { projection: { firebaseUid: 1, vanderbiltEmail: 1 } }
+                    )
+                    .toArray();
+
+                users.forEach((user) => {
+                    if (user.vanderbiltEmail) {
+                        vanderbiltEmailMap.set(
+                            user.firebaseUid,
+                            user.vanderbiltEmail
+                        );
+                    }
+                });
+            }
+
             // Transform to Listing type
             const items: Listing[] = listings.map((doc) => ({
                 id: doc.source_id,
@@ -103,6 +130,10 @@ const favoritesRoutes: FastifyPluginAsync = async (fastify) => {
                 group_id: doc.group_id,
                 group_name: groupNameMap.get(doc.group_id) || 'Unknown Group',
                 group_share_url: groupShareUrlMap.get(doc.group_id),
+                contact_details: maskPersonalEmails(doc.contact_details),
+                vanderbiltEmail: doc.user_id
+                    ? vanderbiltEmailMap.get(doc.user_id)
+                    : undefined,
             }));
 
             const response = { items, count: items.length };
