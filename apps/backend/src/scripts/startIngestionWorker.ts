@@ -33,6 +33,7 @@ import {
     createArchiveIngestionIndex,
 } from '../utils/ingestionSchema.js';
 import { IngestionQueueManager } from '../workers/queues/ingestion.js';
+import { SearchQueueManager } from '../workers/queues/searchIndex.js';
 import { COLLECTIONS } from '../utils/groupmeSchema.js';
 import type { ArchivedMessagesCollection } from '../types/groupme.js';
 
@@ -230,6 +231,11 @@ async function main() {
         }
     });
 
+    // Initialize search queue manager for indexing processed listings
+    logger.info('Initializing search queue manager...');
+    const searchQueueManager = new SearchQueueManager(config.REDIS_URL);
+    logger.info('Search queue manager initialized');
+
     // Start worker
     logger.info('Starting worker...');
     const worker = createIngestionWorker({
@@ -239,6 +245,7 @@ async function main() {
         concurrency: CONCURRENCY,
         limiterMax: RATE_LIMIT,
         limiterDuration: 60000, // Per minute
+        searchQueueManager,
     });
 
     logger.info(
@@ -294,6 +301,10 @@ async function main() {
                 logger.info('Closing queue manager...');
                 await queueManager.closeAll();
             }
+
+            // Close search queue manager
+            logger.info('Closing search queue manager...');
+            await searchQueueManager.closeAll();
 
             // Close Redis
             logger.info('Closing Redis...');
