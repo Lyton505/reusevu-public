@@ -4,13 +4,14 @@
  * Usage: npm run reindex (from apps/backend)
  */
 
-import { getRedisClient } from '../plugins/redis.js';
+import Redis from 'ioredis';
 import { Queue } from 'bullmq';
 import { SEARCH_QUEUE_NAMES } from '../services/searchConfig.js';
 import type { FullReindexJobPayload } from '../services/searchConfig.js';
-import logger from '../utils/logger.js';
+import { logger } from '../utils/logger.js';
 import { configureIndexSettings } from '../services/searchConfig.js';
 import { getListingsIndex } from '../services/meilisearch.js';
+import { config } from '../config/env.js';
 
 /**
  * Main reindex trigger function
@@ -18,7 +19,9 @@ import { getListingsIndex } from '../services/meilisearch.js';
 async function triggerReindex() {
     logger.info('Starting reindex process...');
 
-    const redis = await getRedisClient();
+    const redis = new Redis(config.REDIS_URL, {
+        maxRetriesPerRequest: 3,
+    });
     const reindexQueue = new Queue<FullReindexJobPayload>(
         SEARCH_QUEUE_NAMES.FULL_REINDEX,
         {
@@ -47,18 +50,11 @@ async function triggerReindex() {
         );
 
         logger.info({ jobId: job.id }, 'Reindex job queued successfully');
+        logger.info('The reindex job is now running in the background.');
         logger.info(
-            'Waiting for job to complete... (this may take a few minutes)'
+            'Make sure the search index worker is running to process the job.'
         );
-
-        // Wait for job to complete
-        const result = await job.waitUntilFinished(
-            reindexQueue.events,
-            60000 * 10 // 10 minute timeout
-        );
-
-        logger.info({ result }, 'Reindex completed successfully!');
-        logger.info('Direct/Verified filter should now work correctly');
+        logger.info('Check the job progress at the BullMQ dashboard or logs.');
 
         process.exit(0);
     } catch (error) {
