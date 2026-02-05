@@ -245,14 +245,17 @@ function MicrosoftCallbackContent() {
             <div className="bg-white rounded-3xl shadow-2xl p-8 sm:p-12 max-w-md w-full">
                 {/* Logo */}
                 <div className="flex justify-center mb-8">
-                    <div className="relative w-24 h-24">
+                    <a
+                        href="/"
+                        className="relative w-24 h-24 block cursor-pointer"
+                    >
                         <Image
                             src="/reuse_logo_selection.svg"
                             alt="ReuseVU Logo"
                             fill
                             priority
                         />
-                    </div>
+                    </a>
                 </div>
 
                 {/* Error Message */}
@@ -263,12 +266,22 @@ function MicrosoftCallbackContent() {
                     <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg mb-6">
                         {error}
                     </div>
+                    <p className="text-gray-600 text-sm mb-6">
+                        Try refreshing the page first or retry with another
+                        method.
+                    </p>
 
                     {/* Action Buttons */}
                     <div className="space-y-3">
                         <button
-                            onClick={() => router.push('/verify')}
+                            onClick={() => window.location.reload()}
                             className="w-full bg-blue-600 text-white py-3 rounded-lg font-medium hover:bg-blue-700 transition-colors"
+                        >
+                            Refresh Page
+                        </button>
+                        <button
+                            onClick={() => router.push('/verify')}
+                            className="w-full bg-gray-100 text-gray-800 py-3 rounded-lg font-medium hover:bg-gray-200 transition-colors"
                         >
                             Try Another Method
                         </button>
