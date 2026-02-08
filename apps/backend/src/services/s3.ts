@@ -161,6 +161,7 @@ export async function uploadImageToS3(
  * Generates a CloudFront signed URL with 2-day expiration
  *
  * @param s3Key - S3 key/path of the file
+ * @param expirationDays - Number of days until expiration (default: 2)
  * @returns Signed URL and expiration info
  *
  * @example
@@ -171,11 +172,12 @@ export async function uploadImageToS3(
  * ```
  */
 export function generateCloudFrontSignedUrl(
-    s3Key: string
+    s3Key: string,
+    expirationDays = 2
 ): CloudFrontSignedUrlResult {
-    // CloudFront URL expires in 2 days (48 hours)
-    const twoDaysInMs = 2 * 24 * 60 * 60 * 1000;
-    const expiresAt = Date.now() + twoDaysInMs;
+    // CloudFront URL expires in specified days
+    const expirationMs = expirationDays * 24 * 60 * 60 * 1000;
+    const expiresAt = Date.now() + expirationMs;
 
     const resourceUrl = `https://${config.AWS_CLOUDFRONT_DISTRIBUTION_DOMAIN}/${s3Key}`;
 

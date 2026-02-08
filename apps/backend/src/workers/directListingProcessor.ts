@@ -136,8 +136,11 @@ export async function processDirectListing(
 
                 s3Keys.push(uploadResult.s3Key);
 
+                // Generate signed URL with 30-day expiration for Discord embeds
+                // (pending listings may remain in Discord for extended periods)
                 const urlResult = generateCloudFrontSignedUrl(
-                    uploadResult.s3Key
+                    uploadResult.s3Key,
+                    30
                 );
                 signedUrls.push(urlResult.url);
 
