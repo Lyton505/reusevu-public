@@ -124,32 +124,65 @@ export default async function LandingPage() {
     const { listings } = await getRecentListings();
 
     return (
-        <main className="min-h-screen bg-white">
-            <Navbar />
-            <CategoryStrip />
-            <HeroTriad />
-            <TrustSection />
-            <RecentListings listings={listings} />
+        <>
+            <script
+                type="application/ld+json"
+                dangerouslySetInnerHTML={{
+                    __html: JSON.stringify({
+                        '@context': 'https://schema.org',
+                        '@type': 'WebSite',
+                        name: 'ReuseVU',
+                        url: 'https://reusevu.com',
+                        description:
+                            'Student marketplace for buying and selling pre-loved items at Vanderbilt University.',
+                        keywords: [
+                            'student marketplace',
+                            'Vanderbilt marketplace',
+                            'buy and sell campus',
+                            'pre-loved items',
+                            'college resale',
+                            'student sustainability',
+                            'reuse and recycle',
+                            'ReuseVU',
+                            'Vanderbilt University',
+                            'Reuse Vandy',
+                            'campus buy and sell',
+                        ],
+                        publisher: {
+                            '@type': 'Organization',
+                            name: 'ReuseVU',
+                            url: 'https://reusevu.com',
+                        },
+                    }),
+                }}
+            />
+            <main className="min-h-screen bg-white">
+                <Navbar />
+                <CategoryStrip />
+                <HeroTriad />
+                <TrustSection />
+                <RecentListings listings={listings} />
 
-            {/* SEO Content Section */}
-            <section className="py-16 bg-gray-50">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-                    <h1 className="text-3xl font-bold mb-3">
-                        Student Marketplace for Buying and Selling Pre-Loved
-                        Items at Vanderbilt
-                    </h1>
-                    <p className="text-gray-600 max-w-2xl mx-auto">
-                        ReuseVU, or Reuse Vandy, is a student-to-student
-                        marketplace where Vanderbilt students buy and sell
-                        pre-loved items on campus. Find furniture, clothes,
-                        electronics, and more.
-                    </p>
-                </div>
-            </section>
+                {/* SEO Content Section */}
+                <section className="py-16 bg-gray-50">
+                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+                        <h1 className="text-3xl font-bold mb-3">
+                            Student Marketplace for Buying and Selling Pre-Loved
+                            Items at Vanderbilt
+                        </h1>
+                        <p className="text-gray-600 max-w-2xl mx-auto">
+                            ReuseVU, or Reuse Vandy, is a student-to-student
+                            marketplace where Vanderbilt students buy and sell
+                            pre-loved items on campus. Find furniture, clothes,
+                            electronics, and more.
+                        </p>
+                    </div>
+                </section>
 
-            <CategoryGrid />
-            <WhyReuseVU />
-            <Footer />
-        </main>
+                <CategoryGrid />
+                <WhyReuseVU />
+                <Footer />
+            </main>
+        </>
     );
 }
