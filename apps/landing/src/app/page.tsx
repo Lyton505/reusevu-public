@@ -25,6 +25,9 @@ export const metadata: Metadata = {
         'campus marketplace',
         'Vanderbilt University',
     ],
+    alternates: {
+        canonical: 'https://reusevu.com/',
+    },
     openGraph: {
         title: 'ReuseVU - Student Marketplace at Vanderbilt',
         description: 'Buy and sell with verified Vanderbilt students',
@@ -127,6 +130,23 @@ export default async function LandingPage() {
             <HeroTriad />
             <TrustSection />
             <RecentListings listings={listings} />
+
+            {/* SEO Content Section */}
+            <section className="py-16 bg-gray-50">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+                    <h1 className="text-3xl font-bold mb-3">
+                        Student Marketplace for Buying and Selling Pre-Loved
+                        Items at Vanderbilt
+                    </h1>
+                    <p className="text-gray-600 max-w-2xl mx-auto">
+                        ReuseVU, or Reuse Vandy, is a student-to-student
+                        marketplace where Vanderbilt students buy and sell
+                        pre-loved items on campus. Find furniture, clothes,
+                        electronics, and more.
+                    </p>
+                </div>
+            </section>
+
             <CategoryGrid />
             <WhyReuseVU />
             <Footer />

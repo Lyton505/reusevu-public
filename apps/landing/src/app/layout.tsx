@@ -31,6 +31,9 @@ export const metadata: Metadata = {
     icons: {
         icon: '/rv_section_logo_v2.png',
     },
+    alternates: {
+        canonical: 'https://reusevu.com/',
+    },
 
     openGraph: {
         type: 'website',

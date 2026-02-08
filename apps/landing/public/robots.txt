@@ -6,3 +6,6 @@ Disallow: /admin/
 
 # Host
 Host: https://reusevu.com
+
+# Sitemaps
+Sitemap: https://reusevu.com/sitemap.xml
