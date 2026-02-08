@@ -102,9 +102,10 @@ echo -e "${YELLOW}Which services do you want to rebuild and restart?${NC}"
 echo "1. backend"
 echo "2. platform"
 echo "3. landing"
+echo "4. backend + workers"
 echo "0. all + workers (default)"
 echo ""
-echo -e "${GREEN}Enter your choice (0-3) [default: 0]:${NC}"
+echo -e "${GREEN}Enter your choice (0-4) [default: 0]:${NC}"
 read -r SERVICE_CHOICE
 
 # Set default to all if empty
@@ -125,6 +126,10 @@ case $SERVICE_CHOICE in
     3)
         SERVICES="landing"
         SERVICES_DISPLAY="• landing"
+        ;;
+    4)
+        SERVICES="backend ingestion-worker polling-worker"
+        SERVICES_DISPLAY="• backend\n• ingestion-worker\n• polling-worker"
         ;;
     0)
         SERVICES="backend platform landing ingestion-worker polling-worker"
