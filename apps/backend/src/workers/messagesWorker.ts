@@ -23,6 +23,7 @@ import {
 } from '../utils/groupmeSchema.js';
 import { QUEUE_NAMES } from './queues/groupme.js';
 import type Redis from 'ioredis';
+import { notifyGroupMe401Error } from '../utils/discordWebhook.js';
 
 /**
  * Messages backfill worker configuration
@@ -211,6 +212,29 @@ export function createMessagesBackfillWorker(
 
                 // Handle API errors
                 if (error instanceof GroupMeApiError) {
+                    // Special handling for 401 - token invalid/expired
+                    if (error.statusCode === 401) {
+                        console.error(
+                            `🚨 GroupMe API 401 Unauthorized for group ${group_id}: ${errorMessage}`
+                        );
+                        await job.log(
+                            `🚨 401 Unauthorized - Token invalid/expired. Stopping backfill.`
+                        );
+
+                        // Send Discord notification (rate-limited to once per 10 minutes)
+                        notifyGroupMe401Error(
+                            group_id,
+                            before_id || 'initial',
+                            errorMessage
+                        );
+
+                        // DO NOT continue backfill - stop and require manual intervention
+                        throw new Error(
+                            `API_ERROR_401_STOPPED: ${errorMessage} - Backfill stopped, manual intervention required`
+                        );
+                    }
+
+                    // For other API errors, continue with normal error handling
                     throw new Error(
                         `API_ERROR_${error.statusCode}: ${errorMessage}`
                     );

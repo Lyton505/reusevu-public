@@ -26,6 +26,7 @@ import {
 } from '../utils/groupmeSchema.js';
 import { QUEUE_NAMES } from './queues/groupme.js';
 import type Redis from 'ioredis';
+import { notifyGroupMe401Error } from '../utils/discordWebhook.js';
 
 /**
  * Polling worker configuration
@@ -179,6 +180,25 @@ export function createPollingWorker(
 
                 // Handle API errors
                 if (error instanceof GroupMeApiError) {
+                    // Special handling for 401 - token invalid/expired
+                    if (error.statusCode === 401) {
+                        console.error(
+                            `🚨 GroupMe API 401 Unauthorized for group ${group_id}: ${errorMessage}`
+                        );
+                        await job.log(
+                            `🚨 401 Unauthorized - Token invalid/expired. Stopping polling.`
+                        );
+
+                        // Send Discord notification (rate-limited to once per 10 minutes)
+                        notifyGroupMe401Error(group_id, after_id, errorMessage);
+
+                        // DO NOT re-enqueue - stop polling and require manual intervention
+                        throw new Error(
+                            `API_ERROR_401_STOPPED: ${errorMessage} - Polling stopped, manual intervention required`
+                        );
+                    }
+
+                    // For other API errors, re-enqueue and retry
                     console.error(
                         `API error ${error.statusCode}: ${errorMessage}`
                     );

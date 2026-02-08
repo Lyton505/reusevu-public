@@ -170,3 +170,42 @@ export function notifyRekognitionRejected(
         moderationLabels: labels,
     });
 }
+
+// Rate limiting for GroupMe 401 notifications
+const lastGroupMe401Notification: Map<string, number> = new Map();
+const GROUPME_401_NOTIFICATION_COOLDOWN = 10 * 60 * 1000; // 10 minutes
+
+/**
+ * Notify Discord when GroupMe API returns a 401 error (token invalid/expired)
+ * Rate limited to once every 10 minutes per group to avoid flooding Discord.
+ * @param groupId - The GroupMe group ID that was being polled
+ * @param afterId - The message ID that was being used as the cursor
+ * @param errorMessage - The error message from the API
+ */
+export function notifyGroupMe401Error(
+    groupId: string,
+    afterId: string,
+    errorMessage: string
+): void {
+    const now = Date.now();
+    const lastNotification = lastGroupMe401Notification.get(groupId) || 0;
+
+    // Check if we're still in cooldown period
+    if (now - lastNotification < GROUPME_401_NOTIFICATION_COOLDOWN) {
+        console.warn(
+            `[Discord] Skipping GroupMe 401 notification for group ${groupId} (cooldown active)`
+        );
+        return;
+    }
+
+    // Update last notification time
+    lastGroupMe401Notification.set(groupId, now);
+
+    notifyDiscord('groupme.api.401', 'critical', 'webhook_1', {
+        groupId,
+        afterId,
+        errorMessage,
+        message:
+            'GroupMe API returned 401 Unauthorized. Token may be invalid or expired. Polling has stopped.',
+    });
+}

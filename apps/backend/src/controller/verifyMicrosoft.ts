@@ -12,6 +12,7 @@ import { logger } from '../utils/logger.js';
 import {
     notifyVerificationSuccess,
     notifyVerificationFailed,
+    notifyGeneralEvent,
 } from '../utils/discordWebhook.js';
 
 const COLLECTION_NAME = 'verifications';
@@ -194,6 +195,8 @@ export async function verifyMicrosoftHandler(
             { email, firebaseUid: req.user?.uid },
             'Microsoft verification record created'
         );
+
+        notifyGeneralEvent(email, req.user?.uid || 'unknown uid');
 
         // Create or update user in users collection
         await collection.db.collection('users').updateOne(
