@@ -15,7 +15,7 @@ import {
     isExpired,
     validateEmail,
 } from '../utils/pinHelpers.js';
-import { sendPinEmail } from '../services/zeptomail.js';
+import { sendPinEmail, sendWelcomeEmail } from '../services/zeptomail.js';
 import { config } from '../config/env.js';
 import { logger } from 'src/utils/logger.js';
 import {
@@ -423,6 +423,23 @@ async function handlePinVerification(
                     'Failed to set custom claim'
                 );
                 // Continue despite error - user is verified in DB
+            }
+        }
+
+        // Send welcome email to user's Gmail
+        if (gmail) {
+            try {
+                await sendWelcomeEmail(gmail, firebaseUid);
+                logger.info(
+                    { gmail, vanderbiltEmail: identifier },
+                    'Sent welcome email after PIN verification'
+                );
+            } catch (error) {
+                logger.error(
+                    { err: error, gmail },
+                    'Failed to send welcome email, continuing with verification'
+                );
+                // Don't fail the verification if email send fails
             }
         }
 

@@ -14,6 +14,7 @@ import {
     notifyVerificationFailed,
     notifyGeneralEvent,
 } from '../utils/discordWebhook.js';
+import { sendWelcomeEmail } from '../services/zeptomail.js';
 
 const COLLECTION_NAME = 'verifications';
 
@@ -242,6 +243,23 @@ export async function verifyMicrosoftHandler(
                     'Failed to set custom claim'
                 );
                 // Continue despite error - user is verified in DB
+            }
+        }
+
+        // Send welcome email to user's Gmail
+        if (req.user?.email) {
+            try {
+                await sendWelcomeEmail(req.user.email, req.user.uid);
+                logger.info(
+                    { gmail: req.user.email, vanderbiltEmail: email },
+                    'Sent welcome email after Microsoft verification'
+                );
+            } catch (error) {
+                logger.error(
+                    { err: error, gmail: req.user?.email },
+                    'Failed to send welcome email, continuing with verification'
+                );
+                // Don't fail the verification if email send fails
             }
         }
 
