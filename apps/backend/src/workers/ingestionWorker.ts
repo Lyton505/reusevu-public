@@ -657,8 +657,8 @@ export function createIngestionWorker(
                 );
 
                 // ==================== STEP 8: Upload Images to S3 (if any) ====================
-                let s3Keys: string[] = [];
-                let cloudFrontUrls: string[] = [];
+                const s3Keys: string[] = [];
+                const cloudFrontUrls: string[] = [];
 
                 if (imageUrls.length > 0) {
                     await job.updateProgress(85);

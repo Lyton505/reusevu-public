@@ -114,10 +114,7 @@ async function main() {
             .find({
                 group_id: groupId,
                 system: false,
-                $or: [
-                    { ingested: { $exists: false } },
-                    { ingested: false },
-                ],
+                $or: [{ ingested: { $exists: false } }, { ingested: false }],
             })
             .sort({ created_at: 1, _id: 1 })
             .limit(limit - totalEnqueued) // Respect overall limit
@@ -140,7 +137,8 @@ async function main() {
             console.log('  Sample messages:');
             for (const msg of unprocessedMessages.slice(0, 3)) {
                 const textPreview = msg.text
-                    ? msg.text.substring(0, 50) + (msg.text.length > 50 ? '...' : '')
+                    ? msg.text.substring(0, 50) +
+                      (msg.text.length > 50 ? '...' : '')
                     : '(no text)';
                 console.log(`    - ${msg._id}: ${textPreview}`);
             }

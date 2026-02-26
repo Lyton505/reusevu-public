@@ -1,7 +1,6 @@
 import { FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
-import { generateDirectListingId } from '@reusevu/shared-types';
-import type { DirectListingJobPayload } from '@reusevu/shared-types';
+import { generateDirectListingId, type DirectListingJobPayload } from '@reusevu/shared-types';
 import type { PublicListingItem } from '../types/archive';
 import type { MultipartFile } from '@fastify/multipart';
 

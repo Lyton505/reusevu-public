@@ -7,8 +7,7 @@
  */
 
 import { Worker, Job } from 'bullmq';
-import type { Db } from 'mongodb';
-import { ObjectId } from 'mongodb';
+import { ObjectId, type Db } from 'mongodb';
 import type Redis from 'ioredis';
 import type { Logger } from 'pino';
 import { v4 as uuidv4 } from 'uuid';

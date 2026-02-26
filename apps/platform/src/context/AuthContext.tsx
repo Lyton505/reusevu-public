@@ -46,16 +46,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             return;
         }
 
+        // 7 days in seconds — keep users logged in across browser sessions
+        const COOKIE_MAX_AGE = 7 * 24 * 60 * 60;
+        // Refresh the token every 25 minutes (Firebase tokens expire after 60 min)
+        const TOKEN_REFRESH_INTERVAL = 25 * 60 * 1000;
+
+        let refreshInterval: ReturnType<typeof setInterval> | null = null;
+
         // Subscribe to auth state changes
         const unsubscribe = onAuthStateChanged(auth, async (user) => {
             setUser(user);
             setLoading(false);
 
+            // Clear any existing refresh interval when auth state changes
+            if (refreshInterval) {
+                clearInterval(refreshInterval);
+                refreshInterval = null;
+            }
+
             // Store token in cookie for middleware access
             if (user) {
                 try {
                     const token = await user.getIdToken();
-                    document.cookie = `firebase-token=${token}; path=/; max-age=3600; SameSite=Strict`;
+                    document.cookie = `firebase-token=${token}; path=/; max-age=${COOKIE_MAX_AGE}; SameSite=Strict`;
 
                     // Set Amplitude user ID with Firebase UID
                     amplitude.setUserId(user.uid);
@@ -74,6 +87,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                     }).catch((error) => {
                         // console.error('Failed to track login:', error);
                     });
+
+                    // Periodically refresh the token so the cookie never holds an expired JWT
+                    refreshInterval = setInterval(async () => {
+                        try {
+                            const freshToken = await user.getIdToken(true);
+                            document.cookie = `firebase-token=${freshToken}; path=/; max-age=${COOKIE_MAX_AGE}; SameSite=Strict`;
+                        } catch {
+                            // If refresh fails the user's Firebase session has ended; clear cookie
+                            document.cookie =
+                                'firebase-token=; path=/; max-age=0';
+                        }
+                    }, TOKEN_REFRESH_INTERVAL);
                 } catch (error) {
                     // console.error('Error setting token cookie:', error);
                 }
@@ -86,7 +111,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             }
         });
 
-        return () => unsubscribe();
+        return () => {
+            unsubscribe();
+            if (refreshInterval) clearInterval(refreshInterval);
+        };
     }, []);
 
     /**
@@ -140,7 +168,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!user) return;
         try {
             const token = await user.getIdToken(true); // Force refresh
-            document.cookie = `firebase-token=${token}; path=/; max-age=3600; SameSite=Strict`;
+            document.cookie = `firebase-token=${token}; path=/; max-age=${7 * 24 * 60 * 60}; SameSite=Strict`;
         } catch (error) {
             // console.error('Error refreshing token:', error);
         }

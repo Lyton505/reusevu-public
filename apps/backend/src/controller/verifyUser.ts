@@ -449,7 +449,7 @@ async function handlePinVerification(
         return reply.status(200).send({ ok: true });
     } else {
         // PIN is incorrect - decrement attempts
-        let newAttemptsLeft = record.attemptsLeft - 1;
+        const newAttemptsLeft = record.attemptsLeft - 1;
 
         if (config.NODE_ENV === 'development') {
             // newAttemptsLeft += 1; // Don't decrement in dev for easier testing

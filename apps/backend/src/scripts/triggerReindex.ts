@@ -6,10 +6,8 @@
 
 import Redis from 'ioredis';
 import { Queue } from 'bullmq';
-import { SEARCH_QUEUE_NAMES } from '../services/searchConfig.js';
-import type { FullReindexJobPayload } from '../services/searchConfig.js';
+import { SEARCH_QUEUE_NAMES, configureIndexSettings, type FullReindexJobPayload } from '../services/searchConfig.js';
 import { logger } from '../utils/logger.js';
-import { configureIndexSettings } from '../services/searchConfig.js';
 import { getListingsIndex } from '../services/meilisearch.js';
 import { config } from '../config/env.js';
 

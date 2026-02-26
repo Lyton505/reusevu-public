@@ -284,7 +284,7 @@ export function createFullReindexWorker(
                 const index = getListingsIndex();
                 let processed = 0;
                 let hasMore = true;
-                let lastId = job.data.startFrom;
+                const lastId = job.data.startFrom;
 
                 // Clear existing index
                 jobLogger.info('clearing_existing_index');
