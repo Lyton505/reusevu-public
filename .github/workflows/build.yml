@@ -27,6 +27,9 @@ jobs:
       - name: 📦 Install dependencies
         run: pnpm install
 
+      - name: 🏗️ Build shared packages
+        run: pnpm --filter @reusevu/shared-types build
+
       - name: 🏗️ Build backend
         env:
           # Provide minimal env vars needed for build
@@ -60,9 +63,24 @@ jobs:
           NEXT_PUBLIC_API_URL: ${{ secrets.NEXT_PUBLIC_API_URL || 'http://localhost:3009/api' }}
           NEXT_PUBLIC_STREAM_API_KEY: ${{ secrets.NEXT_PUBLIC_STREAM_API_KEY || '12345' }}
           NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: ${{ secrets.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || 'AIzaSyBuildCheckKey' }}
+          # Required by config.ts Zod schema (throws at module load if missing)
+          NEXT_PUBLIC_BACKEND_BASE_URL: ${{ secrets.NEXT_PUBLIC_BACKEND_BASE_URL || 'http://localhost:3009' }}
+          NEXT_PUBLIC_DISCORD_URL: ${{ secrets.NEXT_PUBLIC_DISCORD_URL || 'https://discord.gg/build-check' }}
+          NEXT_PUBLIC_PLATFORM_BASE_URL: ${{ secrets.NEXT_PUBLIC_PLATFORM_BASE_URL || 'http://localhost:4080' }}
+          NEXT_PUBLIC_MICROSOFT_CLIENT_ID: ${{ secrets.NEXT_PUBLIC_MICROSOFT_CLIENT_ID || 'build-check-microsoft-client-id' }}
+          NEXT_PUBLIC_FIREBASE_APIKEY: ${{ secrets.NEXT_PUBLIC_FIREBASE_APIKEY || 'build-check-api-key' }}
+          NEXT_PUBLIC_FIREBASE_AUTHDOMAIN: ${{ secrets.NEXT_PUBLIC_FIREBASE_AUTHDOMAIN || 'build-check.firebaseapp.com' }}
+          NEXT_PUBLIC_FIREBASE_PROJECT_ID: ${{ secrets.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'build-check' }}
+          NEXT_PUBLIC_FIREBASE_STORAGEBUCKET: ${{ secrets.NEXT_PUBLIC_FIREBASE_STORAGEBUCKET || 'build-check.appspot.com' }}
+          NEXT_PUBLIC_FIREBASE_MESSAGINGSENDERID: ${{ secrets.NEXT_PUBLIC_FIREBASE_MESSAGINGSENDERID || '123456789' }}
+          NEXT_PUBLIC_FIREBASE_APPID: ${{ secrets.NEXT_PUBLIC_FIREBASE_APPID || '1:123456789:web:build-check' }}
         run: pnpm --filter @reusevu/platform build
 
       - name: 🏗️ Build landing
+        env:
+          NEXT_PUBLIC_BACKEND_BASE_URL: ${{ secrets.NEXT_PUBLIC_BACKEND_BASE_URL || 'http://localhost:3009' }}
+          NEXT_PUBLIC_DISCORD_URL: ${{ secrets.NEXT_PUBLIC_DISCORD_URL || 'https://discord.gg/build-check' }}
+          NEXT_PUBLIC_PLATFORM_BASE_URL: ${{ secrets.NEXT_PUBLIC_PLATFORM_BASE_URL || 'http://localhost:4080' }}
         run: pnpm --filter @reusevu/landing build
 
       - name: ✅ Build complete

@@ -56,7 +56,7 @@ export function Navbar() {
                     {/* Right: Icons */}
                     <div className="flex items-center gap-4">
                         <a
-                            href={`${appConfig.platformBaseUrl}/add-listing`}
+                            href={appConfig.platformBaseUrl}
                             className="hidden md:flex items-center gap-2 px-4 py-2 bg-[#b68c3d] text-white rounded-lg hover:bg-[#a07a2f] transition-colors"
                         >
                             <Store className="h-5 w-5" />
@@ -94,7 +94,7 @@ export function Navbar() {
                         />
                     </div>
                     <a
-                        href={`${appConfig.platformBaseUrl}/add-listing`}
+                        href={appConfig.platformBaseUrl}
                         className="flex items-center justify-center gap-2 w-full px-4 py-2 bg-[#b68c3d] text-white rounded-lg hover:bg-[#a07a2f] transition-colors"
                     >
                         <Store className="h-5 w-5" />
