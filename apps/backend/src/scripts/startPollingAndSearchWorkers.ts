@@ -52,8 +52,10 @@ import {
 // ==================== Configuration ====================
 
 const POLLING_INTERVAL = config.POLLING_INTERVAL;
-const POLLING_CONCURRENCY = 1;
 const GROUP_IDS = config.POLLING_GROUP_IDS || [];
+// One concurrency slot per group, so groups poll in parallel rather than
+// queueing behind one another.
+const POLLING_CONCURRENCY = Math.max(1, GROUP_IDS.length);
 
 // ==================== Logger Setup ====================
 
@@ -330,6 +332,7 @@ async function main() {
                     pollingQueue: groupMeQueueManager.polling,
                     pollingInterval: POLLING_INTERVAL,
                     concurrency: POLLING_CONCURRENCY,
+                    groupCount: GROUP_IDS.length,
                 });
                 logger.info('Polling worker started');
 

@@ -278,13 +278,17 @@ export class PollingQueue {
      * Enqueue a polling job for a group
      * @param groupId - GroupMe group ID
      * @param afterId - Last known message ID to poll after
+     * @param delayMs - Delay before the job becomes runnable. Preferred over
+     *   sleeping inside the worker, which would hold a concurrency slot and
+     *   serialize polling across groups.
      */
-    async add(groupId: string, afterId: string) {
+    async add(groupId: string, afterId: string, delayMs: number = 0) {
         return this.queue.add(
             `poll-${groupId}`,
             { group_id: groupId, after_id: afterId },
             {
                 jobId: `poll-${groupId}-${Date.now()}`, // Allow multiple jobs per group
+                delay: delayMs,
             }
         );
     }

@@ -46,7 +46,7 @@ async function main(groupIds: string[]) {
     console.log('Configuration:');
     console.log(`  - MongoDB URL: ${config.MONGO_URL}`);
     console.log(`  - MongoDB Database: ${config.MONGODB_DB_NAME}`);
-    console.log(`  - Redis URL: redis://127.0.0.1:6385`);
+    console.log(`  - Redis URL: ${config.REDIS_URL}`);
     console.log(`  - Message Limit per Group: ${MESSAGE_LIMIT}`);
     console.log(`  - Worker Concurrency: ${WORKER_CONCURRENCY}`);
     console.log(`  - Groups to backfill: ${groupIds.join(', ')}\n`);
@@ -87,7 +87,7 @@ async function main(groupIds: string[]) {
 
     // Initialize queue manager
     console.log('⚙️  Initializing BullMQ queues...');
-    const queueManager = new GroupMeQueueManager('redis://127.0.0.1:6385');
+    const queueManager = new GroupMeQueueManager(config.REDIS_URL);
     console.log('✅ Queues initialized\n');
 
     // Initialize workers

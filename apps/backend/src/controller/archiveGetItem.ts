@@ -1,20 +1,23 @@
 import { FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import type { ArchiveItem } from '../types/archive';
+import { getMessagesCollectionName } from '../utils/groupmeSchema.js';
 
-// Zod schema to validate collection name
+// Zod schema to validate the requested group.
+// The archived_messages collection is derived from the group ID rather than
+// supplied by the caller, since multiple groups can hash into one collection.
 const querySchema = z.object({
-    collection: z
-        .enum(['archived_messages1', 'archived_messages2'])
-        .default('archived_messages2'),
+    group_id: z.string().min(1, 'group_id is required'),
 });
 
 type QueryParams = z.infer<typeof querySchema>;
 
 /**
- * Get the next unprocessed item from the archive
- * @param req - Fastify request object
- * @param reply - Fastify reply object
+ * Get the next unprocessed item from the archive for a given GroupMe group.
+ *
+ * @param {FastifyRequest} req - Fastify request object carrying a `group_id` query parameter.
+ * @param {FastifyReply} reply - Fastify reply object.
+ * @returns {Promise<ArchiveItem>} The oldest un-ingested, non-system message for the group.
  */
 export async function archiveItemHandler(
     req: FastifyRequest<{ Querystring: QueryParams }>,
@@ -32,22 +35,13 @@ export async function archiveItemHandler(
         });
     }
 
-    const { collection } = validationResult.data;
-
-    let group_id = '0';
-
-    if (collection === 'archived_messages2') {
-        group_id = '98899089';
-    } else if (collection === 'archived_messages1') {
-        group_id = '60823944';
-    }
+    const { group_id } = validationResult.data;
 
     try {
-        if (group_id === null || group_id === undefined || group_id === '0') {
-            return reply.code(400).send({
-                error: 'Invalid collection specified',
-            });
-        }
+        // Derive the shard that holds this group's messages. Groups are
+        // hash-distributed across the archived_messages collections, so the
+        // group ID is the only reliable way to locate them.
+        const collection = getMessagesCollectionName(group_id);
 
         // Find the next item that hasn't been ingested yet which is not a system message
         // Sort by created_at and _id to ensure consistent ordering

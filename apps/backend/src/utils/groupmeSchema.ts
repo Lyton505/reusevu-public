@@ -30,6 +30,26 @@ export const COLLECTIONS = {
 // ==================== Collection Type Helpers ====================
 
 /**
+ * Determines which archived_messages collection holds a group's messages.
+ *
+ * Groups are hash-distributed across the two collections, so more than one
+ * group can share a collection. The mapping is one-way: a collection name
+ * alone never identifies a group.
+ *
+ * @param {string} group_id - The GroupMe group ID.
+ * @returns {ArchivedMessagesCollection} The collection name holding that group's messages.
+ */
+export function getMessagesCollectionName(
+    group_id: string
+): ArchivedMessagesCollection {
+    // Simple hash: if group_id's first character code is even, use collection 1, else 2
+    const hash = group_id.charCodeAt(0);
+    return hash % 2 === 0
+        ? COLLECTIONS.ARCHIVED_MESSAGES_1
+        : COLLECTIONS.ARCHIVED_MESSAGES_2;
+}
+
+/**
  * Gets typed collection references for GroupMe data
  */
 export class GroupMeCollections {
@@ -72,11 +92,7 @@ export class GroupMeCollections {
      * @returns The collection name (archived_messages1 or archived_messages2)
      */
     getMessagesCollectionName(group_id: string): ArchivedMessagesCollection {
-        // Simple hash: if group_id's first character code is even, use collection 1, else 2
-        const hash = group_id.charCodeAt(0);
-        return hash % 2 === 0
-            ? COLLECTIONS.ARCHIVED_MESSAGES_1
-            : COLLECTIONS.ARCHIVED_MESSAGES_2;
+        return getMessagesCollectionName(group_id);
     }
 }
 

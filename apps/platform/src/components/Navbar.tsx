@@ -11,11 +11,13 @@ import {
     X,
     CirclePlus,
     LogOut,
+    Users,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useFavorites } from '@/context/FavoritesContext';
 import { SearchBar } from './SearchBar';
 import { MobileSearchBar } from './MobileSearchBar';
+import { MARKETPLACE_GROUP_JOIN_URL } from '@/lib/constants/groupme';
 
 /**
  * Main navigation bar for the platform
@@ -82,6 +84,18 @@ export function Navbar() {
                             >
                                 <HelpCircle className="h-6 w-6" />
                             </Link> */}
+                            <a
+                                href={MARKETPLACE_GROUP_JOIN_URL}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="flex items-center gap-2 px-3 py-2 rounded-lg border border-[#b68c3d] text-[#b68c3d] hover:bg-[#b68c3d]/10 transition-colors"
+                                aria-label="Join the ReUseVU Marketplace GroupMe"
+                            >
+                                <Users className="h-5 w-5" />
+                                <span className="hidden lg:inline whitespace-nowrap">
+                                    Join GroupMe
+                                </span>
+                            </a>
                             <Link
                                 href="/profile"
                                 className="p-2 rounded-full hover:bg-gray-100"
@@ -159,6 +173,16 @@ export function Navbar() {
                                 </div>
                                 <span className="text-lg">Cart</span>
                             </Link>
+                            <a
+                                href={MARKETPLACE_GROUP_JOIN_URL}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="flex items-center gap-3 py-4 px-6 hover:bg-gray-50 border-b border-gray-200"
+                                onClick={() => setIsMobileMenuOpen(false)}
+                            >
+                                <Users className="h-6 w-6 text-[#CFAE70]" />
+                                <span className="text-lg">Join GroupMe</span>
+                            </a>
                             <Link
                                 href="/profile"
                                 className="flex items-center gap-3 py-4 px-6 hover:bg-gray-50 border-b border-gray-200"

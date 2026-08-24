@@ -46,7 +46,6 @@ if (!config.POLLING_ENABLED) {
 }
 
 const POLLING_INTERVAL = config.POLLING_INTERVAL;
-const WORKER_CONCURRENCY = 1; // Low concurrency for polling
 
 // Determine which groups to poll
 // Priority: 1. Command line args, 2. POLLING_GROUP_IDS env var
@@ -55,6 +54,10 @@ const GROUP_IDS =
     cmdLineGroupIds.length > 0
         ? cmdLineGroupIds
         : config.POLLING_GROUP_IDS || [];
+
+// One concurrency slot per group, so groups poll in parallel rather than
+// queueing behind one another.
+const WORKER_CONCURRENCY = Math.max(1, GROUP_IDS.length);
 
 // ==================== Logger Setup ====================
 
@@ -190,12 +193,14 @@ async function main() {
         pollingQueue: queueManager.polling,
         pollingInterval: POLLING_INTERVAL,
         concurrency: WORKER_CONCURRENCY,
+        groupCount: GROUP_IDS.length,
     });
     logger.info(
         {
             queue: 'groupme.polling',
             concurrency: WORKER_CONCURRENCY,
-            rateLimit: `3/min`,
+            groups: GROUP_IDS.length,
+            rateLimit: `${3 * Math.max(1, GROUP_IDS.length)}/min`,
             interval: `${POLLING_INTERVAL}ms`,
         },
         'Polling worker started'

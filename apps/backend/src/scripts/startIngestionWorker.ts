@@ -80,8 +80,93 @@ function sleep(ms: number): Promise<void> {
 }
 
 /**
- * Scan archive collections for unprocessed messages and enqueue them
- * @returns Number of messages enqueued
+ * Scan a single archive collection for unprocessed messages and enqueue them.
+ *
+ * @param {Db} db - Connected Mongo database handle.
+ * @param {IngestionQueueManager} queueManager - Queue manager used to enqueue listing jobs.
+ * @param {Logger} logger - Pino logger instance.
+ * @param {ArchivedMessagesCollection} collectionName - Archive collection to scan.
+ * @param {number} limit - Maximum number of messages to enqueue from this collection.
+ * @param {string[]} excludeIds - Message IDs already enqueued this cycle, skipped by the query.
+ * @returns {Promise<string[]>} IDs of the messages enqueued from this collection.
+ */
+async function enqueueFromCollection(
+    db: Db,
+    queueManager: IngestionQueueManager,
+    logger: Logger,
+    collectionName: ArchivedMessagesCollection,
+    limit: number,
+    excludeIds: string[]
+): Promise<string[]> {
+    if (limit <= 0) {
+        return [];
+    }
+
+    const archiveCollection = db.collection(collectionName);
+
+    // Build query filter
+    const filter: Record<string, unknown> = {
+        system: false,
+        $or: [{ ingested: { $exists: false } }, { ingested: false }],
+    };
+
+    // Optional: Filter by specific group IDs if configured
+    if (config.INGESTION_GROUP_IDS && config.INGESTION_GROUP_IDS.length > 0) {
+        filter.group_id = { $in: config.INGESTION_GROUP_IDS };
+    }
+
+    // Messages are only marked ingested once the worker processes them, so a
+    // second pass over the same collection would otherwise re-read the rows
+    // the first pass just enqueued.
+    if (excludeIds.length > 0) {
+        filter._id = { $nin: excludeIds };
+    }
+
+    // Find unprocessed messages
+    const unprocessedMessages = await archiveCollection
+        .find(filter)
+        .sort({ created_at: 1, _id: 1 })
+        .limit(limit)
+        .project({ _id: 1, group_id: 1 })
+        .toArray();
+
+    if (unprocessedMessages.length === 0) {
+        logger.debug({ collection: collectionName }, 'No unprocessed messages');
+        return [];
+    }
+
+    // Enqueue jobs
+    const items = unprocessedMessages.map((msg) => ({
+        groupId: msg.group_id as string,
+        messageId: msg._id as string,
+        archiveCollection: collectionName,
+    }));
+
+    await queueManager.listings.addBulk(items);
+
+    logger.info(
+        { collection: collectionName, enqueued: items.length },
+        'Enqueued messages'
+    );
+
+    return items.map((item) => item.messageId);
+}
+
+/**
+ * Scan archive collections for unprocessed messages and enqueue them.
+ *
+ * Each collection receives its own share of the batch. Scanning collections in
+ * order against a single shared budget let a backlog in an earlier collection
+ * consume the whole batch every cycle, indefinitely starving the groups whose
+ * messages hash into a later one. Capacity left unused by a quiet collection is
+ * redistributed so a single busy collection can still use the full batch.
+ *
+ * @param {Db} db - Connected Mongo database handle.
+ * @param {IngestionQueueManager} queueManager - Queue manager used to enqueue listing jobs.
+ * @param {Logger} logger - Pino logger instance.
+ * @param {number} batchSize - Total messages to enqueue across all collections this cycle.
+ * @param {ArchivedMessagesCollection[]} collections - Archive collections to scan.
+ * @returns {Promise<number>} Number of messages enqueued.
  */
 async function syncArchiveItems(
     db: Db,
@@ -90,58 +175,47 @@ async function syncArchiveItems(
     batchSize: number,
     collections: ArchivedMessagesCollection[]
 ): Promise<number> {
+    if (collections.length === 0) {
+        return 0;
+    }
+
+    const enqueuedIds = new Map<ArchivedMessagesCollection, string[]>();
     let totalEnqueued = 0;
 
+    // Pass 1: fair share, so no collection can be starved by another.
+    const fairShare = Math.max(1, Math.floor(batchSize / collections.length));
+
     for (const collectionName of collections) {
-        if (totalEnqueued >= batchSize) break;
-
-        const archiveCollection = db.collection(collectionName);
-        const remaining = batchSize - totalEnqueued;
-
-        // Build query filter
-        const filter: Record<string, unknown> = {
-            system: false,
-            $or: [{ ingested: { $exists: false } }, { ingested: false }],
-        };
-
-        // Optional: Filter by specific group IDs if configured
-        if (
-            config.INGESTION_GROUP_IDS &&
-            config.INGESTION_GROUP_IDS.length > 0
-        ) {
-            filter.group_id = { $in: config.INGESTION_GROUP_IDS };
-        }
-
-        // Find unprocessed messages
-        const unprocessedMessages = await archiveCollection
-            .find(filter)
-            .sort({ created_at: 1, _id: 1 })
-            .limit(remaining)
-            .project({ _id: 1, group_id: 1 })
-            .toArray();
-
-        if (unprocessedMessages.length === 0) {
-            logger.debug(
-                { collection: collectionName },
-                'No unprocessed messages'
-            );
-            continue;
-        }
-
-        // Enqueue jobs
-        const items = unprocessedMessages.map((msg) => ({
-            groupId: msg.group_id as string,
-            messageId: msg._id as string,
-            archiveCollection: collectionName,
-        }));
-
-        await queueManager.listings.addBulk(items);
-        totalEnqueued += items.length;
-
-        logger.info(
-            { collection: collectionName, enqueued: items.length },
-            'Enqueued messages'
+        const ids = await enqueueFromCollection(
+            db,
+            queueManager,
+            logger,
+            collectionName,
+            Math.min(fairShare, batchSize - totalEnqueued),
+            []
         );
+        enqueuedIds.set(collectionName, ids);
+        totalEnqueued += ids.length;
+    }
+
+    // Pass 2: hand leftover capacity to collections that filled their share,
+    // since those are the ones likely to have more waiting.
+    for (const collectionName of collections) {
+        const remaining = batchSize - totalEnqueued;
+        if (remaining <= 0) break;
+
+        const alreadyEnqueued = enqueuedIds.get(collectionName) ?? [];
+        if (alreadyEnqueued.length < fairShare) continue;
+
+        const ids = await enqueueFromCollection(
+            db,
+            queueManager,
+            logger,
+            collectionName,
+            remaining,
+            alreadyEnqueued
+        );
+        totalEnqueued += ids.length;
     }
 
     return totalEnqueued;

@@ -5,22 +5,18 @@
  * Fetches a single unprocessed archive item and enqueues it for the ingestion worker.
  * Useful for testing the ingestion pipeline with a single message.
  *
+ * The archived_messages collection is derived from the group ID, since
+ * multiple groups can hash into the same collection.
+ *
  * Usage:
- *   tsx src/scripts/testIngestionSingle.ts [--collection=archived_messages2] [--group-id=98899089] [--dry-run]
+ *   tsx src/scripts/testIngestionSingle.ts --group-id=98899089 [--dry-run]
  *
  * Examples:
- *   # Enqueue one item from archived_messages2 (default)
- *   tsx src/scripts/testIngestionSingle.ts
- *
- *   # Enqueue from archived_messages1
- *   tsx src/scripts/testIngestionSingle.ts --collection=archived_messages1
- *
- *   # Specify a different group ID
- *   tsx src/scripts/testIngestionSingle.ts --group-id=60823944
+ *   # Enqueue one item for a group
+ *   tsx src/scripts/testIngestionSingle.ts --group-id=98899089
  *
  *   # Dry run - just show the item without enqueuing
- *
- *   tsx src/scripts/testIngestionSingle.ts --dry-run
+ *   tsx src/scripts/testIngestionSingle.ts --group-id=60823944 --dry-run
  */
 
 import { MongoClient } from 'mongodb';
@@ -30,6 +26,7 @@ import { config } from '../config/env.js';
 import { IngestionQueueManager } from '../workers/queues/ingestion.js';
 import type { ArchiveItem } from '../types/archive.js';
 import type { ArchivedMessagesCollection } from '../types/groupme.js';
+import { getMessagesCollectionName } from '../utils/groupmeSchema.js';
 
 // ==================== Configuration ====================
 
@@ -47,16 +44,21 @@ const getArg = (name: string, defaultValue: string): string => {
     return defaultValue;
 };
 
-const collection = getArg(
-    'collection',
-    'archived_messages2'
-) as ArchivedMessagesCollection;
 const isDryRun = getFlag('dry-run');
 
-// Default group IDs based on collection
-const defaultGroupId =
-    collection === 'archived_messages2' ? '98899089' : '60823944';
-const groupId = getArg('group-id', defaultGroupId);
+const groupId = getArg('group-id', '');
+
+if (!groupId) {
+    console.error('Error: --group-id is required');
+    console.error(
+        'Usage: tsx src/scripts/testIngestionSingle.ts --group-id=<id> [--dry-run]'
+    );
+    process.exit(1);
+}
+
+// Derive the shard holding this group's messages instead of accepting it
+// from the caller, so the collection can never disagree with the group.
+const collection: ArchivedMessagesCollection = getMessagesCollectionName(groupId);
 
 // ==================== Main ====================
 
