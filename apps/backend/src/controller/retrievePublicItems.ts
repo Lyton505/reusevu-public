@@ -2,7 +2,7 @@ import { FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import type { PublicListingItem } from '../types/archive';
 import { getSignedListingImages } from '../services/s3.js';
-import { getListingAgeCutoffSeconds } from '../utils/listingAge.js';
+import { buildListingAgeClause } from '../utils/listingAge.js';
 import type {
     ListingsResponse,
     ListingQueryParams,
@@ -61,7 +61,9 @@ export async function getPublicItems(req: FastifyRequest, reply: FastifyReply) {
             $or: [{ intent: 'sell' }, { category: 'sell' }],
             listing_img_s3_keys: { $exists: true, $ne: [] },
             status: 'active', // Exclude sold items
-            created_at: { $gte: getListingAgeCutoffSeconds() }, // Hide stale listings
+            // Hide stale listings. Nested under $and because the free-items
+            // filter below reassigns filter.$or.
+            $and: [buildListingAgeClause()],
         };
 
         // Category filter (if not 'all')
