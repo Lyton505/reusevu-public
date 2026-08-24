@@ -43,8 +43,12 @@ COPY --from=builder /repo/packages ./packages
 # Install ALL deps (including dev) to run scripts with tsx
 RUN pnpm install --frozen-lockfile --filter ./apps/backend... --ignore-scripts
 
-# Install Doppler CLI
-RUN wget -q -t3 'https://packages.doppler.com/public/cli/rsa.8004D9FF50437357.key' -O /etc/apk/keys/cli@doppler-8004D9FF50437357.rsa.pub && \
+# Install Doppler CLI.
+# Fetched with curl rather than busybox wget, which times out against the
+# Doppler package host even though the same request succeeds with curl from
+# the identical container.
+RUN apk add --no-cache curl && \
+    curl -fsSL 'https://packages.doppler.com/public/cli/rsa.8004D9FF50437357.key' -o /etc/apk/keys/cli@doppler-8004D9FF50437357.rsa.pub && \
     echo 'https://packages.doppler.com/public/cli/alpine/any-version/main' | tee -a /etc/apk/repositories && \
     apk add --no-cache doppler=3.75.1
 
