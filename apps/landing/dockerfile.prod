@@ -4,7 +4,10 @@
 FROM node:20-alpine AS builder
 WORKDIR /repo
 
-RUN wget -q -t3 'https://packages.doppler.com/public/cli/rsa.8004D9FF50437357.key' -O /etc/apk/keys/cli@doppler-8004D9FF50437357.rsa.pub && \
+# Fetched with curl rather than busybox wget, which times out against the
+# Doppler package host even though the same request succeeds with curl.
+RUN apk add --no-cache curl && \
+    curl -fsSL 'https://packages.doppler.com/public/cli/rsa.8004D9FF50437357.key' -o /etc/apk/keys/cli@doppler-8004D9FF50437357.rsa.pub && \
     echo 'https://packages.doppler.com/public/cli/alpine/any-version/main' | tee -a /etc/apk/repositories && \
     apk add doppler=3.75.1
 
@@ -69,7 +72,10 @@ RUN pnpm install --prod --frozen-lockfile --filter ./apps/landing... --ignore-sc
 WORKDIR /app/apps/landing
 
 # Install Doppler CLI
-RUN wget -q -t3 'https://packages.doppler.com/public/cli/rsa.8004D9FF50437357.key' -O /etc/apk/keys/cli@doppler-8004D9FF50437357.rsa.pub && \
+# Fetched with curl rather than busybox wget, which times out against the
+# Doppler package host even though the same request succeeds with curl.
+RUN apk add --no-cache curl && \
+    curl -fsSL 'https://packages.doppler.com/public/cli/rsa.8004D9FF50437357.key' -o /etc/apk/keys/cli@doppler-8004D9FF50437357.rsa.pub && \
     echo 'https://packages.doppler.com/public/cli/alpine/any-version/main' | tee -a /etc/apk/repositories && \
     apk add doppler=3.75.1
 
