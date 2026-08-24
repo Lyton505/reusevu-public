@@ -3,6 +3,7 @@ import type { PublicListingItem } from '../types/archive';
 import { getSignedListingImages } from '../services/s3.js';
 import type { Listing, ListingCondition } from '@reusevu/shared-types';
 import { maskPersonalEmails } from '../utils/maskEmail.js';
+import { getListingAgeCutoffSeconds } from '../utils/listingAge.js';
 
 /**
  * Query parameters for seller listings
@@ -66,6 +67,8 @@ export async function getSellerListings(
         const filter = {
             user_id: firebaseUid,
             status: 'active' as const,
+            // Hide stale listings, matching the feeds
+            created_at: { $gte: getListingAgeCutoffSeconds() },
         };
 
         req.server.log.debug(

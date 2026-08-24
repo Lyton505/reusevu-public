@@ -11,6 +11,7 @@ import { getCached, setCached, invalidateCache } from '../../utils/redis.js';
 import { logger } from 'src/utils/logger.js';
 import { getSignedListingImages } from '../../services/s3.js';
 import { maskPersonalEmails } from '../../utils/maskEmail.js';
+import { getListingAgeCutoffSeconds } from '../../utils/listingAge.js';
 
 const favoritesRoutes: FastifyPluginAsync = async (fastify) => {
     // Require authentication and verification for all favorites routes
@@ -57,6 +58,9 @@ const favoritesRoutes: FastifyPluginAsync = async (fastify) => {
                 .find({
                     _id: { $in: user.favorites },
                     status: 'active', // Only include active listings, automatically remove sold ones
+                    // Hide stale listings, so a saved item does not outlive
+                    // what the feeds and detail page will show
+                    created_at: { $gte: getListingAgeCutoffSeconds() },
                 })
                 .toArray();
 

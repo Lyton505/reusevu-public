@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { PublicListingItem } from '../types/archive';
 import { getSignedListingImages } from '../services/s3.js';
 import type { ListingsResponse } from '@reusevu/shared-types';
+import { getListingAgeCutoffSeconds } from '../utils/listingAge.js';
 import {
     getCached,
     setCached,
@@ -86,6 +87,7 @@ export async function getAuthenticatedListings(
             $or: [{ intent: 'sell' }, { category: 'sell' }],
             listing_img_s3_keys: { $exists: true, $ne: [] },
             status: { $ne: 'sold' }, // Filter out sold listings
+            created_at: { $gte: getListingAgeCutoffSeconds() }, // Hide stale listings
         };
 
         // Direct/Verified filter - only show listings with source_id starting with "98"

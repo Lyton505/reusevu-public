@@ -18,6 +18,7 @@ import {
 import { generateCloudFrontSignedUrl } from './s3.js';
 import type { Listing } from '@reusevu/shared-types';
 import type { SearchResponse, AutocompleteResult } from '../types/search.js';
+import { getListingAgeCutoffSeconds } from '../utils/listingAge.js';
 
 // ==================== Types ====================
 
@@ -93,6 +94,9 @@ function buildFilterString(
 
     // Image filter - only show items with images
     filterParts.push(`image_s3_keys IS NOT EMPTY`);
+
+    // Age filter - hide listings older than the visibility window
+    filterParts.push(`created_at >= ${getListingAgeCutoffSeconds()}`);
 
     // Direct/Verified filter - only show listings with source_id starting with "98"
     if (sortBy === 'direct') {
@@ -277,7 +281,7 @@ export async function getAutocompleteSuggestions(
             'image_s3_keys',
             'status',
         ],
-        filter: "status = 'active' AND intent = 'sell' AND image_s3_keys IS NOT EMPTY",
+        filter: `status = 'active' AND intent = 'sell' AND image_s3_keys IS NOT EMPTY AND created_at >= ${getListingAgeCutoffSeconds()}`,
     });
 
     const suggestions: AutocompleteResult[] = searchResults.hits.map(

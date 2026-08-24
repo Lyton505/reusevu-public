@@ -4,6 +4,7 @@ import type { PublicListingItem } from '../types/archive';
 import { getSignedListingImages } from '../services/s3.js';
 import type { ListingDetailResponse } from '@reusevu/shared-types';
 import { maskPersonalEmails } from '../utils/maskEmail.js';
+import { getListingAgeCutoffSeconds } from '../utils/listingAge.js';
 
 /**
  * Params schema for listing detail route
@@ -43,6 +44,8 @@ export async function getAuthenticatedListingById(
                 source_id: id,
                 hide: { $ne: true },
                 $or: [{ intent: 'sell' }, { category: 'sell' }],
+                // Stale listings are treated as gone, matching the feeds
+                created_at: { $gte: getListingAgeCutoffSeconds() },
             });
 
         if (!item) {
