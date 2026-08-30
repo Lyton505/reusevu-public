@@ -89,6 +89,20 @@ export function notifyVerificationRequested(email: string, ip?: string): void {
     });
 }
 
+export function notifyVerificationEmailAccepted(email: string): void {
+    notifyDiscord('email.verification.accepted', 'info', 'webhook_1', {
+        email,
+        provider: 'zeptomail',
+    });
+}
+
+export function notifyVerificationEmailFailed(email: string): void {
+    notifyDiscord('email.verification.failed', 'critical', 'webhook_1', {
+        email,
+        provider: 'zeptomail',
+    });
+}
+
 export function notifyVerificationSuccess(
     email: string,
     firebaseUid: string,

@@ -2,7 +2,11 @@
 import { SendMailClient } from 'zeptomail';
 import { config } from '../config/env.js';
 import { logger } from 'src/utils/logger.js';
-import { notifyGeneralEvent } from '../utils/discordWebhook.js';
+import {
+    notifyGeneralEvent,
+    notifyVerificationEmailAccepted,
+    notifyVerificationEmailFailed,
+} from '../utils/discordWebhook.js';
 
 /**
  * ZeptoMail client configuration
@@ -84,9 +88,11 @@ ReuseVU
         }
 
         await zeptoMailClient.sendMail(emailPayload);
+        notifyVerificationEmailAccepted(email);
     } catch (error) {
         // Log the error but don't expose details to the caller
         logger.error({ err: error }, 'Failed to send PIN email');
+        notifyVerificationEmailFailed(email);
         throw new Error('Failed to send verification email');
     }
 }

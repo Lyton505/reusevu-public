@@ -235,6 +235,7 @@ async function handlePinRequest(
 
         // Send email if email is available
         if (kind === 'email' && email) {
+            notifyVerificationRequested(identifier);
             try {
                 logger.debug(
                     { email, pin },
@@ -273,6 +274,7 @@ async function handlePinRequest(
 
     // Send email if email is available
     if (kind === 'email' && email) {
+        notifyVerificationRequested(identifier);
         try {
             await sendPinEmail(email, pin);
         } catch (error) {
@@ -280,9 +282,6 @@ async function handlePinRequest(
             reply.log.error({ err: error }, 'Failed to send PIN email');
         }
     }
-
-    // Notify Discord about verification request
-    notifyVerificationRequested(identifier);
 
     // Always return success to avoid user enumeration
     return reply.status(200).send({ ok: true });
