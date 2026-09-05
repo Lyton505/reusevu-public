@@ -30,7 +30,6 @@ import type {
     VisionLabel,
     CombinedIngestionJobPayload,
 } from '../types/ingestion.js';
-import type { GroupMeAttachment } from '../types/groupme.js';
 import type { DirectListingJobPayload } from '@reusevu/shared-types';
 
 import { IngestionCollections } from '../utils/ingestionSchema.js';
@@ -62,6 +61,10 @@ import {
     notifyRekognitionRejected,
 } from '../utils/discordWebhook.js';
 import { processDirectListing } from './directListingProcessor.js';
+import {
+    findAdjacentImageMessage,
+    getArchivedMessageImageUrls,
+} from '../utils/adjacentMessageImages.js';
 
 // ==================== Worker Configuration ====================
 
@@ -76,21 +79,6 @@ export interface IngestionWorkerConfig {
 }
 
 // ==================== Helper Functions ====================
-
-/**
- * Extract image URLs from GroupMe attachments
- */
-function extractImageUrls(
-    attachments: GroupMeAttachment[] | undefined
-): string[] {
-    if (!attachments || !Array.isArray(attachments)) {
-        return [];
-    }
-
-    return attachments
-        .filter((att) => att.type === 'image' && att.url)
-        .map((att) => att.url!);
-}
 
 /**
  * Generate unique worker ID
@@ -272,12 +260,39 @@ export function createIngestionWorker(
                 // ==================== STEP 2: Extract Image URLs ====================
                 await job.updateProgress(20);
 
-                const imageUrls = extractImageUrls(
-                    archiveItem.raw?.attachments as GroupMeAttachment[]
-                );
+                let imageUrls = getArchivedMessageImageUrls(archiveItem);
+                let imageSourceMessageId = archiveItem._id;
+
+                if (archiveItem.text?.trim() && imageUrls.length === 0) {
+                    const adjacentImageMessage = await findAdjacentImageMessage(
+                        archiveCollection,
+                        archiveItem
+                    );
+
+                    if (adjacentImageMessage) {
+                        imageUrls =
+                            getArchivedMessageImageUrls(adjacentImageMessage);
+                        imageSourceMessageId = adjacentImageMessage._id;
+
+                        jobLogger.info(
+                            {
+                                image_source_message_id: imageSourceMessageId,
+                                image_count: imageUrls.length,
+                                separation_seconds: Math.abs(
+                                    adjacentImageMessage.created_at -
+                                        archiveItem.created_at
+                                ),
+                            },
+                            'adjacent_image_message_paired'
+                        );
+                    }
+                }
 
                 jobLogger.info(
-                    { image_count: imageUrls.length },
+                    {
+                        image_count: imageUrls.length,
+                        image_source_message_id: imageSourceMessageId,
+                    },
                     'extracted_images'
                 );
 
