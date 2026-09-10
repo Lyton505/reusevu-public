@@ -1,4 +1,4 @@
-import { HomeClient } from '@/components/HomeClient';
+import { HomeClient, type ListingsLoadError } from '@/components/HomeClient';
 import { serverApiClient } from '@/lib/serverApiClient';
 import type { ProductCategorySlug } from '@/lib/constants/categories';
 import type { SortOption } from '@/components/SortDropdown';
@@ -41,6 +41,7 @@ export default async function Home({
             hasMore: false,
         },
     };
+    let loadError: ListingsLoadError | null = null;
 
     try {
         const queryParams = new URLSearchParams({
@@ -57,10 +58,17 @@ export default async function Home({
         if (response.ok) {
             listings = await response.json();
         } else {
-            // console.error('Failed to fetch listings:', response.status);
+            loadError =
+                response.status === 401 || response.status === 403
+                    ? 'authentication'
+                    : 'unavailable';
+            console.error('Failed to fetch listings', {
+                status: response.status,
+            });
         }
     } catch (error) {
-        // console.error('Error fetching listings:', error);
+        loadError = 'unavailable';
+        console.error('Error fetching listings', error);
     }
 
     return (
@@ -71,6 +79,7 @@ export default async function Home({
             sortBy={sortBy}
             totalPages={listings.pagination.totalPages}
             total={listings.pagination.total}
+            loadError={loadError}
         />
     );
 }

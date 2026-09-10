@@ -51,6 +51,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // Refresh the token every 25 minutes (Firebase tokens expire after 60 min)
         const TOKEN_REFRESH_INTERVAL = 25 * 60 * 1000;
 
+        const getTokenCookie = () =>
+            document.cookie
+                .split('; ')
+                .find((cookie) => cookie.startsWith('firebase-token='))
+                ?.slice('firebase-token='.length);
+
         let refreshInterval: ReturnType<typeof setInterval> | null = null;
 
         // Subscribe to auth state changes
@@ -68,7 +74,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             if (user) {
                 try {
                     const token = await user.getIdToken();
+                    const previousToken = getTokenCookie();
                     document.cookie = `firebase-token=${token}; path=/; max-age=${COOKIE_MAX_AGE}; SameSite=Strict`;
+
+                    // The initial server render may have used an expired token
+                    // from this longer-lived cookie. Once Firebase has refreshed
+                    // it, repeat the server render without requiring a manual
+                    // browser refresh.
+                    if (previousToken !== token) {
+                        router.refresh();
+                    }
 
                     // Set Amplitude user ID with Firebase UID
                     amplitude.setUserId(user.uid);
@@ -115,7 +130,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             unsubscribe();
             if (refreshInterval) clearInterval(refreshInterval);
         };
-    }, []);
+    }, [router]);
 
     /**
      * Sign in with Google popup

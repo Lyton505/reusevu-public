@@ -33,19 +33,13 @@ export async function serverApiClient(
         // console.log('[Server API] No auth token available');
     }
 
-    const startTime = Date.now();
     const response = await fetch(`${API_BASE_URL}${endpoint}`, {
         ...options,
         headers,
-        // Enable Next.js caching - controlled by page-level revalidate
-        // Defaults to page's revalidate setting (e.g., 60 seconds)
-        cache: options.cache || 'force-cache',
+        // Authenticated responses should not outlive the token used to fetch them.
+        // The listings API already has its own short-lived Redis cache.
+        cache: options.cache || 'no-store',
     });
-
-    // const duration = Date.now() - startTime;
-    // console.log(
-    //     `[Server API] ${response.status} ${options.method || 'GET'} ${endpoint} (${duration}ms)`
-    // );
 
     // if (!response.ok) {
     //     console.error(

@@ -10,6 +10,8 @@ interface ListingsGridProps {
     isLoading?: boolean;
     isEmpty?: boolean;
     onViewAll?: () => void;
+    loadError?: 'authentication' | 'unavailable' | null;
+    onRetry?: () => void;
 }
 
 /**
@@ -136,6 +138,41 @@ function EmptyState({ onViewAll }: { onViewAll?: () => void }) {
     );
 }
 
+function LoadError({
+    type,
+    onRetry,
+}: {
+    type: 'authentication' | 'unavailable';
+    onRetry?: () => void;
+}) {
+    const authenticationError = type === 'authentication';
+
+    return (
+        <div className="col-span-full flex flex-col items-center justify-center py-16 px-4">
+            <div className="text-center max-w-md">
+                <h3 className="text-xl font-semibold text-gray-900 mb-2">
+                    {authenticationError
+                        ? 'Reconnecting to the marketplace'
+                        : 'Marketplace temporarily unavailable'}
+                </h3>
+                <p className="text-gray-600 mb-6">
+                    {authenticationError
+                        ? 'Your session is being refreshed. Try loading the listings again.'
+                        : 'We could not load the listings. Please try again in a moment.'}
+                </p>
+                {onRetry && (
+                    <button
+                        onClick={onRetry}
+                        className="px-6 py-2.5 bg-gray-900 text-white rounded-lg hover:bg-gray-800 transition-colors font-medium"
+                    >
+                        Try Again
+                    </button>
+                )}
+            </div>
+        </div>
+    );
+}
+
 /**
  * Grid component for displaying marketplace listings
  */
@@ -144,6 +181,8 @@ export function ListingsGrid({
     isLoading = false,
     isEmpty = false,
     onViewAll,
+    loadError,
+    onRetry,
 }: ListingsGridProps) {
     // Show loading state
     if (isLoading) {
@@ -152,6 +191,14 @@ export function ListingsGrid({
                 {Array.from({ length: 12 }).map((_, i) => (
                     <ListingCardSkeleton key={i} />
                 ))}
+            </div>
+        );
+    }
+
+    if (loadError) {
+        return (
+            <div className="grid grid-cols-1">
+                <LoadError type={loadError} onRetry={onRetry} />
             </div>
         );
     }

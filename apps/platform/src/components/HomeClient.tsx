@@ -12,6 +12,8 @@ import { useCallback } from 'react';
 import type { ProductCategorySlug } from '@/lib/constants/categories';
 import type { Listing } from '@reusevu/shared-types';
 
+export type ListingsLoadError = 'authentication' | 'unavailable';
+
 interface HomeClientProps {
     initialListings: Listing[];
     selectedCategory: ProductCategorySlug;
@@ -19,6 +21,7 @@ interface HomeClientProps {
     sortBy: SortOption;
     totalPages: number;
     total: number;
+    loadError: ListingsLoadError | null;
 }
 
 /**
@@ -32,6 +35,7 @@ export function HomeClient({
     sortBy,
     totalPages,
     total,
+    loadError,
 }: HomeClientProps) {
     const router = useRouter();
 
@@ -130,6 +134,10 @@ export function HomeClient({
         handleCategoryChange('all');
     }, [handleCategoryChange]);
 
+    const handleRetry = useCallback(() => {
+        router.refresh();
+    }, [router]);
+
     return (
         <>
             {/* Category Selector */}
@@ -183,6 +191,8 @@ export function HomeClient({
                     isLoading={false}
                     isEmpty={initialListings.length === 0}
                     onViewAll={handleViewAll}
+                    loadError={loadError}
+                    onRetry={handleRetry}
                 />
 
                 {/* Pagination */}
