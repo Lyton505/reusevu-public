@@ -93,7 +93,7 @@ export function matchSameItem(
         return 'text';
     }
 
-    if (a.price == null || a.price !== b.price) {
+    if ((a.price ?? null) === null || a.price !== b.price) {
         return null;
     }
 
@@ -292,7 +292,7 @@ export function selectImageMatchCandidates<T extends DuplicateCandidate>(
 ): T[] {
     return listings.filter(
         (listing) =>
-            listing.price != null &&
+            (listing.price ?? null) !== null &&
             listings.some(
                 (other) =>
                     other !== listing &&
