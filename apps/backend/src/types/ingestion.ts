@@ -40,6 +40,7 @@ export type IngestionStage =
     | 'empty_skipped'
     | 'llm_parse_error'
     | 'llm_invalid'
+    | 'duplicate_skipped'
     | 'listing_created';
 
 /**
@@ -50,6 +51,7 @@ export interface ArchiveItemWithIngestion extends ArchiveItem {
     ingested_stage?: IngestionStage;
     ingested_at?: string; // ISO timestamp
     ingested_by?: string; // Worker ID
+    duplicate_of?: string; // Listing this message was a cross-post of
 }
 
 // ==================== Dead Letter Queue ====================
@@ -214,9 +216,15 @@ export interface ListingDocument {
     status: 'active' | 'archived' | 'deleted';
     archived_at?: string;
 
+    // Moderation and duplicate suppression
+    hide?: boolean;
+    hideReason?: string;
+    duplicate_of?: string; // Earlier listing this one cross-posts
+
     // S3 and CloudFront
     listing_img_s3_keys?: string[]; // S3 keys for dynamic URL generation
     listing_img_urls?: string[]; // Deprecated: Pre-generated CloudFront URLs
+    image_hash?: string; // dHash of the first image, for duplicate matching
     last_url_refresh?: string; // Deprecated: Last refresh timestamp
 }
 
@@ -232,6 +240,7 @@ export interface IngestionResult {
         | 'system_message'
         | 'rekognition_reject'
         | 'llm_invalid'
+        | 'duplicate'
         | 'listing_created'
         | 'parse_error'
         | 'dead_letter';

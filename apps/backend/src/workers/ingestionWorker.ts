@@ -9,10 +9,11 @@
  * 3. Extract image URLs from attachments
  * 4. Run AWS Rekognition moderation (if text + images)
  * 5. Detect vision labels for LLM hints (if images)
- * 6. Run LLM classification
- * 7. Store LLM output for audit
- * 8. Upload images to S3 and generate CloudFront URLs (if images)
- * 9. Create listing document with S3 keys and URLs
+ * 6. Skip exact cross-posts of an existing listing (Redis text claim)
+ * 7. Run LLM classification and store the output for audit
+ * 8. Skip reworded cross-posts (same seller and price, plus title or photo)
+ * 9. Upload images to S3 and generate CloudFront URLs (if images)
+ * 10. Create listing document with S3 keys and URLs
  *
  * Idempotency: Uses atomic MongoDB updates with `ingested` flag to prevent
  * duplicate processing across workers and retries.
@@ -65,6 +66,12 @@ import {
     findAdjacentImageMessage,
     getArchivedMessageImageUrls,
 } from '../utils/adjacentMessageImages.js';
+import { fetchImageHash } from '../utils/imageHash.js';
+import {
+    buildFingerprintKey,
+    claimFingerprint,
+    findDuplicateListing,
+} from '../utils/listingDuplicates.js';
 
 // ==================== Worker Configuration ====================
 
@@ -79,6 +86,55 @@ export interface IngestionWorkerConfig {
 }
 
 // ==================== Helper Functions ====================
+
+/**
+ * Reports whether a listing is still visible to buyers, and so should keep
+ * suppressing cross-posts of it.
+ *
+ * A listing that does not exist yet is treated as listed: its job holds the
+ * claim and is still being classified.
+ *
+ * @param {IngestionCollections} collections - Ingestion collection accessors.
+ * @param {string} listingId - ID of the listing that owns a claim.
+ * @returns {Promise<boolean>} False only once the listing has been taken down.
+ */
+async function isListingStillListed(
+    collections: IngestionCollections,
+    listingId: string
+): Promise<boolean> {
+    const listing = await collections
+        .listings()
+        .findOne({ _id: listingId }, { projection: { status: 1, hide: 1 } });
+
+    if (!listing) return true;
+    return listing.status === 'active' && listing.hide !== true;
+}
+
+/**
+ * Closes out an archived message that cross-posts an existing listing.
+ *
+ * @param {Collection<ArchiveItemWithIngestion>} archiveCollection - The
+ *   archive shard holding the message.
+ * @param {string} messageId - ID of the duplicate message.
+ * @param {string} duplicateOf - ID of the listing it duplicates.
+ * @returns {Promise<void>} Resolves once the archive item is updated.
+ */
+async function markArchiveItemDuplicate(
+    archiveCollection: Collection<ArchiveItemWithIngestion>,
+    messageId: string,
+    duplicateOf: string
+): Promise<void> {
+    await archiveCollection.updateOne(
+        { _id: messageId },
+        {
+            $set: {
+                ingested_stage: 'duplicate_skipped',
+                ingested_at: new Date().toISOString(),
+                duplicate_of: duplicateOf,
+            },
+        }
+    );
+}
 
 /**
  * Generate unique worker ID
@@ -495,6 +551,31 @@ export function createIngestionWorker(
                     return { success: true, reason: 'llm_invalid' };
                 }
 
+                const listingId = generateListingId(group_id, message_id);
+
+                // Exact cross-posts are settled here, before paying for the
+                // LLM. The claim is atomic, so copies ingested concurrently
+                // from different groups cannot both become listings.
+                const textOwnerId = await claimFingerprint(
+                    redisConnection,
+                    buildFingerprintKey(archiveItem.user_id, messageText),
+                    listingId,
+                    (ownerId) => isListingStillListed(collections, ownerId)
+                );
+
+                if (textOwnerId) {
+                    jobLogger.info(
+                        { duplicate_of: textOwnerId, match: 'text' },
+                        'duplicate_skipped'
+                    );
+                    await markArchiveItemDuplicate(
+                        archiveCollection,
+                        message_id,
+                        textOwnerId
+                    );
+                    return { success: true, reason: 'duplicate' };
+                }
+
                 let llmResult;
                 try {
                     llmResult = await llmService.classifyMessage(
@@ -582,8 +663,6 @@ export function createIngestionWorker(
                 // ==================== STEP 6: Store LLM Output for Audit ====================
                 await job.updateProgress(80);
 
-                const listingId = generateListingId(group_id, message_id);
-
                 await collections.llmOutputs().updateOne(
                     { _id: listingId },
                     {
@@ -658,6 +737,52 @@ export function createIngestionWorker(
                     );
 
                     return { success: true, reason: 'llm_invalid' };
+                }
+
+                // Hash the first photo so a reworded cross-post of the same
+                // photo can still be matched. A failure here only weakens
+                // matching, so it must not fail the listing.
+                let imageHash: string | undefined;
+                if (imageUrls.length > 0) {
+                    try {
+                        imageHash = await fetchImageHash(imageUrls[0]);
+                    } catch (error) {
+                        jobLogger.warn(
+                            { error: (error as Error).message },
+                            'image_hash_failed_continuing'
+                        );
+                    }
+                }
+
+                // Reworded cross-posts slip past the text claim, so compare
+                // the classified title, price, and photo against the seller's
+                // recent listings before spending S3 uploads on a copy.
+                const itemOwner = await findDuplicateListing(
+                    collections.listings(),
+                    {
+                        _id: listingId,
+                        user_id: archiveItem.user_id,
+                        created_at: archiveItem.created_at,
+                        title:
+                            llmResult.output.title ||
+                            messageText.substring(0, 60),
+                        price: llmResult.output.price ?? null,
+                        original_text: messageText,
+                        image_hash: imageHash,
+                    }
+                );
+
+                if (itemOwner) {
+                    jobLogger.info(
+                        { duplicate_of: String(itemOwner._id), match: 'item' },
+                        'duplicate_skipped'
+                    );
+                    await markArchiveItemDuplicate(
+                        archiveCollection,
+                        message_id,
+                        String(itemOwner._id)
+                    );
+                    return { success: true, reason: 'duplicate' };
                 }
 
                 // Valid listing (buy or sell)
@@ -802,6 +927,7 @@ export function createIngestionWorker(
                                 listing_img_s3_keys: s3Keys,
                                 listing_img_urls: cloudFrontUrls,
                             }),
+                            ...(imageHash && { image_hash: imageHash }),
 
                             // Marketplace status
                             status: 'active',
