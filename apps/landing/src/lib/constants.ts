@@ -139,3 +139,98 @@ export const APP_BASE_URL = appConfig.platformBaseUrl;
 export function getCategoryUrl(slug: string): string {
     return `${APP_BASE_URL}?category=${slug}`;
 }
+
+/**
+ * Generates a platform search URL for a free-text query.
+ *
+ * @param {string} query - The text the visitor typed into the search bar.
+ * @returns {string} The platform search results URL.
+ */
+export function getSearchUrl(query: string): string {
+    return `${APP_BASE_URL}/search?q=${encodeURIComponent(query)}`;
+}
+
+/**
+ * Destinations on the platform that the landing page links to
+ */
+export const PLATFORM_LINKS = {
+    marketplace: APP_BASE_URL,
+    housing: `${APP_BASE_URL}/housing`,
+    sell: `${APP_BASE_URL}/add-listing`,
+    verify: `${APP_BASE_URL}/verify`,
+    terms: `${APP_BASE_URL}/terms`,
+    privacy: `${APP_BASE_URL}/privacy`,
+};
+
+/**
+ * Photo-led category card shown in the "Shop by category" section
+ */
+export interface CategoryFeature {
+    slug: string;
+    label: string;
+    note: string; // Handwritten sticky note copy
+    image: string;
+    alt: string;
+    tint: string; // Tailwind classes for the card and sticky note colors
+    noteTint: string;
+}
+
+/**
+ * Categories featured with photos on the landing page
+ */
+export const FEATURED_CATEGORIES: CategoryFeature[] = [
+    {
+        slug: 'furniture',
+        label: 'Furniture',
+        note: 'Make it yours',
+        image: '/landing/cat-furniture.jpg',
+        alt: 'Yellow armchair beside a floor lamp',
+        tint: 'bg-[#f6d7b8]',
+        noteTint: 'bg-[#ff8a4c] text-white',
+    },
+    {
+        slug: 'clothing',
+        label: 'Clothing',
+        note: 'Closet refresh',
+        image: '/landing/cat-clothing.jpg',
+        alt: 'Rack of colorful t-shirts',
+        tint: 'bg-[#f9d3e0]',
+        noteTint: 'bg-white text-gray-900',
+    },
+    {
+        slug: 'electronics',
+        label: 'Electronics',
+        note: 'Plug in for less',
+        image: '/landing/cat-electronics.jpg',
+        alt: 'Black headphones on a yellow background',
+        tint: 'bg-[#ffe27a]',
+        noteTint: 'bg-gray-900 text-[#ffe27a]',
+    },
+    {
+        slug: 'textbooks',
+        label: 'Textbooks',
+        note: 'Ace it, spend less',
+        image: '/landing/cat-textbooks.jpg',
+        alt: 'Open book next to a latte and glasses',
+        tint: 'bg-[#cfe8d5]',
+        noteTint: 'bg-[#2f7d4f] text-white',
+    },
+    {
+        slug: 'vehicles',
+        label: 'Bikes',
+        note: 'Beat the walk',
+        image: '/landing/cat-bikes.jpg',
+        alt: 'Road bike against a dark wall',
+        tint: 'bg-[#cde3f7]',
+        noteTint: 'bg-white text-gray-900',
+    },
+    {
+        slug: 'games',
+        label: 'Games',
+        note: 'Game night',
+        image: '/landing/cat-games.jpg',
+        alt: 'Arcade cabinets glowing under neon lights',
+        tint: 'bg-[#ddd3f7]',
+        noteTint: 'bg-[#d9f75c] text-gray-900',
+    },
+];

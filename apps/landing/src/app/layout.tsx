@@ -1,6 +1,6 @@
 import './globals.css';
 import type { Metadata } from 'next';
-import { Inter } from 'next/font/google';
+import { Caveat, Inter, Plus_Jakarta_Sans } from 'next/font/google';
 import { ReactNode } from 'react';
 import Script from 'next/script';
 
@@ -9,13 +9,26 @@ const inter = Inter({
     subsets: ['latin'],
 });
 
+const jakarta = Plus_Jakarta_Sans({
+    variable: '--font-jakarta',
+    subsets: ['latin'],
+    weight: ['600', '700', '800'],
+});
+
+const caveat = Caveat({
+    variable: '--font-caveat',
+    subsets: ['latin'],
+    weight: ['600', '700'],
+});
+
 export const metadata: Metadata = {
     metadataBase: new URL('https://reusevu.com'),
     title: {
         default: 'ReuseVU - Pre-Loved Items',
         template: '%s',
     },
-    description: 'Find and buy pre-loved items sold by students, for students.',
+    description:
+        'The student-run one stop shop for Vanderbilt: buy, sell, and find off-campus housing.',
     keywords: [
         'marketplace',
         'reuse',
@@ -73,7 +86,9 @@ export default function RootLayout({
 }>) {
     return (
         <html lang="en">
-            <body className={` ${inter.variable} antialiased`}>
+            <body
+                className={`${inter.variable} ${jakarta.variable} ${caveat.variable} antialiased`}
+            >
                 {children}
                 {/* toDo: use actual reuse vandy items */}
                 <Script

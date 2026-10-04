@@ -1,11 +1,13 @@
 import type { Metadata } from 'next';
 import { Navbar } from '@/components/Navbar';
-import { CategoryStrip } from '@/components/CategoryStrip';
-import { HeroTriad } from '@/components/HeroTriad';
-import { TrustSection } from '@/components/TrustSection';
-import { CategoryGrid } from '@/components/CategoryGrid';
-import { WhyReuseVU } from '@/components/WhyReuseVU';
+import { SectionTabs } from '@/components/SectionTabs';
+import { HeroShowcase } from '@/components/HeroShowcase';
+import { OneStopShop } from '@/components/OneStopShop';
+import { CategoryShowcase } from '@/components/CategoryShowcase';
 import { RecentListings } from '@/components/RecentListings';
+import { HousingSpotlight } from '@/components/HousingSpotlight';
+import { HowItWorks } from '@/components/HowItWorks';
+import { StudentRun } from '@/components/StudentRun';
 import { Footer } from '@/components/Footer';
 import type { RecentListingsResponse } from '@/types/listing';
 import { appConfig } from '@/lib/config';
@@ -14,11 +16,13 @@ import { appConfig } from '@/lib/config';
  * SEO metadata for landing page
  */
 export const metadata: Metadata = {
-    title: 'ReuseVU - Student Marketplace at Vanderbilt University',
+    title: 'ReuseVU - The One Stop Shop for Vanderbilt Students',
     description:
-        'Buy and sell textbooks, electronics, furniture, clothing, and more with verified Vanderbilt students. The trusted student-to-student marketplace on campus.',
+        'Buy and sell textbooks, electronics, furniture, and clothing, and find off-campus housing and subleases with verified Vanderbilt students. Student-run and built for Vandy.',
     keywords: [
         'Vanderbilt marketplace',
+        'Vanderbilt off-campus housing',
+        'Vanderbilt sublease',
         'student marketplace',
         'buy textbooks',
         'sell furniture',
@@ -29,8 +33,9 @@ export const metadata: Metadata = {
         canonical: 'https://reusevu.com/',
     },
     openGraph: {
-        title: 'ReuseVU - Student Marketplace at Vanderbilt',
-        description: 'Buy and sell with verified Vanderbilt students',
+        title: 'ReuseVU - The One Stop Shop for Vanderbilt Students',
+        description:
+            'Buy, sell, and find off-campus housing with verified Vanderbilt students',
         locale: 'en_US',
         type: 'website',
         images: [
@@ -45,7 +50,14 @@ export const metadata: Metadata = {
 };
 
 /**
- * Fetch recent listings from API
+ * Render on every request so the daily fresh drops rotation is never baked
+ * into a build-time snapshot.
+ */
+export const dynamic = 'force-dynamic';
+
+/**
+ * Fetch today's fresh drops from the API: listings 5 to 30 days old in a
+ * daily order that is the same for every visitor.
  * Server-side rendered for SEO and performance
  */
 async function getRecentListings(): Promise<RecentListingsResponse> {
@@ -79,8 +91,8 @@ async function getRecentListings(): Promise<RecentListingsResponse> {
         // console.log(`[Landing API] GET ${baseUrl}/public/publicItems`);
         // const startTime = Date.now();
 
-        const response = await fetch(`${baseUrl}/public/publicItems`, {
-            cache: 'no-store', // Always fetch fresh data
+        const response = await fetch(`${baseUrl}/public/freshDrops`, {
+            cache: 'no-store', // The backend decides the daily picks
         });
 
         // const duration = Date.now() - startTime;
@@ -134,7 +146,7 @@ export default async function LandingPage() {
                         name: 'ReuseVU',
                         url: 'https://reusevu.com',
                         description:
-                            'Student marketplace for buying and selling pre-loved items at Vanderbilt University.',
+                            'Student-run one stop shop for Vanderbilt: buy and sell pre-loved items and find off-campus housing.',
                         keywords: [
                             'student marketplace',
                             'Vanderbilt marketplace',
@@ -158,29 +170,14 @@ export default async function LandingPage() {
             />
             <main className="min-h-screen bg-white">
                 <Navbar />
-                <CategoryStrip />
-                <HeroTriad />
-                <TrustSection />
+                <SectionTabs />
+                <HeroShowcase />
+                <OneStopShop />
+                <CategoryShowcase />
                 <RecentListings listings={listings} />
-
-                {/* SEO Content Section */}
-                <section className="py-16 bg-gray-50">
-                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-                        <h1 className="text-3xl font-bold mb-3">
-                            Student Marketplace for Buying and Selling Pre-Loved
-                            Items at Vanderbilt
-                        </h1>
-                        <p className="text-gray-600 max-w-2xl mx-auto">
-                            ReuseVU, or Reuse Vandy, is a student-to-student
-                            marketplace where Vanderbilt students buy and sell
-                            pre-loved items on campus. Find furniture, clothes,
-                            electronics, and more.
-                        </p>
-                    </div>
-                </section>
-
-                <CategoryGrid />
-                <WhyReuseVU />
+                <HousingSpotlight />
+                <HowItWorks />
+                <StudentRun />
                 <Footer />
             </main>
         </>

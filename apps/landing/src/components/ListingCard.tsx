@@ -44,40 +44,33 @@ export function ListingCard({ listing }: ListingCardProps) {
             href={`${appConfig.platformBaseUrl}`}
             className="group cursor-pointer block"
         >
-            <div className="rounded-xl border border-gray-200 overflow-hidden transition-all duration-300 ease-out hover:shadow-xl hover:border-accent/50 hover:-translate-y-2 hover:scale-[1.02] hover:bg-accent/5">
+            <div className="transition-transform duration-300 ease-out hover:-translate-y-1.5">
                 {/* Image */}
-                <div className="relative aspect-4/5 bg-gray-100 overflow-hidden">
+                <div className="relative aspect-4/5 bg-gray-100 overflow-hidden rounded-2xl">
                     <Image
                         src={imageUrl}
-                        alt={'Listing image'}
+                        alt={listing.title || 'Listing image'}
                         fill
-                        className="object-cover transition-transform duration-300 group-hover:scale-110"
+                        className="object-cover transition-transform duration-500 group-hover:scale-105"
                         sizes="(max-width: 768px) 80vw, (max-width: 1200px) 40vw, 300px"
                         unoptimized
                     />
-                    {/* Free badge */}
-                    {isFree && (
-                        <div className="absolute top-2 left-2 bg-accent text-black text-xs font-semibold px-2 py-1 rounded">
-                            FREE
-                        </div>
-                    )}
-                </div>
-
-                {/* Content */}
-                <div className="p-3">
-                    {/* Title */}
-                    <h3 className="font-semibold text-sm line-clamp-2 mb-2 min-h-10">
-                        {listing.title}
-                    </h3>
-
-                    {/* Price */}
-                    <p className="text-lg font-bold mb-2">
+                    {/* Price tag */}
+                    <div className="absolute bottom-3 left-3 rounded-full bg-lime px-3 py-1 font-display text-base font-extrabold text-ink shadow-md">
                         {isFree
                             ? 'FREE'
                             : isBestOffer
                               ? 'Best Offer'
                               : `$${listing.price}`}
-                    </p>
+                    </div>
+                </div>
+
+                {/* Content */}
+                <div className="pt-3 px-1">
+                    {/* Title */}
+                    <h3 className="font-semibold text-sm line-clamp-2 mb-2 min-h-10 text-ink">
+                        {listing.title}
+                    </h3>
 
                     {/* Footer: Category + Time */}
                     <div className="flex items-center justify-between text-xs text-gray-600">

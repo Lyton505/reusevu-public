@@ -46,33 +46,34 @@ export function RecentListings({ listings }: RecentListingsProps) {
     }
 
     return (
-        <section className="py-16 bg-gray-50">
+        <section className="pt-20">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                <div className="flex items-center justify-between mb-8">
+                <div className="flex items-end justify-between mb-8 gap-4">
                     <div>
-                        <h2 className="text-3xl font-bold mb-2">
-                            Most recent listings
+                        <span className="inline-flex items-center gap-2 rounded-full bg-ink px-3 py-1 text-xs font-bold uppercase tracking-wide text-lime mb-3">
+                            <span className="pulse-dot h-2 w-2 rounded-full bg-lime" />
+                            Live
+                        </span>
+                        <h2 className="font-display text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">
+                            Fresh drops from fellow Dores
                         </h2>
-                        <p className="text-gray-600">
-                            Fresh deals from your fellow students
-                        </p>
                     </div>
 
                     {/* Desktop arrow buttons */}
                     <div className="hidden md:flex gap-2">
                         <button
                             onClick={scrollPrev}
-                            className="p-2 rounded-full border border-gray-300 hover:bg-gray-100 transition-colors"
+                            className="p-3 rounded-full bg-gray-100 hover:bg-ink hover:text-white transition-colors"
                             aria-label="Previous slide"
                         >
-                            <ChevronLeft className="h-6 w-6" />
+                            <ChevronLeft className="h-5 w-5" />
                         </button>
                         <button
                             onClick={scrollNext}
-                            className="p-2 rounded-full border border-gray-300 hover:bg-gray-100 transition-colors"
+                            className="p-3 rounded-full bg-gray-100 hover:bg-ink hover:text-white transition-colors"
                             aria-label="Next slide"
                         >
-                            <ChevronRight className="h-6 w-6" />
+                            <ChevronRight className="h-5 w-5" />
                         </button>
                     </div>
                 </div>
