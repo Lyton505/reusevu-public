@@ -160,6 +160,25 @@ const configSchema = z
                 'Comma-separated list of GroupMe group IDs to process. If empty, processes all groups.'
             ),
 
+        HOUSING_GROUP_IDS: z
+            .string()
+            .optional()
+            .transform((val) =>
+                val
+                    ?.split(',')
+                    .map((id) => id.trim())
+                    .filter(Boolean)
+            )
+            .describe(
+                'Comma-separated list of GroupMe group IDs whose messages are housing posts rather than marketplace listings. They must also be in INGESTION_GROUP_IDS to be ingested.'
+            ),
+        GOOGLE_MAPS_API_KEY: z
+            .string()
+            .optional()
+            .describe(
+                'Google Maps Platform key with the Geocoding API and Places API (New) enabled. Without it, housing distance falls back to what posters state.'
+            ),
+
         // Polling Worker Configuration
         POLLING_ENABLED: z
             .string()

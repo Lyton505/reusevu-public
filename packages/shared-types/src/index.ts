@@ -8,3 +8,4 @@ export { generateDirectListingId } from './listings';
 export * from './categories';
 export * from './config';
 export * from './favorites';
+export * from './housing';

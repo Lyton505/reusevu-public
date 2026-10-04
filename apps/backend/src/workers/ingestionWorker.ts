@@ -64,6 +64,8 @@ import {
     notifyRekognitionRejected,
 } from '../utils/discordWebhook.js';
 import { processDirectListing } from './directListingProcessor.js';
+import { processHousingMessage } from './housingProcessor.js';
+import { GeocodingService } from '../services/geocoding.js';
 import {
     findAdjacentImageMessage,
     getArchivedMessageImageUrls,
@@ -177,6 +179,7 @@ export function createIngestionWorker(
     const collections = new IngestionCollections(db);
     const rekognitionService = new RekognitionService(logger);
     const llmService = new LLMService(logger);
+    const geocodingService = new GeocodingService(db, logger);
 
     const workerId = generateWorkerId();
 
@@ -350,6 +353,23 @@ export function createIngestionWorker(
                     },
                     'claimed'
                 );
+
+                // Housing groups hold sublets and roommate posts, not items
+                // for sale, so they take their own pipeline from here.
+                if (envConfig.HOUSING_GROUP_IDS?.includes(group_id)) {
+                    return processHousingMessage(
+                        job as Job<IngestionJobPayload>,
+                        archiveItem,
+                        archiveCollection,
+                        {
+                            db,
+                            llmService,
+                            rekognitionService,
+                            geocodingService,
+                            logger,
+                        }
+                    );
+                }
 
                 // ==================== STEP 1.5: Listing Replies ====================
                 // A quote-reply under a listing is never a listing itself. The

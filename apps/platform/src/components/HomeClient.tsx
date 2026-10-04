@@ -7,6 +7,7 @@ import { SortDropdown, type SortOption } from '@/components/SortDropdown';
 import { Pagination } from '@/components/Pagination';
 import { ScrollToTop } from '@/components/ScrollToTop';
 import { MobileFilterSort } from '@/components/MobileFilterSort';
+import { ViewSwitch } from '@/components/ViewSwitch';
 import { useRouter } from 'next/navigation';
 import { useCallback } from 'react';
 import type { ProductCategorySlug } from '@/lib/constants/categories';
@@ -140,6 +141,9 @@ export function HomeClient({
 
     return (
         <>
+            {/* Marketplace / Housing switch */}
+            <ViewSwitch value="marketplace" />
+
             {/* Category Selector */}
             <CategorySelector
                 selectedCategory={selectedCategory}

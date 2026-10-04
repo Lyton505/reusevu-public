@@ -17,6 +17,12 @@ import {
     type ReplyJudgement,
     type ReplyJudgementInput,
 } from './replyStatus.js';
+import {
+    HOUSING_SYSTEM_PROMPT,
+    buildHousingUserContent,
+    parseHousingClassification,
+    type HousingClassifierOutput,
+} from './housingPrompt.js';
 
 // ==================== Constants ====================
 
@@ -464,6 +470,42 @@ export class LLMService {
 
         return {
             judgement: parseReplyJudgement(rawResponse),
+            rawResponse,
+            model: this.model,
+            tokensUsed,
+        };
+    }
+
+    /**
+     * Classifies a post from a housing group and extracts its details.
+     *
+     * @param {string} messageText - The post text.
+     * @param {number} postedAtSeconds - Unix seconds of the post, used to
+     *   resolve dates like "August 1st" to a year.
+     * @param {JobContext} [jobContext] - Identifiers for logging.
+     * @returns {Promise<{ output: HousingClassifierOutput; rawResponse: string; model: string; tokensUsed?: number }>}
+     *   The parsed classification with the raw output for auditing.
+     * @throws {LLMRateLimitError} When OpenRouter rate limits the call.
+     * @throws {LLMParseError} When the output cannot be parsed.
+     */
+    async classifyHousingMessage(
+        messageText: string,
+        postedAtSeconds: number,
+        jobContext?: JobContext
+    ): Promise<{
+        output: HousingClassifierOutput;
+        rawResponse: string;
+        model: string;
+        tokensUsed?: number;
+    }> {
+        const { rawResponse, tokensUsed } = await this.streamChat(
+            HOUSING_SYSTEM_PROMPT,
+            buildHousingUserContent(messageText, postedAtSeconds),
+            jobContext
+        );
+
+        return {
+            output: parseHousingClassification(rawResponse),
             rawResponse,
             model: this.model,
             tokensUsed,

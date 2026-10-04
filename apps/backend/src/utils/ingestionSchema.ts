@@ -13,6 +13,7 @@ import type {
     DeadLetterDocument,
     INGESTION_COLLECTIONS,
 } from '../types/ingestion.js';
+import { HOUSING_COLLECTIONS } from '../types/housing.js';
 
 /**
  * Collection names for ingestion pipeline
@@ -122,6 +123,21 @@ export async function createIngestionIndexes(db: Db): Promise<void> {
         { key: { created_at: -1 }, name: 'created_at' },
     ]);
     console.log('  ✓ dead_letters indexes created');
+
+    // Housing listings indexes: the feed filters on status and kind, and the
+    // repost check looks up a poster's recent listings.
+    await db.collection(HOUSING_COLLECTIONS.LISTINGS).createIndexes([
+        {
+            key: { status: 1, kind: 1, last_posted_at: -1 },
+            name: 'status_kind_posted',
+        },
+        {
+            key: { user_id: 1, kind: 1, status: 1, last_posted_at: -1 },
+            name: 'user_kind_status_posted',
+        },
+        { key: { repost_message_ids: 1 }, name: 'repost_message_ids' },
+    ]);
+    console.log('  ✓ housing_listings indexes created');
 
     console.log('All ingestion indexes created successfully');
 }
