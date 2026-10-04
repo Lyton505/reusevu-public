@@ -94,6 +94,26 @@ export function haversineKm(a: LatLng, b: LatLng): number {
 }
 
 /**
+ * Compass direction from Rand to a point, used to place a listing on the
+ * platform's walking map.
+ *
+ * @param {LatLng} point - The listing's location.
+ * @returns {number} Initial bearing in whole degrees clockwise from north,
+ *   from 0 to 359.
+ */
+export function bearingFromRand(point: LatLng): number {
+    const lat1 = toRadians(RAND_DINING_HALL.lat);
+    const lat2 = toRadians(point.lat);
+    const dLng = toRadians(point.lng - RAND_DINING_HALL.lng);
+    const y = Math.sin(dLng) * Math.cos(lat2);
+    const x =
+        Math.cos(lat1) * Math.sin(lat2) -
+        Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLng);
+    const degrees = (Math.atan2(y, x) * 180) / Math.PI;
+    return Math.round((degrees + 360) % 360) % 360;
+}
+
+/**
  * Works out how far a listing is from Rand.
  *
  * A geocoded point wins over the poster's claim, since posters measure to

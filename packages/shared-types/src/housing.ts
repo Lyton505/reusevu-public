@@ -94,6 +94,11 @@ export interface HousingListing {
     /** Straight-line distance to Rand Dining Hall in miles. */
     miles_to_rand: number | null;
     distance_source: HousingDistanceSource | null;
+    /**
+     * Compass direction from Rand in degrees clockwise from north, when the
+     * location was geocoded. Places the listing on the walking map.
+     */
+    bearing_from_rand: number | null;
     /** The poster's own travel claim, e.g. 5 (minutes) by "drive". */
     stated_minutes_to_campus: number | null;
     stated_travel_mode: 'walk' | 'drive' | 'bus' | 'bike' | null;

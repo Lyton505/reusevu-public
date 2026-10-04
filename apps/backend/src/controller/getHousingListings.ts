@@ -10,6 +10,7 @@ import {
     type HousingListingDocument,
 } from '../types/housing.js';
 import { getSignedListingImages } from '../services/s3.js';
+import { bearingFromRand } from '../utils/campusDistance.js';
 import { getCached, setCached } from '../utils/redis.js';
 
 /**
@@ -114,6 +115,12 @@ export function toHousingListing(
         walk_minutes_to_rand: doc.walk_minutes_to_rand,
         miles_to_rand: doc.miles_to_rand,
         distance_source: doc.distance_source,
+        bearing_from_rand: doc.location
+            ? bearingFromRand({
+                  lat: doc.location.coordinates[1],
+                  lng: doc.location.coordinates[0],
+              })
+            : null,
         stated_minutes_to_campus: doc.stated_minutes_to_campus,
         stated_travel_mode: doc.stated_travel_mode,
         image_urls: getSignedListingImages(doc),

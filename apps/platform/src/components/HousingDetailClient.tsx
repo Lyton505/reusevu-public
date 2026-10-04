@@ -22,6 +22,7 @@ import {
     formatRent,
 } from '@/lib/utils/housing';
 import { formatRelativeTime } from '@/lib/utils/time';
+import { HousingPlaceholder } from '@/components/HousingPlaceholder';
 import {
     MARKETPLACE_GROUP_JOIN_URL,
     MARKETPLACE_GROUP_NAME,
@@ -139,9 +140,7 @@ export function HousingDetailClient({ listing }: HousingDetailClientProps) {
                                 unoptimized
                             />
                         ) : (
-                            <div className="absolute inset-0 flex items-center justify-center bg-gray-100">
-                                <House className="w-16 h-16 text-gray-300" />
-                            </div>
+                            <HousingPlaceholder listing={listing} />
                         )}
                         {listing.status === 'filled' && (
                             <div className="absolute inset-0 bg-black/50 flex items-center justify-center">

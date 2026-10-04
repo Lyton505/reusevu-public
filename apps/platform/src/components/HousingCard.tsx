@@ -2,13 +2,7 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
-import {
-    BedDouble,
-    CalendarDays,
-    Footprints,
-    MapPin,
-    House,
-} from 'lucide-react';
+import { BedDouble, CalendarDays, Footprints, MapPin } from 'lucide-react';
 import type { HousingListing } from '@reusevu/shared-types';
 import {
     formatDateRange,
@@ -18,6 +12,7 @@ import {
     formatRent,
 } from '@/lib/utils/housing';
 import { formatRelativeTime } from '@/lib/utils/time';
+import { HousingPlaceholder } from '@/components/HousingPlaceholder';
 
 interface HousingCardProps {
     listing: HousingListing;
@@ -57,9 +52,7 @@ export function HousingCard({ listing, priority = false }: HousingCardProps) {
                         unoptimized
                     />
                 ) : (
-                    <div className="absolute inset-0 flex items-center justify-center bg-gray-100">
-                        <House className="w-12 h-12 text-gray-300" />
-                    </div>
+                    <HousingPlaceholder listing={listing} showCaption={false} />
                 )}
                 {listing.gender_preference && (
                     <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-white/90 text-xs font-medium text-gray-700 shadow-sm capitalize">

@@ -4,6 +4,7 @@ import { describe, it } from 'node:test';
 
 import {
     RAND_DINING_HALL,
+    bearingFromRand,
     computeCampusDistance,
     haversineKm,
     isNearCampus,
@@ -67,6 +68,21 @@ describe('computeCampusDistance', () => {
             computeCampusDistance(null, null, null).sort_minutes,
             null
         );
+    });
+});
+
+describe('bearingFromRand', () => {
+    it('points north, east, south, and west', () => {
+        const { lat, lng } = RAND_DINING_HALL;
+        assert.equal(bearingFromRand({ lat: lat + 0.01, lng }), 0);
+        assert.equal(bearingFromRand({ lat, lng: lng + 0.01 }), 90);
+        assert.equal(bearingFromRand({ lat: lat - 0.01, lng }), 180);
+        assert.equal(bearingFromRand({ lat, lng: lng - 0.01 }), 270);
+    });
+
+    it('places 2517 Fairfax Ave south-southwest of Rand', () => {
+        const bearing = bearingFromRand({ lat: 36.1346449, lng: -86.8092666 });
+        assert.ok(bearing > 190 && bearing < 240, `got ${bearing}`);
     });
 });
 
