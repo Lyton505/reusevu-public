@@ -1,0 +1,33 @@
+#!/bin/sh
+#
+# Refuses to build/deploy if the local branch has diverged from origin/main.
+# Kamal builds from whatever is on disk locally, regardless of what's pushed --
+# this hook is the guard that keeps a deploy tied to what's actually on GitHub.
+#
+# Exit non-zero aborts the Kamal command that triggered this hook (pre-build
+# runs before `kamal build`/`kamal deploy` builds the image).
+
+set -eu
+
+git fetch origin main --quiet
+
+LOCAL_SHA="$(git rev-parse HEAD)"
+ORIGIN_SHA="$(git rev-parse origin/main)"
+
+if [ "$LOCAL_SHA" != "$ORIGIN_SHA" ]; then
+  echo "pre-build: local HEAD ($LOCAL_SHA) does not match origin/main ($ORIGIN_SHA)." >&2
+  echo "pre-build: push and pull to sync before deploying, or deploy from a clean main checkout." >&2
+  exit 1
+fi
+
+# git status --porcelain, not git diff: this is what Kamal itself uses to decide
+# whether to tag the image _uncommitted_*, and unlike git diff it also catches
+# untracked files. Using git diff here let an untracked-but-dirty tree pass.
+DIRTY="$(git status --porcelain)"
+if [ -n "$DIRTY" ]; then
+  echo "pre-build: working tree is not clean -- commit, stash, or ignore these before deploying:" >&2
+  echo "$DIRTY" >&2
+  exit 1
+fi
+
+echo "pre-build: local HEAD matches origin/main ($LOCAL_SHA), working tree clean."

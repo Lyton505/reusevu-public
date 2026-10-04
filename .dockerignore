@@ -1,5 +1,6 @@
 # Dependencies - will be installed during build
 node_modules
+**/node_modules
 .pnpm-store
 
 # Environment and secrets

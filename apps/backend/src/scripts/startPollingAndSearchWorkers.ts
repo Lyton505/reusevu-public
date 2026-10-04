@@ -35,6 +35,7 @@ import {
 } from '../utils/groupmeSchema.js';
 import { GroupMeQueueManager } from '../workers/queues/groupme.js';
 import { createPollingWorker } from '../workers/pollingWorker.js';
+import { planPollingSeeds } from '../utils/pollingSeeds.js';
 import {
     createSearchIndexWorker,
     createSearchDeleteWorker,
@@ -336,9 +337,47 @@ async function main() {
                 });
                 logger.info('Polling worker started');
 
-                // Enqueue initial polling jobs for each group
-                logger.info('Enqueuing initial polling jobs...');
-                for (const groupId of GROUP_IDS) {
+                // Keep exactly one polling chain per group. Each chain
+                // re-enqueues itself, so seeding unconditionally on every
+                // restart (every deploy) would add another chain per group.
+                const pollingQueue = groupMeQueueManager.polling.getQueue();
+                const pendingJobs = await Promise.all(
+                    (['active', 'waiting', 'delayed'] as const).map(
+                        async (state) =>
+                            (await pollingQueue.getJobs([state])).map(
+                                (job) => ({
+                                    id: job.id ?? '',
+                                    groupId: job.data.group_id,
+                                    state,
+                                    timestamp: job.timestamp,
+                                })
+                            )
+                    )
+                );
+                const seedPlan = planPollingSeeds(
+                    GROUP_IDS,
+                    pendingJobs.flat()
+                );
+
+                for (const jobId of seedPlan.remove) {
+                    try {
+                        await pollingQueue.remove(jobId);
+                        logger.info({ jobId }, 'Removed surplus polling chain');
+                    } catch (error) {
+                        // A job picked up between listing and removal is
+                        // locked; the next restart cleans it up instead.
+                        logger.warn(
+                            { jobId, error },
+                            'Could not remove surplus polling job'
+                        );
+                    }
+                }
+
+                logger.info(
+                    { groups: seedPlan.seed },
+                    'Enqueuing initial polling jobs...'
+                );
+                for (const groupId of seedPlan.seed) {
                     const afterId = await getMostRecentMessageId(
                         collections,
                         groupId

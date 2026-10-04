@@ -135,6 +135,15 @@ const start = async () => {
             },
         });
 
+        // Liveness probe for kamal-proxy, which cannot send the header the
+        // route above requires. Reports nothing beyond "the server answers".
+        server.route({
+            method: 'GET',
+            url: '/up',
+            logLevel: 'silent',
+            handler: async (_request, reply) => reply.code(200).send(),
+        });
+
         // public listings route without auth
         await server.register(publicListingsRoutes, {
             prefix: '/apiv1/public',

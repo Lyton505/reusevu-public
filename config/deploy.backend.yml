@@ -1,0 +1,79 @@
+# ReUseVU backend API and its two workers. Deployed with
+#   kamal deploy -c config/deploy.backend.yml
+#
+# The image is built on the deploying machine (arm64, like the server) from a clean
+# git clone of HEAD and pushed to ghcr.io, so the server only pulls.
+#
+# kamal-proxy on the server is shared with otherapp. The `proxy.run` block must stay
+# identical to otherapp's: a deploy only starts the proxy when it is not
+# running, but a different run config is a trap for the next `proxy reboot`.
+#
+# Configuration stays in Doppler: the image's entrypoint is `doppler run`, so
+# each container fetches prd_backend at start using DOPPLER_TOKEN. Only that
+# token and the registry password pass through Kamal (.kamal/secrets-common).
+service: reusevu-backend
+image: lyton505/reusevu-backend
+
+ssh:
+  user: deploy
+  port: 2794
+
+registry:
+  server: ghcr.io
+  username: Lyton505
+  password:
+    - KAMAL_REGISTRY_PASSWORD
+
+builder:
+  arch: arm64
+  dockerfile: apps/backend/dockerfile.prod
+
+servers:
+  web:
+    hosts:
+      - 203.0.113.10
+    options:
+      # The platform reaches the API at http://reusevu-backend:4040 over the
+      # kamal network; Kamal's own container names change every release.
+      network-alias: reusevu-backend
+      memory: 2g
+  ingestion:
+    hosts:
+      - 203.0.113.10
+    cmd: node dist/scripts/startIngestionWorker.js --sync
+    proxy: false
+    options:
+      memory: 1g
+  polling:
+    hosts:
+      - 203.0.113.10
+    cmd: node dist/scripts/startPollingAndSearchWorkers.js
+    proxy: false
+    options:
+      memory: 1g
+
+env:
+  clear:
+    NODE_ENV: production
+    DOPPLER_PROJECT: reusevu
+    DOPPLER_CONFIG: prd_backend
+    TZ: America/Chicago
+  secret:
+    - DOPPLER_TOKEN:DOPPLER_BACKEND_TOKEN
+
+proxy:
+  host: apiv1.reusevu.com
+  app_port: 4040
+  ssl: false
+  forward_headers: true
+  healthcheck:
+    path: /up
+    interval: 3
+    timeout: 3
+  # Direct listings upload images through the API.
+  response_timeout: 60
+  run:
+    http_port: 3090
+    https_port: 3091
+    bind_ips:
+      - 127.0.0.1

@@ -26,6 +26,8 @@ services:
         mem_reservation: 512m
         networks:
             - docker_shared_net
+            # Reaches the Kamal-deployed API as reusevu-backend.
+            - kamal
 
     landing:
         build:
@@ -131,4 +133,6 @@ secrets:
 
 networks:
     docker_shared_net:
+        external: true
+    kamal:
         external: true
