@@ -23,9 +23,8 @@ git pull origin main || {
     echo -e "${RED}✗ Git pull failed, continuing anyway.${NC}"
 }
 
-# Prompt for DOPPLER_BACKEND_TOKEN
-echo -e "${GREEN}Enter (Reuse) DOPPLER_BACKEND_TOKEN:${NC}"
-read -r DOPPLER_BACKEND_TOKEN
+# The backend API and workers deploy with Kamal, not this script:
+#   kamal deploy -c config/deploy.backend.yml
 
 # Prompt for DOPPLER_PLATFORM_TOKEN
 echo -e "${GREEN}Enter (Reuse) DOPPLER_PLATFORM_TOKEN:${NC}"
@@ -40,15 +39,6 @@ echo ""
 echo -e "${YELLOW}Validating Doppler tokens...${NC}"
 
 INVALID_TOKENS=""
-
-# Test backend token
-RESPONSE=$(curl -s -w "\n%{http_code}" -H "Authorization: Bearer $DOPPLER_BACKEND_TOKEN" \
-  https://api.doppler.com/v3/projects)
-HTTP_CODE=$(echo "$RESPONSE" | tail -n1)
-BODY=$(echo "$RESPONSE" | head -n-1)
-if [ "$HTTP_CODE" != "200" ] || echo "$BODY" | grep -q '"success":false'; then
-    INVALID_TOKENS="$INVALID_TOKENS backend"
-fi
 
 # Test platform token
 RESPONSE=$(curl -s -w "\n%{http_code}" -H "Authorization: Bearer $DOPPLER_PLATFORM_TOKEN" \
@@ -99,13 +89,12 @@ echo -e "${GREEN}✓ All Doppler tokens validated successfully${NC}"
 # Ask which services to rebuild/restart
 echo ""
 echo -e "${YELLOW}Which services do you want to rebuild and restart?${NC}"
-echo "1. backend"
-echo "2. platform"
-echo "3. landing"
-echo "4. backend + workers"
-echo "0. all + workers (default)"
+echo "1. platform"
+echo "2. landing"
+echo "0. platform + landing (default)"
+echo "(The backend and workers deploy with: kamal deploy -c config/deploy.backend.yml)"
 echo ""
-echo -e "${GREEN}Enter your choice (0-4) [default: 0]:${NC}"
+echo -e "${GREEN}Enter your choice (0-2) [default: 0]:${NC}"
 read -r SERVICE_CHOICE
 
 # Set default to all if empty
@@ -116,29 +105,21 @@ fi
 # Determine which services to process
 case $SERVICE_CHOICE in
     1)
-        SERVICES="backend"
-        SERVICES_DISPLAY="• backend"
-        ;;
-    2)
         SERVICES="platform"
         SERVICES_DISPLAY="• platform"
         ;;
-    3)
+    2)
         SERVICES="landing"
         SERVICES_DISPLAY="• landing"
         ;;
-    4)
-        SERVICES="backend ingestion-worker polling-worker"
-        SERVICES_DISPLAY="• backend\n• ingestion-worker\n• polling-worker"
-        ;;
     0)
-        SERVICES="backend platform landing ingestion-worker polling-worker"
-        SERVICES_DISPLAY="• backend\n• platform\n• landing\n• ingestion-worker\n• polling-worker"
+        SERVICES="platform landing"
+        SERVICES_DISPLAY="• platform\n• landing"
         ;;
     *)
-        echo -e "${RED}Invalid choice. Defaulting to all services.${NC}"
-        SERVICES="backend platform landing ingestion-worker polling-worker"
-        SERVICES_DISPLAY="• backend\n• platform\n• landing\n• ingestion-worker\n• polling-worker"
+        echo -e "${RED}Invalid choice. Defaulting to platform + landing.${NC}"
+        SERVICES="platform landing"
+        SERVICES_DISPLAY="• platform\n• landing"
         ;;
 esac
 
@@ -157,31 +138,17 @@ tag_if_exists() {
 
 # Tag images for rollback based on selected services
 echo -e "${YELLOW}Attempting to tag current images for rollback...${NC}"
-if [[ "$SERVICES" == *"backend"* ]]; then
-  tag_if_exists "lyton505/reusevu:backend-latest" "lyton505/reusevu:backend-prev"
-fi
 if [[ "$SERVICES" == *"platform"* ]]; then
   tag_if_exists "lyton505/reusevu:platform-latest" "lyton505/reusevu:platform-prev"
 fi
 if [[ "$SERVICES" == *"landing"* ]]; then
   tag_if_exists "lyton505/reusevu:landing-latest" "lyton505/reusevu:landing-prev"
 fi
-if [[ "$SERVICES" == *"ingestion-worker"* ]]; then
-  tag_if_exists "lyton505/reusevu:ingestion-worker-latest" "lyton505/reusevu:ingestion-worker-prev"
-fi
-if [[ "$SERVICES" == *"polling-worker"* ]]; then
-  tag_if_exists "lyton505/reusevu:polling-worker-latest" "lyton505/reusevu:polling-worker-prev"
-fi
 
 
 # Validate tokens contain the required patterns
 INVALID_TOKENS=""
 ERROR_REASON=""
-
-if [[ "$DOPPLER_BACKEND_TOKEN" != *"dp.st.prd_backend"* ]]; then
-    INVALID_TOKENS="$INVALID_TOKENS backend"
-    ERROR_REASON="$ERROR_REASON invalid backend,"
-fi
 
 if [[ "$DOPPLER_PLATFORM_TOKEN" != *"dp.st.prd_platform"* ]]; then
     INVALID_TOKENS="$INVALID_TOKENS platform"
@@ -223,7 +190,6 @@ echo ""
 export DOCKER_BUILDKIT=1
 export COMPOSE_DOCKER_CLI_BUILD=1
 
-DOPPLER_BACKEND_TOKEN="$DOPPLER_BACKEND_TOKEN" \
 DOPPLER_PLATFORM_TOKEN="$DOPPLER_PLATFORM_TOKEN" \
 DOPPLER_LANDING_TOKEN="$DOPPLER_LANDING_TOKEN" \
 docker compose -f docker-compose-prod.yml up -d --force-recreate $SERVICES
@@ -236,24 +202,14 @@ UP_EXIT=$?
 if [ "$UP_EXIT" -ne 0 ]; then
   echo -e "${YELLOW}⚠ Deployment failed, attempting rollback to previous images...${NC}"
   # Retag prev as latest only if prev exists and service is selected
-  if [[ "$SERVICES" == *"backend"* ]]; then
-    tag_if_exists "lyton505/reusevu:backend-prev" "lyton505/reusevu:backend-latest"
-  fi
   if [[ "$SERVICES" == *"platform"* ]]; then
     tag_if_exists "lyton505/reusevu:platform-prev" "lyton505/reusevu:platform-latest"
   fi
   if [[ "$SERVICES" == *"landing"* ]]; then
     tag_if_exists "lyton505/reusevu:landing-prev" "lyton505/reusevu:landing-latest"
   fi
-  if [[ "$SERVICES" == *"ingestion-worker"* ]]; then
-    tag_if_exists "lyton505/reusevu:ingestion-worker-prev" "lyton505/reusevu:ingestion-worker-latest"
-  fi
-  if [[ "$SERVICES" == *"polling-worker"* ]]; then
-    tag_if_exists "lyton505/reusevu:polling-worker-prev" "lyton505/reusevu:polling-worker-latest"
-  fi
 
   echo -e "${BLUE}Restarting services with previous images...${NC}"
-  DOPPLER_BACKEND_TOKEN="$DOPPLER_BACKEND_TOKEN" \
   DOPPLER_PLATFORM_TOKEN="$DOPPLER_PLATFORM_TOKEN" \
   DOPPLER_LANDING_TOKEN="$DOPPLER_LANDING_TOKEN" \
   docker compose -f docker-compose-prod.yml up -d --force-recreate $SERVICES || {

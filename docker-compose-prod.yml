@@ -1,3 +1,6 @@
+# Platform and landing only. The backend API and its workers deploy with
+# Kamal (config/deploy.backend.yml); both apps reach the API as
+# reusevu-backend over the kamal network.
 services:
     platform:
         build:
@@ -20,13 +23,10 @@ services:
             - CI=true
             - TZ=America/Chicago
             - NODE_OPTIONS=--max-old-space-size=768
-        depends_on:
-            - backend
         mem_limit: 4g
         mem_reservation: 512m
         networks:
             - docker_shared_net
-            # Reaches the Kamal-deployed API as reusevu-backend.
             - kamal
 
     landing:
@@ -50,86 +50,17 @@ services:
             - CI=true
             - TZ=America/Chicago
             - NODE_OPTIONS=--max-old-space-size=768
-        depends_on:
-            - backend
         mem_limit: 1g
         mem_reservation: 512m
         networks:
             - docker_shared_net
-
-    backend:
-        build:
-            context: .
-            dockerfile: apps/backend/dockerfile.prod
-            secrets:
-                - doppler_backend_token
-        image: lyton505/reusevu-backend-latest
-        pull_policy: build
-        restart: unless-stopped
-        ports:
-            - "127.0.0.1:4040:4040"
-        volumes: []
-        working_dir: /app/apps/backend
-        environment:
-            - NODE_ENV=production
-            - DOPPLER_TOKEN=${DOPPLER_BACKEND_TOKEN}
-            - DOPPLER_PROJECT=reusevu
-            - DOPPLER_CONFIG=prd_backend
-            - TZ=America/Chicago
-        mem_limit: 2g
-        mem_reservation: 512m
-        networks:
-            docker_shared_net:
-                aliases:
-                    - reusevu-backend
-
-    ingestion-worker:
-        image: lyton505/reusevu-backend-latest
-        restart: unless-stopped
-        volumes: []
-        working_dir: /app/apps/backend
-        pull_policy: never
-        environment:
-            - NODE_ENV=production
-            - DOPPLER_TOKEN=${DOPPLER_BACKEND_TOKEN}
-            - DOPPLER_PROJECT=reusevu
-            - DOPPLER_CONFIG=prd_backend
-            - TZ=America/Chicago
-        mem_limit: 1g
-        mem_reservation: 512m
-        depends_on:
-            - backend
-        command: ["node", "dist/scripts/startIngestionWorker.js", "--sync"]
-        networks:
-            - docker_shared_net
-
-    polling-worker:
-        image: lyton505/reusevu-backend-latest
-        pull_policy: never
-        restart: unless-stopped
-        volumes: []
-        working_dir: /app/apps/backend
-        environment:
-            - NODE_ENV=production
-            - DOPPLER_TOKEN=${DOPPLER_BACKEND_TOKEN}
-            - DOPPLER_PROJECT=reusevu
-            - DOPPLER_CONFIG=prd_backend
-            - TZ=America/Chicago
-        mem_limit: 1g
-        mem_reservation: 512m
-        depends_on:
-            - backend
-        command: ["node", "dist/scripts/startPollingAndSearchWorkers.js"]
-        networks:
-            - docker_shared_net
+            - kamal
 
 secrets:
     doppler_platform_token:
         environment: DOPPLER_PLATFORM_TOKEN
     doppler_landing_token:
         environment: DOPPLER_LANDING_TOKEN
-    doppler_backend_token:
-        environment: DOPPLER_BACKEND_TOKEN
 
 networks:
     docker_shared_net:
