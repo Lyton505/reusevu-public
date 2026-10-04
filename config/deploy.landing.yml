@@ -1,0 +1,65 @@
+# ReUseVU landing site (reusevu.com). Deployed with
+#   kamal deploy -c config/deploy.landing.yml
+#
+# Built locally (arm64, like the server) from a clean git clone of HEAD. The build
+# runs `doppler run -- pnpm run build`, so NEXT_PUBLIC_* values are baked in
+# from Doppler prd_landing; the token reaches the build as the BuildKit
+# secret `doppler_landing_token`, matching the Dockerfile's mount id.
+#
+# kamal-proxy on the server is shared with otherapp: keep `proxy.run` identical to
+# config/deploy.backend.yml and to otherapp's config.
+service: reusevu-landing
+image: lyton505/reusevu-landing
+
+# Next.js plus a Doppler fetch can take longer than the 30s default to answer.
+deploy_timeout: 60
+
+ssh:
+  user: deploy
+  port: 2794
+
+registry:
+  server: ghcr.io
+  username: Lyton505
+  password:
+    - KAMAL_REGISTRY_PASSWORD
+
+builder:
+  arch: arm64
+  dockerfile: apps/landing/dockerfile.prod
+  secrets:
+    - doppler_landing_token
+
+servers:
+  web:
+    hosts:
+      - 203.0.113.10
+    options:
+      memory: 1g
+
+env:
+  clear:
+    NODE_ENV: production
+    DOPPLER_PROJECT: reusevu
+    DOPPLER_CONFIG: prd_landing
+    CI: 'true'
+    TZ: America/Chicago
+    NODE_OPTIONS: --max-old-space-size=768
+  secret:
+    - DOPPLER_TOKEN:doppler_landing_token
+
+proxy:
+  host: reusevu.com
+  app_port: 4085
+  ssl: false
+  forward_headers: true
+  healthcheck:
+    path: /
+    interval: 3
+    timeout: 10
+  response_timeout: 30
+  run:
+    http_port: 3090
+    https_port: 3091
+    bind_ips:
+      - 127.0.0.1
