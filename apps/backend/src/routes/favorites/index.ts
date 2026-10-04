@@ -122,6 +122,7 @@ const favoritesRoutes: FastifyPluginAsync = async (fastify) => {
                 source_id: doc.source_id,
                 title: doc.title,
                 price: doc.price,
+                original_price: doc.original_price ?? null,
                 image_urls: getSignedListingImages(doc),
                 productCategory: doc.productCategory || [],
                 condition: doc.condition as any,

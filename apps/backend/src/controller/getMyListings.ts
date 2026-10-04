@@ -50,6 +50,7 @@ export async function getMyListings(req: FastifyRequest, reply: FastifyReply) {
                     source_id: item.source_id,
                     title: item.title,
                     price: item.price,
+                    original_price: item.original_price ?? null,
                     image_urls: signedImages,
                     productCategory: item.productCategory || [],
                     condition: item.condition as ListingCondition | null,

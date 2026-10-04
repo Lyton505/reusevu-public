@@ -9,6 +9,14 @@ import { OpenRouter } from '@openrouter/sdk';
 import { config } from '../config/env.js';
 import type { LLMClassifierOutput, VisionLabel } from '../types/ingestion.js';
 import type { Logger } from 'pino';
+import { LLMParseError, LLMRateLimitError } from './llmErrors.js';
+import {
+    REPLY_STATUS_SYSTEM_PROMPT,
+    buildReplyStatusUserContent,
+    parseReplyJudgement,
+    type ReplyJudgement,
+    type ReplyJudgementInput,
+} from './replyStatus.js';
 
 // ==================== Constants ====================
 
@@ -20,30 +28,9 @@ export const PROMPT_VERSION = 'v1.0';
 
 // ==================== Custom Errors ====================
 
-/**
- * Error thrown when LLM rate limit is hit
- * Worker should retry with backoff
- */
-export class LLMRateLimitError extends Error {
-    constructor(message: string) {
-        super(message);
-        this.name = 'LLMRateLimitError';
-    }
-}
-
-/**
- * Error thrown when LLM response cannot be parsed
- * This is a permanent error - should not retry
- */
-export class LLMParseError extends Error {
-    public rawResponse: string;
-
-    constructor(message: string, rawResponse: string) {
-        super(message);
-        this.name = 'LLMParseError';
-        this.rawResponse = rawResponse;
-    }
-}
+// Defined in llmErrors.ts so env-free modules can use them; re-exported here
+// for existing importers.
+export { LLMRateLimitError, LLMParseError };
 
 // ==================== System Prompts ====================
 
@@ -385,12 +372,6 @@ export class LLMService {
         source: 'direct_listing' | 'groupme' = 'groupme',
         userTitle?: string
     ): Promise<LLMClassificationResult> {
-        if (!this.client) {
-            throw new Error('LLM service not enabled - missing API key');
-        }
-
-        const startTime = Date.now();
-
         // Select the appropriate system prompt based on source
         const systemPrompt =
             source === 'direct_listing'
@@ -424,6 +405,96 @@ export class LLMService {
             },
             'Sending to LLM'
         );
+
+        try {
+            const { rawResponse, tokensUsed, rateLimit } =
+                await this.streamChat(systemPrompt, userContent, jobContext);
+
+            // Parse JSON response
+            const output = this.parseResponse(rawResponse, jobContext);
+
+            return {
+                output,
+                rawResponse,
+                model: this.model,
+                tokensUsed,
+                rateLimit,
+            };
+        } catch (error) {
+            if (!(error instanceof LLMRateLimitError)) {
+                this.logger.error(
+                    {
+                        ...jobContext,
+                        error,
+                        messageText: messageText.substring(0, 100),
+                        messageTextLength: messageText.length,
+                    },
+                    'LLM classification failed'
+                );
+            }
+            throw error;
+        }
+    }
+
+    /**
+     * Judges what a seller's reply under their own listing says about its
+     * availability and price.
+     *
+     * @param {ReplyJudgementInput} input - The listing and the reply.
+     * @param {JobContext} [jobContext] - Identifiers for logging.
+     * @returns {Promise<{ judgement: ReplyJudgement; rawResponse: string; model: string; tokensUsed?: number }>}
+     *   The parsed judgement with the raw output for auditing.
+     * @throws {LLMRateLimitError} When OpenRouter rate limits the call.
+     * @throws {LLMParseError} When the output cannot be parsed.
+     */
+    async judgeSellerReply(
+        input: ReplyJudgementInput,
+        jobContext?: JobContext
+    ): Promise<{
+        judgement: ReplyJudgement;
+        rawResponse: string;
+        model: string;
+        tokensUsed?: number;
+    }> {
+        const { rawResponse, tokensUsed } = await this.streamChat(
+            REPLY_STATUS_SYSTEM_PROMPT,
+            buildReplyStatusUserContent(input),
+            jobContext
+        );
+
+        return {
+            judgement: parseReplyJudgement(rawResponse),
+            rawResponse,
+            model: this.model,
+            tokensUsed,
+        };
+    }
+
+    /**
+     * Sends one system and user prompt to OpenRouter and collects the
+     * streamed reply, which is the only way the SDK reports token usage.
+     *
+     * @param {string} systemPrompt - System prompt.
+     * @param {string} userContent - User message.
+     * @param {JobContext} [jobContext] - Identifiers for logging.
+     * @returns {Promise<{ rawResponse: string; tokensUsed?: number; rateLimit?: LLMClassificationResult['rateLimit'] }>}
+     *   The full response text with usage and rate limit details.
+     * @throws {LLMRateLimitError} When OpenRouter rate limits the call.
+     */
+    private async streamChat(
+        systemPrompt: string,
+        userContent: string,
+        jobContext?: JobContext
+    ): Promise<{
+        rawResponse: string;
+        tokensUsed?: number;
+        rateLimit?: LLMClassificationResult['rateLimit'];
+    }> {
+        if (!this.client) {
+            throw new Error('LLM service not enabled - missing API key');
+        }
+
+        const startTime = Date.now();
 
         try {
             // Stream the response to get usage information
@@ -482,52 +553,29 @@ export class LLMService {
                 }
             }
 
-            const duration = Date.now() - startTime;
-
             this.logger.info(
                 {
                     ...jobContext,
                     model: this.model,
                     tokensUsed,
-                    durationMs: duration,
+                    durationMs: Date.now() - startTime,
                     responseLength: rawResponse.length,
                     rateLimit,
                 },
-                'LLM classification completed'
+                'LLM call completed'
             );
 
-            // Parse JSON response
-            const output = this.parseResponse(rawResponse, jobContext);
-
-            return {
-                output,
-                rawResponse,
-                model: this.model,
-                tokensUsed,
-                rateLimit,
-            };
+            return { rawResponse, tokensUsed, rateLimit };
         } catch (error) {
-            // Handle rate limiting
-            if (error instanceof Error) {
-                if (
-                    error.message.includes('429') ||
-                    error.message.toLowerCase().includes('rate limit')
-                ) {
-                    throw new LLMRateLimitError(
-                        `OpenRouter rate limit exceeded: ${error.message}`
-                    );
-                }
+            if (
+                error instanceof Error &&
+                (error.message.includes('429') ||
+                    error.message.toLowerCase().includes('rate limit'))
+            ) {
+                throw new LLMRateLimitError(
+                    `OpenRouter rate limit exceeded: ${error.message}`
+                );
             }
-
-            this.logger.error(
-                {
-                    ...jobContext,
-                    error,
-                    messageText: messageText.substring(0, 100),
-                    messageTextLength: messageText.length,
-                },
-                'LLM classification failed'
-            );
             throw error;
         }
     }

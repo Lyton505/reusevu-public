@@ -17,6 +17,7 @@ export interface SearchDocument {
     title: string;
     description: string;
     price: number | null;
+    original_price: number | null;
     price_bucket: string;
     category: string[];
     condition: string | null;
@@ -54,6 +55,7 @@ export function transformListingForSearch(
         title: doc.title || '',
         description: doc.description || '',
         price: doc.price ?? null,
+        original_price: doc.original_price ?? null,
         price_bucket: getPriceBucket(doc.price),
         category: doc.productCategory || [],
         condition: doc.condition || null,
@@ -81,6 +83,7 @@ export async function configureIndexSettings(index: any): Promise<void> {
             'source_id',
             'title',
             'price',
+            'original_price',
             'price_bucket',
             'category',
             'condition',

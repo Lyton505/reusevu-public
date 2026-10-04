@@ -85,6 +85,7 @@ export async function getListingById(req: FastifyRequest, reply: FastifyReply) {
             source_id: item.source_id,
             title: item.title,
             price: item.price,
+            original_price: item.original_price ?? null,
             image_urls: getSignedListingImages(item),
             productCategory: item.productCategory,
             condition: item.condition as any,

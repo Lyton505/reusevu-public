@@ -41,6 +41,9 @@ export type IngestionStage =
     | 'llm_parse_error'
     | 'llm_invalid'
     | 'duplicate_skipped'
+    | 'seller_reply' // Seller's reply under their own listing, judged
+    | 'listing_reply' // Someone else's reply under a listing; never listed
+    | 'reply_unresolved' // Quoted message never finished ingesting
     | 'listing_created';
 
 /**
@@ -52,6 +55,7 @@ export interface ArchiveItemWithIngestion extends ArchiveItem {
     ingested_at?: string; // ISO timestamp
     ingested_by?: string; // Worker ID
     duplicate_of?: string; // Listing this message was a cross-post of
+    reply_listing_id?: string; // Listing a seller reply updated
 }
 
 // ==================== Dead Letter Queue ====================
@@ -212,9 +216,16 @@ export interface ListingDocument {
     llm_model: string;
     llm_prompt_version: string;
 
-    // Marketplace status
-    status: 'active' | 'archived' | 'deleted';
+    // Marketplace status. 'sold' and 'inactive' are written by the seller
+    // reply processor, the seller dashboard, and the dedupe script.
+    status: 'active' | 'sold' | 'inactive' | 'archived' | 'deleted';
     archived_at?: string;
+    sold_at?: string; // ISO timestamp of the reply that marked it sold
+    status_source?: 'seller_reply'; // Set while a reply holds the status
+    last_reply_at?: number; // created_at of the newest judged seller reply
+
+    // Price before the first cut; see Listing.original_price
+    original_price?: number | null;
 
     // Moderation and duplicate suppression
     hide?: boolean;
@@ -241,6 +252,8 @@ export interface IngestionResult {
         | 'rekognition_reject'
         | 'llm_invalid'
         | 'duplicate'
+        | 'seller_reply'
+        | 'listing_reply'
         | 'listing_created'
         | 'parse_error'
         | 'dead_letter';

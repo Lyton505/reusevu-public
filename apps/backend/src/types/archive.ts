@@ -81,6 +81,7 @@ export interface PublicListingItem {
     llm_prompt_version: string;
     original_text: string;
     price: number | null; // null for "Best Offer"
+    original_price?: number | null; // Price before a seller's first cut
     productCategory: string[];
     source: 'groupme' | 'direct_listing' | string;
     source_id: string;

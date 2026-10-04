@@ -114,6 +114,9 @@ export async function updateListing(
                         status,
                         updated_at: Math.floor(Date.now() / 1000),
                     },
+                    // The seller now owns the status, so a later reply
+                    // saying "still available" must not reopen it.
+                    $unset: { status_source: '' },
                 }
             );
 

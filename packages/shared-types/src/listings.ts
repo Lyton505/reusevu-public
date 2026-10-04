@@ -42,6 +42,12 @@ export interface Listing {
     /** Price in dollars (null for "Best Offer") */
     price: number | null;
 
+    /**
+     * Price before the seller's first price cut, or null when the price was
+     * never reduced. Shown struck through beside `price`.
+     */
+    original_price?: number | null;
+
     /** Signed CloudFront URLs for listing images */
     image_urls: string[];
 

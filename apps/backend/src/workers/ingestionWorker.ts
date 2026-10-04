@@ -5,7 +5,8 @@
  *
  * Processing Pipeline:
  * 1. Claim message from MongoDB (atomic update to prevent double-processing)
- * 2. Skip system messages
+ * 2. Skip system messages; finish quote-replies under a listing here (the
+ *    seller's reply may mark it sold or cut its price; none become listings)
  * 3. Extract image URLs from attachments
  * 4. Run AWS Rekognition moderation (if text + images)
  * 5. Detect vision labels for LLM hints (if images)
@@ -20,7 +21,7 @@
  */
 
 import { Worker, Job } from 'bullmq';
-import type { Db, Collection } from 'mongodb';
+import { ObjectId, type Db, type Collection } from 'mongodb';
 import type Redis from 'ioredis';
 import type { Logger } from 'pino';
 
@@ -30,6 +31,7 @@ import type {
     ArchiveItemWithIngestion,
     VisionLabel,
     CombinedIngestionJobPayload,
+    ListingDocument,
 } from '../types/ingestion.js';
 import type { DirectListingJobPayload } from '@reusevu/shared-types';
 
@@ -72,6 +74,8 @@ import {
     claimFingerprint,
     findDuplicateListing,
 } from '../utils/listingDuplicates.js';
+import { invalidateCachePattern } from '../utils/redis.js';
+import { routeListingReply } from './sellerReplyProcessor.js';
 
 // ==================== Worker Configuration ====================
 
@@ -175,6 +179,40 @@ export function createIngestionWorker(
     const llmService = new LLMService(logger);
 
     const workerId = generateWorkerId();
+
+    /**
+     * Brings search and cached feeds up to date after a seller reply
+     * changes a listing.
+     *
+     * @param {string} listingId - The listing that changed.
+     * @returns {Promise<void>} Resolves once re-indexing is queued and the
+     *   feed and favorites caches are cleared.
+     */
+    const refreshListing = async (listingId: string): Promise<void> => {
+        if (searchQueueManager) {
+            // String IDs are looked up by the search worker, so it indexes
+            // the current state rather than a snapshot taken here that a
+            // newer reply may already have superseded. Older ObjectId keys
+            // cannot be looked up that way, so they still need a snapshot.
+            const snapshot = /^[0-9a-f]{24}$/.test(listingId)
+                ? await db
+                      .collection('listings')
+                      .findOne({ _id: new ObjectId(listingId) })
+                : null;
+            await searchQueueManager.upsert.add(
+                listingId,
+                snapshot
+                    ? transformListingForSearch(
+                          snapshot as unknown as ListingDocument
+                      )
+                    : undefined
+            );
+        }
+        await Promise.all([
+            invalidateCachePattern('listings:*'),
+            invalidateCachePattern('favorites:*'),
+        ]);
+    };
 
     logger.info(
         {
@@ -312,6 +350,39 @@ export function createIngestionWorker(
                     },
                     'claimed'
                 );
+
+                // ==================== STEP 1.5: Listing Replies ====================
+                // A quote-reply under a listing is never a listing itself. The
+                // seller's own reply ("Sold", "price reduced to $40") updates
+                // the listing; anyone else's is finished with untouched.
+                if (llmService.isEnabled()) {
+                    const replyResult = await routeListingReply(
+                        {
+                            db,
+                            judge: llmService,
+                            logger: jobLogger,
+                            apply: true,
+                            // On the last attempt stop waiting for the quoted
+                            // message: job IDs are fixed, so an exhausted job
+                            // would never be enqueued again.
+                            mayDefer:
+                                job.attemptsMade + 1 < (job.opts.attempts ?? 1),
+                            onListingUpdated: refreshListing,
+                        },
+                        archiveItem,
+                        archive_collection
+                    );
+                    if (replyResult) {
+                        jobLogger.info(
+                            {
+                                reason: replyResult.reason,
+                                listing_id: replyResult.listing_id,
+                            },
+                            'listing_reply_handled'
+                        );
+                        return replyResult;
+                    }
+                }
 
                 // ==================== STEP 2: Extract Image URLs ====================
                 await job.updateProgress(20);

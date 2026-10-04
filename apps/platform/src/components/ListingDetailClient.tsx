@@ -21,6 +21,7 @@ import type { Listing } from '@reusevu/shared-types';
 import { UserAvatar } from './UserAvatar';
 import { GroupMeInstructions } from './GroupMeInstructions';
 import { useFavorites } from '@/context/FavoritesContext';
+import { getStruckOriginalPrice } from '@/lib/utils/price';
 
 /**
  * Format Unix timestamp to absolute date (e.g., "Jan 3, 2026")
@@ -89,6 +90,7 @@ interface ListingDetailClientProps {
  */
 export function ListingDetailClient({ listing }: ListingDetailClientProps) {
     const router = useRouter();
+    const struckOriginalPrice = getStruckOriginalPrice(listing);
     const { isFavorited, addToFavorites, removeFromFavorites } = useFavorites();
     const [showGroupMeInstructions, setShowGroupMeInstructions] =
         useState(false);
@@ -268,6 +270,12 @@ export function ListingDetailClient({ listing }: ListingDetailClientProps) {
                         <div className="bg-white rounded-lg p-6">
                             <div className="flex items-start justify-between mb-4">
                                 <div>
+                                    {struckOriginalPrice !== null && (
+                                        <p className="text-lg text-gray-400 line-through">
+                                            $
+                                            {struckOriginalPrice.toLocaleString()}
+                                        </p>
+                                    )}
                                     <p
                                         className={`text-3xl font-bold ${
                                             listing.status === 'sold'

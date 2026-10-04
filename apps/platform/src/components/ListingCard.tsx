@@ -13,6 +13,7 @@ import {
 import useEmblaCarousel from 'embla-carousel-react';
 import type { Listing } from '@reusevu/shared-types';
 import { getListingUrlId } from '@/lib/utils/listings';
+import { getStruckOriginalPrice } from '@/lib/utils/price';
 import { useFavorites } from '@/context/FavoritesContext';
 
 /**
@@ -78,6 +79,7 @@ export function ListingCard({
     priority = false,
 }: ListingCardProps) {
     const router = useRouter();
+    const struckOriginalPrice = getStruckOriginalPrice(listing);
     const { isFavorited, addToFavorites, removeFromFavorites } = useFavorites();
     const [emblaRef, emblaApi] = useEmblaCarousel({ loop: false });
     const [selectedIndex, setSelectedIndex] = useState(0);
@@ -279,6 +281,11 @@ export function ListingCard({
 
                 {/* Price */}
                 <div className="mb-2">
+                    {struckOriginalPrice !== null && (
+                        <span className="text-sm text-gray-400 line-through mr-2">
+                            ${struckOriginalPrice.toLocaleString()}
+                        </span>
+                    )}
                     {listing.status === 'sold' ? (
                         <span className="text-lg font-bold text-red-600">
                             SOLD
