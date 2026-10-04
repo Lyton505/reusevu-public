@@ -1,15 +1,20 @@
 import { HomeClient, type ListingsLoadError } from '@/components/HomeClient';
 import { HousingClient } from '@/components/HousingClient';
+import { LostFoundClient } from '@/components/LostFoundClient';
 import {
     DEFAULT_HOUSING_FILTERS,
     type HousingFilters,
 } from '@/lib/utils/housing';
+import type { LostFoundFilters } from '@/lib/utils/lostFound';
 import { serverApiClient } from '@/lib/serverApiClient';
 import type { ProductCategorySlug } from '@/lib/constants/categories';
 import type { SortOption } from '@/components/SortDropdown';
-import type {
-    HousingListingsResponse,
-    ListingsResponse,
+import {
+    LOST_FOUND_CATEGORIES,
+    type HousingListingsResponse,
+    type ListingsResponse,
+    type LostFoundCategory,
+    type LostFoundItemsResponse,
 } from '@reusevu/shared-types';
 
 /**
@@ -30,6 +35,7 @@ type HomeSearchParams = {
     maxRent?: string;
     maxWalk?: string;
     gender?: string;
+    q?: string;
 };
 
 /**
@@ -136,6 +142,82 @@ async function HousingView({ params }: { params: HomeSearchParams }) {
     );
 }
 
+/**
+ * Parses the Lost & Found view's filters from the URL, falling back to
+ * defaults for anything missing or invalid.
+ *
+ * @param {HomeSearchParams} params - The page's search params.
+ * @returns {LostFoundFilters} The filters to apply.
+ */
+function parseLostFoundFilters(params: HomeSearchParams): LostFoundFilters {
+    const category = LOST_FOUND_CATEGORIES.find(
+        (candidate) => candidate === params.category
+    );
+    return {
+        category: (category as LostFoundCategory | undefined) ?? 'all',
+        q: (params.q ?? '').trim().slice(0, 60),
+        page: readPositiveNumber(params.page) ?? 1,
+    };
+}
+
+/**
+ * Renders the Lost & Found view of the home page.
+ *
+ * @param {HomeSearchParams} params - The page's search params.
+ * @returns {Promise<JSX.Element>} The lost and found feed.
+ */
+async function LostFoundView({ params }: { params: HomeSearchParams }) {
+    const filters = parseLostFoundFilters(params);
+    let result: LostFoundItemsResponse = {
+        items: [],
+        pagination: {
+            page: 1,
+            limit: 32,
+            total: 0,
+            totalPages: 1,
+            hasMore: false,
+        },
+    };
+    let loadError: ListingsLoadError | null = null;
+
+    try {
+        const query = new URLSearchParams({
+            category: filters.category,
+            page: filters.page.toString(),
+            limit: '32',
+        });
+        if (filters.q) query.set('q', filters.q);
+
+        const response = await serverApiClient(
+            `/lost-found?${query.toString()}`
+        );
+        if (response.ok) {
+            result = await response.json();
+        } else {
+            loadError =
+                response.status === 401 || response.status === 403
+                    ? 'authentication'
+                    : 'unavailable';
+            console.error('Failed to fetch lost and found', {
+                status: response.status,
+            });
+        }
+    } catch (error) {
+        loadError = 'unavailable';
+        console.error('Error fetching lost and found', error);
+    }
+
+    return (
+        <LostFoundClient
+            items={result.items}
+            filters={filters}
+            total={result.pagination.total}
+            totalPages={result.pagination.totalPages}
+            loadError={loadError}
+        />
+    );
+}
+
 export default async function Home({
     searchParams,
 }: {
@@ -146,6 +228,10 @@ export default async function Home({
 
     if (params.view === 'housing') {
         return <HousingView params={params} />;
+    }
+
+    if (params.view === 'lost-found') {
+        return <LostFoundView params={params} />;
     }
 
     // Extract and validate search params

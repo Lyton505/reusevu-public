@@ -9,3 +9,4 @@ export * from './categories';
 export * from './config';
 export * from './favorites';
 export * from './housing';
+export * from './lostFound';

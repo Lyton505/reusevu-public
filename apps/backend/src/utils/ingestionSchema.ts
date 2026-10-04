@@ -14,6 +14,7 @@ import type {
     INGESTION_COLLECTIONS,
 } from '../types/ingestion.js';
 import { HOUSING_COLLECTIONS } from '../types/housing.js';
+import { LOST_FOUND_COLLECTIONS } from '../types/lostFound.js';
 
 /**
  * Collection names for ingestion pipeline
@@ -138,6 +139,18 @@ export async function createIngestionIndexes(db: Db): Promise<void> {
         { key: { repost_message_ids: 1 }, name: 'repost_message_ids' },
     ]);
     console.log('  ✓ housing_listings indexes created');
+
+    // Lost and found items: the feed filters on status and recency, and
+    // follow-ups look up a poster's open items.
+    await db.collection(LOST_FOUND_COLLECTIONS.ITEMS).createIndexes([
+        { key: { status: 1, last_posted_at: -1 }, name: 'status_posted' },
+        {
+            key: { group_id: 1, user_id: 1, status: 1, last_posted_at: -1 },
+            name: 'group_user_status_posted',
+        },
+        { key: { followup_message_ids: 1 }, name: 'followup_message_ids' },
+    ]);
+    console.log('  ✓ lost_found_items indexes created');
 
     console.log('All ingestion indexes created successfully');
 }

@@ -23,6 +23,13 @@ import {
     parseHousingClassification,
     type HousingClassifierOutput,
 } from './housingPrompt.js';
+import {
+    LOST_FOUND_SYSTEM_PROMPT,
+    buildLostFoundUserContent,
+    parseLostFoundClassification,
+    type LostFoundClassifierOutput,
+    type PreviousLostFoundItem,
+} from './lostFoundPrompt.js';
 
 // ==================== Constants ====================
 
@@ -506,6 +513,56 @@ export class LLMService {
 
         return {
             output: parseHousingClassification(rawResponse),
+            rawResponse,
+            model: this.model,
+            tokensUsed,
+        };
+    }
+
+    /**
+     * Classifies a message from a lost and found group, given the poster's
+     * open items so follow-ups can update or resolve them.
+     *
+     * @param {string} messageText - The message text.
+     * @param {number} postedAtSeconds - Unix seconds of the message.
+     * @param {string[] | null} photoLabels - Objects detected in the
+     *   message's photo, or null when it had none.
+     * @param {PreviousLostFoundItem[]} previousItems - The poster's open
+     *   items, newest first.
+     * @param {JobContext} [jobContext] - Identifiers for logging.
+     * @returns {Promise<{ output: LostFoundClassifierOutput; rawResponse: string; model: string; tokensUsed?: number }>}
+     *   The parsed classification with the raw output for auditing.
+     * @throws {LLMRateLimitError} When OpenRouter rate limits the call.
+     * @throws {LLMParseError} When the output cannot be parsed.
+     */
+    async classifyLostFoundMessage(
+        messageText: string,
+        postedAtSeconds: number,
+        photoLabels: string[] | null,
+        previousItems: PreviousLostFoundItem[],
+        jobContext?: JobContext
+    ): Promise<{
+        output: LostFoundClassifierOutput;
+        rawResponse: string;
+        model: string;
+        tokensUsed?: number;
+    }> {
+        const { rawResponse, tokensUsed } = await this.streamChat(
+            LOST_FOUND_SYSTEM_PROMPT,
+            buildLostFoundUserContent(
+                messageText,
+                postedAtSeconds,
+                photoLabels,
+                previousItems
+            ),
+            jobContext
+        );
+
+        return {
+            output: parseLostFoundClassification(
+                rawResponse,
+                previousItems.length
+            ),
             rawResponse,
             model: this.model,
             tokensUsed,

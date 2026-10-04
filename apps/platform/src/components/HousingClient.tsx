@@ -18,9 +18,9 @@ import { buildHousingHref, type HousingFilters } from '@/lib/utils/housing';
 const RENT_OPTIONS = [600, 800, 1000, 1200, 1500, 2000];
 const WALK_OPTIONS = [10, 15, 20, 30, 45];
 const SORT_LABELS: Record<HousingSortOption, string> = {
+    newest: 'Newest',
     closest: 'Closest to Rand',
     cheapest: 'Cheapest',
-    newest: 'Newest',
 };
 
 interface HousingClientProps {
@@ -124,15 +124,7 @@ export function HousingClient({
                                 key={kind}
                                 role="tab"
                                 aria-selected={filters.kind === kind}
-                                onClick={() =>
-                                    applyFilters({
-                                        kind,
-                                        sortBy:
-                                            kind === 'seeking'
-                                                ? 'newest'
-                                                : 'closest',
-                                    })
-                                }
+                                onClick={() => applyFilters({ kind })}
                                 className={`px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
                                     filters.kind === kind
                                         ? 'bg-white text-gray-900 shadow-sm'

@@ -65,6 +65,7 @@ import {
 } from '../utils/discordWebhook.js';
 import { processDirectListing } from './directListingProcessor.js';
 import { processHousingMessage } from './housingProcessor.js';
+import { processLostFoundMessage } from './lostFoundProcessor.js';
 import { GeocodingService } from '../services/geocoding.js';
 import {
     findAdjacentImageMessage,
@@ -353,6 +354,22 @@ export function createIngestionWorker(
                     },
                     'claimed'
                 );
+
+                // Lost and found groups hold lost and found items, not
+                // items for sale, so they take their own pipeline from here.
+                if (envConfig.LOST_FOUND_GROUP_IDS?.includes(group_id)) {
+                    return processLostFoundMessage(
+                        job as Job<IngestionJobPayload>,
+                        archiveItem,
+                        archiveCollection,
+                        {
+                            db,
+                            llmService,
+                            rekognitionService,
+                            logger,
+                        }
+                    );
+                }
 
                 // Housing groups hold sublets and roommate posts, not items
                 // for sale, so they take their own pipeline from here.

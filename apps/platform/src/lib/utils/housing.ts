@@ -175,7 +175,7 @@ export interface HousingFilters {
 
 export const DEFAULT_HOUSING_FILTERS: HousingFilters = {
     kind: 'offering',
-    sortBy: 'closest',
+    sortBy: 'newest',
     maxRent: null,
     maxWalkMinutes: null,
     gender: null,

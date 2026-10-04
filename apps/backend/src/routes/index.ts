@@ -5,6 +5,7 @@ import listingsRoutes from './listings';
 import searchRoutes from './search';
 import favoritesRoutes from './favorites';
 import housingRoutes from './housing';
+import lostFoundRoutes from './lostFound';
 import { blockNonLytonUsers } from '../utils/blockNonVerifiedUsers';
 
 /**
@@ -37,6 +38,9 @@ const apiPlugin: FastifyPluginAsync = async (server) => {
 
     // Register housing routes (requires auth + verification)
     await server.register(housingRoutes);
+
+    // Register lost and found routes (requires auth + verification)
+    await server.register(lostFoundRoutes);
 };
 
 export default apiPlugin;

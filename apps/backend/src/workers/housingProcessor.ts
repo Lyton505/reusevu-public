@@ -24,31 +24,20 @@ import type {
     ArchiveItemWithIngestion,
     IngestionJobPayload,
     IngestionResult,
-    IngestionStage,
 } from '../types/ingestion.js';
 import {
     HOUSING_COLLECTIONS,
     type HousingListingDocument,
     type HousingLLMOutputDocument,
 } from '../types/housing.js';
-import type { FailedImageUpload } from '../types/s3.js';
-import { IngestionCollections } from '../utils/ingestionSchema.js';
-import { generateDeadLetterId, generateListingId } from '../utils/listingId.js';
-import {
-    findAdjacentImageMessage,
-    getArchivedMessageImageUrls,
-} from '../utils/adjacentMessageImages.js';
+import { generateListingId } from '../utils/listingId.js';
 import { getQuotedMessageIds } from '../utils/replyTarget.js';
 import { computeCampusDistance } from '../utils/campusDistance.js';
 import {
     REPOST_WINDOW_SECONDS,
     isHousingRepost,
 } from '../utils/housingReposts.js';
-import {
-    RekognitionRateLimitError,
-    RekognitionImageError,
-    type RekognitionService,
-} from '../services/rekognition.js';
+import type { RekognitionService } from '../services/rekognition.js';
 import {
     LLMParseError,
     LLMRateLimitError,
@@ -60,12 +49,17 @@ import {
     type GeocodeResult,
     type GeocodingService,
 } from '../services/geocoding.js';
-import { uploadImageToS3 } from '../services/s3.js';
-import {
-    notifyListingCreated,
-    notifyRekognitionRejected,
-} from '../utils/discordWebhook.js';
+import { notifyListingCreated } from '../utils/discordWebhook.js';
 import { invalidateCachePattern } from '../utils/redis.js';
+import {
+    findPostImages,
+    moderatePostImages,
+    recordInvalidPost,
+    recordParseError,
+    releaseClaim,
+    setStage,
+    uploadPostImages,
+} from './postProcessing.js';
 
 /**
  * Replies from someone other than the poster at least this long are
@@ -79,50 +73,6 @@ export interface HousingProcessorDeps {
     rekognitionService: RekognitionService;
     geocodingService: GeocodingService;
     logger: Logger;
-}
-
-/**
- * Records the terminal ingestion stage of an archived message.
- *
- * @param {Collection<ArchiveItemWithIngestion>} archiveCollection - Archive shard.
- * @param {string} messageId - The message.
- * @param {IngestionStage} stage - Where processing ended.
- * @param {Partial<ArchiveItemWithIngestion>} [extra] - Extra fields to set.
- * @returns {Promise<void>} Resolves once the archive item is updated.
- */
-async function setStage(
-    archiveCollection: Collection<ArchiveItemWithIngestion>,
-    messageId: string,
-    stage: IngestionStage,
-    extra: Partial<ArchiveItemWithIngestion> = {}
-): Promise<void> {
-    await archiveCollection.updateOne(
-        { _id: messageId },
-        {
-            $set: {
-                ingested_stage: stage,
-                ingested_at: new Date().toISOString(),
-                ...extra,
-            },
-        }
-    );
-}
-
-/**
- * Releases a claimed message so a retry can pick it up again.
- *
- * @param {Collection<ArchiveItemWithIngestion>} archiveCollection - Archive shard.
- * @param {string} messageId - The message.
- * @returns {Promise<void>} Resolves once the claim is released.
- */
-async function releaseClaim(
-    archiveCollection: Collection<ArchiveItemWithIngestion>,
-    messageId: string
-): Promise<void> {
-    await archiveCollection.updateOne(
-        { _id: messageId },
-        { $set: { ingested: false, ingested_stage: undefined } }
-    );
 }
 
 /**
@@ -246,63 +196,6 @@ async function handleHousingReply(
 }
 
 /**
- * Uploads a post's images to S3, recording any that fail.
- *
- * @param {Db} db - Database holding the failed upload log.
- * @param {string} listingId - Listing the images belong to.
- * @param {string} userId - GroupMe user ID, used in the S3 key.
- * @param {string[]} imageUrls - GroupMe image URLs.
- * @param {Logger} jobLogger - Logger bound to the job.
- * @returns {Promise<string[]>} S3 keys of the images that uploaded.
- */
-async function uploadHousingImages(
-    db: Db,
-    listingId: string,
-    userId: string,
-    imageUrls: string[],
-    jobLogger: Logger
-): Promise<string[]> {
-    const s3Keys: string[] = [];
-    const failedUploads: Collection<FailedImageUpload> =
-        db.collection('failed_img_uploads');
-
-    for (let i = 0; i < imageUrls.length; i++) {
-        try {
-            const upload = await uploadImageToS3({
-                userId,
-                source: imageUrls[i],
-                filename: `housing_${listingId}_${i}`,
-                quality: 85,
-                maxWidth: 1920,
-            });
-            s3Keys.push(upload.s3Key);
-        } catch (error) {
-            const message =
-                error instanceof Error ? error.message : String(error);
-            jobLogger.warn(
-                { index: i, imageUrl: imageUrls[i], error: message },
-                's3_upload_failed'
-            );
-            await failedUploads.updateOne(
-                { _id: `${listingId}_img_${i}` },
-                {
-                    $set: {
-                        listingId,
-                        originalUrl: imageUrls[i],
-                        error: message,
-                        failedAt: new Date().toISOString(),
-                        userId,
-                    },
-                },
-                { upsert: true }
-            );
-        }
-    }
-
-    return s3Keys;
-}
-
-/**
  * Processes one claimed message from a housing group.
  *
  * @param {Job<IngestionJobPayload>} job - The ingestion job.
@@ -322,14 +215,13 @@ export async function processHousingMessage(
     deps: HousingProcessorDeps
 ): Promise<IngestionResult> {
     const { db, llmService, rekognitionService, geocodingService } = deps;
-    const { group_id, message_id, archive_collection } = job.data;
+    const { group_id, message_id } = job.data;
     const jobLogger = deps.logger.child({
         job_id: job.id,
         group_id,
         message_id,
         pipeline: 'housing',
     });
-    const collections = new IngestionCollections(db);
     const listings = db.collection<HousingListingDocument>(
         HOUSING_COLLECTIONS.LISTINGS
     );
@@ -351,80 +243,24 @@ export async function processHousingMessage(
 
     // ==================== STEP 2: Images ====================
     await job.updateProgress(20);
-    let imageUrls = getArchivedMessageImageUrls(archiveItem);
-    if (imageUrls.length === 0) {
-        const adjacent = await findAdjacentImageMessage(
-            archiveCollection,
-            archiveItem
-        );
-        if (adjacent) {
-            imageUrls = getArchivedMessageImageUrls(adjacent);
-            jobLogger.info(
-                { image_source_message_id: adjacent._id },
-                'adjacent_image_message_paired'
-            );
-        }
-    }
+    const imageUrls = await findPostImages(
+        archiveCollection,
+        archiveItem,
+        jobLogger
+    );
 
     // ==================== STEP 3: Moderation ====================
-    if (imageUrls.length > 0 && rekognitionService.isEnabled()) {
-        await job.updateProgress(30);
-        try {
-            const moderation =
-                await rekognitionService.moderateImages(imageUrls);
-            if (moderation.isFlagged) {
-                const labels = moderation.allLabels.map(
-                    (l) => l.Name || 'unknown'
-                );
-                jobLogger.warn({ labels }, 'rekognition_reject');
-                await collections.awsRejected().updateOne(
-                    { _id: generateDeadLetterId(group_id, message_id) },
-                    {
-                        $setOnInsert: {
-                            _id: generateDeadLetterId(group_id, message_id),
-                            group_id,
-                            message_id,
-                            created_at: archiveItem.created_at,
-                            text: messageText,
-                            image_urls: imageUrls,
-                            moderation_labels: moderation.allLabels,
-                            rejected_at: new Date().toISOString(),
-                        },
-                    },
-                    { upsert: true }
-                );
-                await setStage(
-                    archiveCollection,
-                    message_id,
-                    'rekognition_reject'
-                );
-                notifyRekognitionRejected(
-                    message_id,
-                    group_id,
-                    messageText,
-                    imageUrls,
-                    labels
-                );
-                return {
-                    success: true,
-                    reason: 'rekognition_reject',
-                    flagged_images: moderation.flaggedImages.length,
-                };
-            }
-        } catch (error) {
-            if (error instanceof RekognitionRateLimitError) {
-                await releaseClaim(archiveCollection, message_id);
-                throw error;
-            }
-            if (!(error instanceof RekognitionImageError)) {
-                throw error;
-            }
-            jobLogger.warn(
-                { error: (error as Error).message },
-                'rekognition_image_error_skipping'
-            );
-        }
-    }
+    await job.updateProgress(30);
+    const rejection = await moderatePostImages({
+        db,
+        rekognitionService,
+        archiveCollection,
+        archiveItem,
+        text: messageText,
+        imageUrls,
+        jobLogger,
+    });
+    if (rejection) return rejection;
 
     // ==================== STEP 4: Classification ====================
     await job.updateProgress(50);
@@ -443,28 +279,13 @@ export async function processHousingMessage(
             throw error;
         }
         if (error instanceof LLMParseError) {
-            jobLogger.error(
-                { error: error.message, raw_response: error.rawResponse },
-                'housing_llm_parse_error'
+            return recordParseError(
+                db,
+                job,
+                archiveCollection,
+                error,
+                jobLogger
             );
-            await collections.deadLetters().updateOne(
-                { _id: generateDeadLetterId(group_id, message_id) },
-                {
-                    $setOnInsert: {
-                        _id: generateDeadLetterId(group_id, message_id),
-                        group_id,
-                        message_id,
-                        archive_collection,
-                        error_type: 'parse_error',
-                        error_message: error.message,
-                        created_at: new Date().toISOString(),
-                        job_data: job.data,
-                    },
-                },
-                { upsert: true }
-            );
-            await setStage(archiveCollection, message_id, 'llm_parse_error');
-            return { success: true, reason: 'parse_error' };
         }
         throw error;
     }
@@ -497,23 +318,13 @@ export async function processHousingMessage(
     );
 
     if (output.kind === 'invalid') {
-        await collections.invalidListings().updateOne(
-            { _id: listingId },
-            {
-                $setOnInsert: {
-                    _id: listingId,
-                    group_id,
-                    message_id,
-                    text: messageText,
-                    created_at: archiveItem.created_at,
-                    llm_reason: output.reason ?? undefined,
-                    rejected_at: new Date().toISOString(),
-                },
-            },
-            { upsert: true }
+        return recordInvalidPost(
+            db,
+            archiveCollection,
+            archiveItem,
+            listingId,
+            output.reason
         );
-        await setStage(archiveCollection, message_id, 'llm_invalid');
-        return { success: true, reason: 'llm_invalid' };
     }
 
     const kind = output.kind;
@@ -586,9 +397,10 @@ export async function processHousingMessage(
 
     // ==================== STEP 7: Images And Listing ====================
     await job.updateProgress(80);
-    const s3Keys = await uploadHousingImages(
+    const s3Keys = await uploadPostImages(
         db,
         listingId,
+        'housing',
         archiveItem.user_id,
         imageUrls,
         jobLogger

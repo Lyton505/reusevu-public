@@ -1,12 +1,17 @@
 'use client';
 
 import Link from 'next/link';
-import { House, ShoppingBag, type LucideIcon } from 'lucide-react';
+import {
+    House,
+    PackageSearch,
+    ShoppingBag,
+    type LucideIcon,
+} from 'lucide-react';
 
 /**
  * Top-level sections of the home page. Add Spots here when it ships.
  */
-export type HomeView = 'marketplace' | 'housing';
+export type HomeView = 'marketplace' | 'housing' | 'lost-found';
 
 interface ViewOption {
     value: HomeView;
@@ -23,6 +28,12 @@ const VIEW_OPTIONS: ViewOption[] = [
         icon: ShoppingBag,
     },
     { value: 'housing', label: 'Housing', href: '/?view=housing', icon: House },
+    {
+        value: 'lost-found',
+        label: 'Lost & Found',
+        href: '/?view=lost-found',
+        icon: PackageSearch,
+    },
 ];
 
 interface ViewSwitchProps {

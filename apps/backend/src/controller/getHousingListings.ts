@@ -32,7 +32,7 @@ const querySchema = z.object({
     sortBy: z
         .enum(['closest', 'cheapest', 'newest'])
         .optional()
-        .default('closest'),
+        .default('newest'),
     maxRent: z.coerce.number().positive().optional(),
     maxWalkMinutes: z.coerce.number().positive().optional(),
     gender: z.enum(['female', 'male']).optional(),
@@ -143,7 +143,7 @@ export function toHousingListing(
 /**
  * Lists housing posts for the platform's Housing view.
  *
- * Offers are shown by default, closest to Rand first; seekers are behind
+ * Offers are shown by default, newest first; seekers are behind
  * kind=seeking for people with a room to fill. Price and distance filters
  * drop listings whose value is unknown, since "under $900" should not show a
  * post with no price.
