@@ -1,11 +1,24 @@
 import { z } from 'zod';
 
 /**
+ * Email as sent by the verify page, normalized to lowercase. Vanderbilt
+ * addresses are case-insensitive, so one address must map to one
+ * verification record however it is typed. Microsoft verification
+ * lowercases too (verifyMicrosoft.ts).
+ */
+const emailField = z
+    .string()
+    .trim()
+    .toLowerCase()
+    .email('Valid email is required')
+    .optional();
+
+/**
  * Zod schema for PIN request body (request new PIN)
  */
 export const requestPinBodySchema = z
     .object({
-        email: z.string().email('Valid email is required').optional(),
+        email: emailField,
         firebaseUid: z
             .string()
             .min(1, 'Firebase UID cannot be empty')
@@ -20,7 +33,7 @@ export const requestPinBodySchema = z
  */
 export const verifyPinBodySchema = z
     .object({
-        email: z.string().email('Valid email is required').optional(),
+        email: emailField,
         firebaseUid: z
             .string()
             .min(1, 'Firebase UID cannot be empty')
@@ -39,7 +52,7 @@ export const verifyPinBodySchema = z
  */
 export const verificationBodySchema = z
     .object({
-        email: z.string().email('Valid email is required').optional(),
+        email: emailField,
         firebaseUid: z
             .string()
             .min(1, 'Firebase UID cannot be empty')
