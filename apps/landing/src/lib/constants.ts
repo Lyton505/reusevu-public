@@ -155,7 +155,8 @@ export function getSearchUrl(query: string): string {
  */
 export const PLATFORM_LINKS = {
     marketplace: APP_BASE_URL,
-    housing: `${APP_BASE_URL}/housing`,
+    housing: `${APP_BASE_URL}/?view=housing`,
+    lostFound: `${APP_BASE_URL}/?view=lost-found`,
     sell: `${APP_BASE_URL}/add-listing`,
     verify: `${APP_BASE_URL}/verify`,
     terms: `${APP_BASE_URL}/terms`,

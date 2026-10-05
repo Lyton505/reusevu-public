@@ -5,6 +5,7 @@ import { appConfig } from '@/lib/config';
 const EXPLORE_LINKS = [
     { label: 'Marketplace', href: PLATFORM_LINKS.marketplace },
     { label: 'Off-campus housing', href: PLATFORM_LINKS.housing },
+    { label: 'Lost & Found', href: PLATFORM_LINKS.lostFound },
     { label: 'Sell an item', href: PLATFORM_LINKS.sell },
     { label: 'Get verified', href: PLATFORM_LINKS.verify },
 ];

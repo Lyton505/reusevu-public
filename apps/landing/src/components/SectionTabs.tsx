@@ -1,4 +1,4 @@
-import { Home, ShoppingBag } from 'lucide-react';
+import { Home, PackageSearch, ShoppingBag } from 'lucide-react';
 import { CATEGORIES, PLATFORM_LINKS, getCategoryUrl } from '@/lib/constants';
 
 const TAB_CATEGORY_SLUGS = [
@@ -13,7 +13,8 @@ const TAB_CATEGORY_SLUGS = [
 ];
 
 /**
- * Pill tabs for the main areas of ReuseVU (marketplace, housing) followed
+ * Pill tabs for the main areas of ReuseVU (marketplace, housing, lost and
+ * found) followed
  * by quick category links. Scrolls sideways on mobile.
  *
  * @returns {JSX.Element} The tab row.
@@ -39,6 +40,13 @@ export function SectionTabs() {
                 >
                     <Home className="h-4 w-4" />
                     Housing
+                </a>
+                <a
+                    href={PLATFORM_LINKS.lostFound}
+                    className="flex shrink-0 items-center gap-1.5 rounded-full border border-gray-200 px-4 py-2 text-sm font-semibold text-ink transition-colors hover:border-ink"
+                >
+                    <PackageSearch className="h-4 w-4" />
+                    Lost & Found
                     <span className="rounded-full bg-lime px-1.5 py-0.5 text-[10px] font-bold uppercase leading-none">
                         New
                     </span>
