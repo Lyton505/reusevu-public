@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronDown } from 'lucide-react';
+import { Check, ChevronDown } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 
 export type SortOption =
@@ -17,22 +17,22 @@ interface SortDropdownProps {
 }
 
 const sortOptions = [
-    { value: 'newest' as const, label: 'Newest First' },
-    { value: 'direct' as const, label: 'Direct/Verified' },
-    { value: 'price-asc' as const, label: 'Price: Low to High' },
-    { value: 'price-desc' as const, label: 'Price: High to Low' },
+    { value: 'newest' as const, label: 'Newest first' },
+    { value: 'direct' as const, label: 'Direct listings' },
+    { value: 'price-asc' as const, label: 'Price: Low to high' },
+    { value: 'price-desc' as const, label: 'Price: High to low' },
 ];
 
 const searchSortOptions = [
-    { value: 'relevance' as const, label: 'Most Relevant' },
-    { value: 'newest' as const, label: 'Newest First' },
-    { value: 'direct' as const, label: 'Direct/Verified' },
-    { value: 'price-asc' as const, label: 'Price: Low to High' },
-    { value: 'price-desc' as const, label: 'Price: High to Low' },
+    { value: 'relevance' as const, label: 'Most relevant' },
+    { value: 'newest' as const, label: 'Newest first' },
+    { value: 'direct' as const, label: 'Direct listings' },
+    { value: 'price-asc' as const, label: 'Price: Low to high' },
+    { value: 'price-desc' as const, label: 'Price: High to low' },
 ];
 
 /**
- * Sort dropdown component for desktop
+ * Refined sort dropdown for desktop feeds.
  */
 export function SortDropdown({
     value,
@@ -43,7 +43,6 @@ export function SortDropdown({
     const dropdownRef = useRef<HTMLDivElement>(null);
 
     const displayOptions = searchOnly ? searchSortOptions : sortOptions;
-
     const selectedOption =
         displayOptions.find((opt) => opt.value === value) || displayOptions[0];
 
@@ -66,44 +65,57 @@ export function SortDropdown({
         };
     }, [isOpen]);
 
+    if (searchOnly) {
+        return (
+            <span className="inline-flex items-center rounded-full border border-[#e7e4dd] bg-white px-3.5 py-1.5 text-xs font-medium text-[#57534e]">
+                Sorted by {selectedOption?.label.toLowerCase()}
+            </span>
+        );
+    }
+
     return (
         <div ref={dropdownRef} className="relative">
             <button
-                onClick={() => !searchOnly && setIsOpen(!isOpen)}
-                disabled={searchOnly}
-                className={`flex items-center gap-2 px-4 py-2 bg-white border border-gray-300 rounded-lg transition-colors text-sm font-medium text-gray-700 ${
-                    searchOnly
-                        ? 'cursor-not-allowed opacity-60'
-                        : 'hover:bg-gray-50'
-                }`}
+                type="button"
+                onClick={() => setIsOpen(!isOpen)}
+                className="inline-flex items-center gap-2 rounded-full border border-[#e7e4dd] bg-white px-3.5 py-2 text-sm font-medium text-[#161513] transition-colors hover:border-[#d4cfc4] hover:bg-[#faf9f6]"
                 aria-label="Sort listings"
+                aria-expanded={isOpen}
             >
-                <span>Sort by: {selectedOption?.label}</span>
-                {!searchOnly && (
-                    <ChevronDown
-                        className={`w-4 h-4 transition-transform ${isOpen ? 'rotate-180' : ''}`}
-                    />
-                )}
+                <span className="text-[#8a847c]">Sort:</span>
+                <span>{selectedOption?.label}</span>
+                <ChevronDown
+                    className={`h-4 w-4 text-[#8a847c] transition-transform ${
+                        isOpen ? 'rotate-180' : ''
+                    }`}
+                />
             </button>
 
-            {isOpen && !searchOnly && (
-                <div className="absolute right-0 mt-2 w-56 bg-white border border-gray-200 rounded-lg shadow-lg z-50 overflow-hidden">
-                    {displayOptions.map((option) => (
-                        <button
-                            key={option.value}
-                            onClick={() => {
-                                onChange(option.value);
-                                setIsOpen(false);
-                            }}
-                            className={`w-full text-left px-4 py-2.5 hover:bg-gray-50 transition-colors text-sm ${
-                                value === option.value
-                                    ? 'bg-gray-50 font-semibold text-gray-900'
-                                    : 'text-gray-700'
-                            }`}
-                        >
-                            {option.label}
-                        </button>
-                    ))}
+            {isOpen && (
+                <div className="absolute right-0 z-50 mt-2 w-52 overflow-hidden rounded-xl border border-[#e7e4dd] bg-white py-1 shadow-[0_12px_28px_rgba(22,21,19,0.1)]">
+                    {displayOptions.map((option) => {
+                        const isSelected = value === option.value;
+                        return (
+                            <button
+                                key={option.value}
+                                type="button"
+                                onClick={() => {
+                                    onChange(option.value);
+                                    setIsOpen(false);
+                                }}
+                                className={`flex w-full items-center justify-between px-3.5 py-2 text-left text-sm transition-colors ${
+                                    isSelected
+                                        ? 'bg-[#fbf6ea] font-medium text-[#161513]'
+                                        : 'text-[#57534e] hover:bg-[#faf9f6] hover:text-[#161513]'
+                                }`}
+                            >
+                                <span>{option.label}</span>
+                                {isSelected && (
+                                    <Check className="h-4 w-4 text-[#967028]" />
+                                )}
+                            </button>
+                        );
+                    })}
                 </div>
             )}
         </div>

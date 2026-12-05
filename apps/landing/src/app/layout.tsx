@@ -1,34 +1,29 @@
 import './globals.css';
 import type { Metadata } from 'next';
-import { Caveat, Inter, Plus_Jakarta_Sans } from 'next/font/google';
+import { Inter, Plus_Jakarta_Sans } from 'next/font/google';
 import { ReactNode } from 'react';
 import Script from 'next/script';
 
 const inter = Inter({
     variable: '--font-inter',
     subsets: ['latin'],
+    weight: ['400', '500', '600', '700'],
 });
 
 const jakarta = Plus_Jakarta_Sans({
     variable: '--font-jakarta',
     subsets: ['latin'],
-    weight: ['600', '700', '800'],
-});
-
-const caveat = Caveat({
-    variable: '--font-caveat',
-    subsets: ['latin'],
-    weight: ['600', '700'],
+    weight: ['500', '600', '700'],
 });
 
 export const metadata: Metadata = {
     metadataBase: new URL('https://reusevu.com'),
     title: {
-        default: 'ReuseVU - Pre-Loved Items',
+        default: 'ReuseVU | Vanderbilt Student Marketplace & Housing',
         template: '%s',
     },
     description:
-        'The student-run one stop shop for Vanderbilt: buy, sell, and find off-campus housing.',
+        'Buy and sell pre-loved items, find off-campus housing and subleases, and check campus lost & found with verified Vanderbilt students.',
     keywords: [
         'marketplace',
         'reuse',
@@ -53,15 +48,15 @@ export const metadata: Metadata = {
         locale: 'en_US',
         url: 'https://reusevu.com',
         siteName: 'ReuseVU',
-        title: 'ReuseVU - Pre-Loved Items',
+        title: 'ReuseVU | Vanderbilt Student Marketplace & Housing',
         description:
-            'Find and buy pre-loved items sold by students, for students.',
+            'Buy, sell, find off-campus housing, and check lost & found with verified Vanderbilt students.',
         images: [
             {
                 url: 'https://reusevu.com/og-image.png',
                 width: 1200,
                 height: 630,
-                alt: 'ReuseVU - Pre-Loved Items',
+                alt: 'ReuseVU - Vanderbilt Student Marketplace',
             },
         ],
     },
@@ -87,10 +82,9 @@ export default function RootLayout({
     return (
         <html lang="en">
             <body
-                className={`${inter.variable} ${jakarta.variable} ${caveat.variable} antialiased`}
+                className={`${inter.variable} ${jakarta.variable} bg-canvas text-ink antialiased selection:bg-gold/30 selection:text-ink`}
             >
                 {children}
-                {/* toDo: use actual reuse vandy items */}
                 <Script
                     src="https://www.googletagmanager.com/gtag/js?id=G-WM75HT8Y7D7"
                     strategy="afterInteractive"

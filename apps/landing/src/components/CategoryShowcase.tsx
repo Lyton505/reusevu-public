@@ -1,4 +1,3 @@
-import type { CSSProperties } from 'react';
 import Image from 'next/image';
 import { ArrowRight } from 'lucide-react';
 import {
@@ -7,71 +6,79 @@ import {
     getCategoryUrl,
 } from '@/lib/constants';
 
-const NOTE_ROTATIONS = ['-5deg', '3deg', '-3deg', '4deg', '-4deg', '2deg'];
-
 /**
- * "Shop by category" section: big photo cards with handwritten sticky
- * notes, in the spirit of a pinboard.
+ * Clean photography-led category grid linking directly into filtered
+ * marketplace feeds.
  *
  * @returns {JSX.Element} The category showcase section.
  */
 export function CategoryShowcase() {
     return (
-        <section className="mx-auto max-w-7xl px-4 pt-20 sm:px-6 lg:px-8">
+        <section className="mx-auto max-w-7xl px-4 pt-16 sm:px-6 lg:px-8 lg:pt-24">
             <div className="mb-8 flex items-end justify-between gap-4">
-                <h2 className="font-display text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">
-                    Shop by category
-                </h2>
+                <div>
+                    <p className="text-xs font-semibold uppercase tracking-[0.12em] text-gold-deep">
+                        Browse by category
+                    </p>
+                    <h2 className="mt-2 font-display text-2xl font-semibold tracking-[-0.02em] text-ink sm:text-3xl">
+                        Popular across campus
+                    </h2>
+                </div>
                 <a
                     href={PLATFORM_LINKS.marketplace}
-                    className="group hidden items-center gap-1 font-semibold text-ink sm:flex"
+                    className="group hidden items-center gap-1.5 text-sm font-medium text-ink transition-colors hover:text-gold-deep sm:inline-flex"
                 >
-                    See everything
-                    <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                    View all categories
+                    <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
                 </a>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3">
-                {FEATURED_CATEGORIES.map((category, index) => (
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 lg:gap-5">
+                {FEATURED_CATEGORIES.map((category) => (
                     <a
                         key={category.slug}
                         href={getCategoryUrl(category.slug)}
-                        className={`group relative block overflow-hidden rounded-3xl ${category.tint}`}
+                        className="group relative block overflow-hidden rounded-2xl border border-border bg-surface-subtle"
                     >
-                        <div className="relative aspect-[4/5] sm:aspect-[9/7]">
+                        <div className="relative aspect-[4/5] sm:aspect-[16/11]">
                             <Image
                                 src={category.image}
                                 alt={category.alt}
                                 fill
                                 sizes="(min-width: 1024px) 400px, 50vw"
-                                className="object-cover transition-transform duration-700 group-hover:scale-105"
+                                className="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
                             />
                             <div
-                                className="absolute inset-0 bg-linear-to-t from-black/45 via-transparent to-transparent"
+                                className="absolute inset-0 bg-linear-to-t from-ink/75 via-ink/15 to-transparent"
                                 aria-hidden="true"
                             />
                         </div>
 
-                        <span
-                            className={`sticky-note absolute left-3 top-3 px-3 py-1 font-hand text-xl font-bold shadow-md sm:left-5 sm:top-5 sm:px-4 sm:py-1.5 sm:text-3xl ${category.noteTint}`}
-                            style={
-                                {
-                                    '--note-rotate':
-                                        NOTE_ROTATIONS[
-                                            index % NOTE_ROTATIONS.length
-                                        ],
-                                } as CSSProperties
-                            }
-                        >
-                            {category.note}
-                        </span>
-
-                        <span className="absolute bottom-3 left-3 right-3 flex items-center justify-between gap-2 rounded-full bg-white/95 px-3 py-2 text-[13px] font-semibold text-ink shadow-sm backdrop-blur sm:bottom-5 sm:left-5 sm:right-auto sm:gap-3 sm:text-base">
-                            {category.label}
-                            <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-                        </span>
+                        <div className="absolute inset-x-3.5 bottom-3.5 flex items-end justify-between gap-2 text-white sm:inset-x-5 sm:bottom-4">
+                            <div className="min-w-0">
+                                <p className="font-display text-base font-semibold leading-tight sm:text-lg">
+                                    {category.label}
+                                </p>
+                                <p className="mt-0.5 hidden truncate text-xs text-white/80 sm:block">
+                                    {category.note}
+                                </p>
+                            </div>
+                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/90 text-ink transition-transform duration-200 group-hover:translate-x-0.5">
+                                <ArrowRight className="h-3.5 w-3.5" />
+                            </span>
+                        </div>
                     </a>
                 ))}
+            </div>
+
+            <div className="mt-5 sm:hidden">
+                <a
+                    href={PLATFORM_LINKS.marketplace}
+                    className="inline-flex items-center gap-1.5 text-sm font-medium text-ink"
+                >
+                    View all categories
+                    <ArrowRight className="h-4 w-4" />
+                </a>
             </div>
         </section>
     );

@@ -22,12 +22,6 @@ interface LostFoundDetailClientProps {
     item: LostFoundItem;
 }
 
-/**
- * Formats an ISO date as a short weekday, month, and day.
- *
- * @param {string} isoDate - YYYY-MM-DD date.
- * @returns {string} e.g. "Mon, Sep 8".
- */
 function formatDay(isoDate: string): string {
     return new Date(`${isoDate}T00:00:00Z`).toLocaleDateString('en-US', {
         weekday: 'short',
@@ -38,11 +32,7 @@ function formatDay(isoDate: string): string {
 }
 
 /**
- * Detail page for one lost or found item: photos, where it was and where it
- * is now, the original post, and how to message the poster on GroupMe.
- *
- * @param {LostFoundDetailClientProps} props - Component props.
- * @returns {JSX.Element} The detail view.
+ * Detail page for one lost or found item.
  */
 export function LostFoundDetailClient({ item }: LostFoundDetailClientProps) {
     const [selectedImage, setSelectedImage] = useState(0);
@@ -50,20 +40,27 @@ export function LostFoundDetailClient({ item }: LostFoundDetailClientProps) {
     const nowAt = formatNowAt(item);
     const searchTerm = item.item.split(/\s+/).slice(0, 3).join(' ');
     const identifying = [item.color, item.brand].filter(Boolean).join(', ');
+    const showDescription =
+        item.description &&
+        item.description.trim().toLowerCase() !==
+            (item.original_text ?? '').trim().toLowerCase();
+
+    const linkClass =
+        'font-medium text-[#967028] underline decoration-[#cfae70] underline-offset-2 transition-colors hover:text-[#161513]';
 
     return (
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 lg:px-8">
             <Link
                 href="/?view=lost-found"
-                className="inline-flex items-center gap-1.5 text-sm text-gray-600 hover:text-gray-900 mb-4"
+                className="mb-5 inline-flex items-center gap-1.5 text-sm font-medium text-[#57534e] transition-colors hover:text-[#161513]"
             >
-                <ArrowLeft className="w-4 h-4" />
-                Back to Lost & Found
+                <ArrowLeft className="h-4 w-4" />
+                Back to Lost &amp; Found
             </Link>
 
-            <div className="grid gap-6 md:grid-cols-2">
+            <div className="grid gap-7 md:grid-cols-2 lg:gap-8">
                 <div>
-                    <div className="relative aspect-square bg-[#f6f6f6] rounded-xl overflow-hidden">
+                    <div className="relative aspect-square overflow-hidden rounded-2xl border border-[#e7e4dd] bg-[#f3f1ec]">
                         {item.image_urls.length > 0 ? (
                             <Image
                                 src={item.image_urls[selectedImage]}
@@ -78,8 +75,8 @@ export function LostFoundDetailClient({ item }: LostFoundDetailClientProps) {
                             <LostFoundPlaceholder item={item} />
                         )}
                         {item.status === 'resolved' && (
-                            <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
-                                <span className="bg-gray-900 text-white px-5 py-2 rounded-lg text-xl font-bold">
+                            <div className="absolute inset-0 flex items-center justify-center bg-[#161513]/50 backdrop-blur-[1px]">
+                                <span className="rounded-full bg-[#161513] px-5 py-2 font-display text-sm font-semibold uppercase tracking-[0.14em] text-white">
                                     {item.kind === 'found'
                                         ? 'Returned'
                                         : 'Found'}
@@ -92,11 +89,12 @@ export function LostFoundDetailClient({ item }: LostFoundDetailClientProps) {
                             {item.image_urls.map((url, index) => (
                                 <button
                                     key={url}
+                                    type="button"
                                     onClick={() => setSelectedImage(index)}
-                                    className={`relative w-16 h-16 shrink-0 rounded-lg overflow-hidden border-2 ${
+                                    className={`relative h-16 w-16 shrink-0 overflow-hidden rounded-lg border-2 ${
                                         index === selectedImage
-                                            ? 'border-[#b68c3d]'
-                                            : 'border-transparent'
+                                            ? 'border-[#161513]'
+                                            : 'border-transparent opacity-75 hover:opacity-100'
                                     }`}
                                     aria-label={`Show photo ${index + 1}`}
                                 >
@@ -118,36 +116,39 @@ export function LostFoundDetailClient({ item }: LostFoundDetailClientProps) {
                     <div>
                         <div className="flex items-center gap-2">
                             <LostFoundBadge kind={item.kind} />
-                            <span className="text-sm text-gray-500">
+                            <span className="text-xs font-medium text-[#8a847c]">
                                 {LOST_FOUND_CATEGORY_LABELS[item.category]}
                             </span>
                         </div>
-                        <h1 className="mt-2 text-2xl font-bold text-gray-900">
+                        <h1 className="mt-2 font-display text-2xl font-semibold leading-snug tracking-[-0.02em] text-[#161513]">
                             {item.item}
                         </h1>
                         {identifying && (
-                            <p className="mt-1 text-sm text-gray-600 capitalize">
+                            <p className="mt-1 text-sm capitalize text-[#57534e]">
                                 {identifying}
                             </p>
                         )}
-                        <p className="mt-2 text-sm text-gray-500">
-                            Posted by {item.poster.name},{' '}
-                            {formatRelativeTime(item.last_posted_at)}
+                        <p className="mt-2 text-xs text-[#8a847c]">
+                            Posted by{' '}
+                            <span className="font-medium text-[#57534e]">
+                                {item.poster.name}
+                            </span>{' '}
+                            &middot; {formatRelativeTime(item.last_posted_at)}
                         </p>
                     </div>
 
                     {(where || nowAt || item.happened_on) && (
-                        <dl className="grid gap-3 rounded-xl border border-gray-200 bg-white p-4">
+                        <dl className="grid gap-3.5 rounded-2xl border border-[#e7e4dd] bg-white p-5">
                             {where && (
                                 <div className="flex gap-3">
-                                    <MapPin className="w-5 h-5 text-[#b68c3d] shrink-0 mt-0.5" />
+                                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#967028]" />
                                     <div>
-                                        <dt className="text-xs text-gray-500">
+                                        <dt className="text-xs text-[#8a847c]">
                                             {item.kind === 'found'
                                                 ? 'Found at'
                                                 : 'Last seen'}
                                         </dt>
-                                        <dd className="text-sm font-medium text-gray-900">
+                                        <dd className="text-sm font-medium text-[#161513]">
                                             {item.location}
                                         </dd>
                                     </div>
@@ -155,12 +156,12 @@ export function LostFoundDetailClient({ item }: LostFoundDetailClientProps) {
                             )}
                             {nowAt && (
                                 <div className="flex gap-3">
-                                    <Package className="w-5 h-5 text-[#2F6B3A] shrink-0 mt-0.5" />
+                                    <Package className="mt-0.5 h-4 w-4 shrink-0 text-[#265d34]" />
                                     <div>
-                                        <dt className="text-xs text-gray-500">
+                                        <dt className="text-xs text-[#8a847c]">
                                             Waiting at
                                         </dt>
-                                        <dd className="text-sm font-medium text-gray-900">
+                                        <dd className="text-sm font-medium text-[#161513]">
                                             {item.current_location}
                                         </dd>
                                     </div>
@@ -168,14 +169,14 @@ export function LostFoundDetailClient({ item }: LostFoundDetailClientProps) {
                             )}
                             {item.happened_on && (
                                 <div className="flex gap-3">
-                                    <CalendarDays className="w-5 h-5 text-[#b68c3d] shrink-0 mt-0.5" />
+                                    <CalendarDays className="mt-0.5 h-4 w-4 shrink-0 text-[#967028]" />
                                     <div>
-                                        <dt className="text-xs text-gray-500">
+                                        <dt className="text-xs text-[#8a847c]">
                                             {item.kind === 'found'
                                                 ? 'Found on'
                                                 : 'Lost on'}
                                         </dt>
-                                        <dd className="text-sm font-medium text-gray-900">
+                                        <dd className="text-sm font-medium text-[#161513]">
                                             {formatDay(item.happened_on)}
                                         </dd>
                                     </div>
@@ -184,61 +185,76 @@ export function LostFoundDetailClient({ item }: LostFoundDetailClientProps) {
                         </dl>
                     )}
 
-                    {item.description && (
-                        <p className="text-sm leading-relaxed text-gray-700">
+                    {showDescription && (
+                        <p className="text-sm leading-relaxed text-[#57534e]">
                             {item.description}
                         </p>
                     )}
 
-                    <div className="rounded-xl border border-gray-200 bg-white overflow-hidden">
-                        <div className="bg-[#a07a2f]/70 px-5 py-3">
-                            <h2 className="text-base font-semibold text-white">
+                    <div className="overflow-hidden rounded-2xl border border-[#e7e4dd] bg-white">
+                        <div className="bg-[#161513] px-5 py-3.5">
+                            <h2 className="font-display text-sm font-semibold text-white">
                                 {item.kind === 'found'
                                     ? 'Is this yours? Message on GroupMe'
                                     : 'Found it? Message on GroupMe'}
                             </h2>
                         </div>
-                        <ol className="space-y-2 px-5 py-4 text-sm text-gray-700">
-                            <li>
-                                1. Join{' '}
-                                <a
-                                    href={MARKETPLACE_GROUP_JOIN_URL}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="text-blue-600 hover:text-blue-700 underline font-medium"
-                                >
-                                    {MARKETPLACE_GROUP_NAME}
-                                </a>
-                            </li>
-                            <li>
-                                2. Then join{' '}
-                                {item.group_share_url ? (
+                        <ol className="space-y-2.5 p-5 text-sm text-[#57534e]">
+                            <li className="flex items-start gap-2.5">
+                                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#161513] text-[11px] font-semibold text-white">
+                                    1
+                                </span>
+                                <span>
+                                    Join{' '}
                                     <a
-                                        href={item.group_share_url}
+                                        href={MARKETPLACE_GROUP_JOIN_URL}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="text-blue-600 hover:text-blue-700 underline font-medium"
+                                        className={linkClass}
                                     >
-                                        {item.group_name ??
-                                            'Lost and Found, Vandy!'}
+                                        {MARKETPLACE_GROUP_NAME}
                                     </a>
-                                ) : (
-                                    <span className="font-semibold">
-                                        {item.group_name ??
-                                            'Lost and Found, Vandy!'}
-                                    </span>
-                                )}
-                            </li>
-                            <li>
-                                3. Search for &quot;
-                                <span className="font-semibold">
-                                    {searchTerm}
                                 </span>
-                                &quot; or message{' '}
-                                <span className="font-semibold">
-                                    {item.poster.name}
-                                </span>{' '}
-                                directly
+                            </li>
+                            <li className="flex items-start gap-2.5">
+                                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#161513] text-[11px] font-semibold text-white">
+                                    2
+                                </span>
+                                <span>
+                                    Open{' '}
+                                    {item.group_share_url ? (
+                                        <a
+                                            href={item.group_share_url}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className={linkClass}
+                                        >
+                                            {item.group_name ??
+                                                'Lost and Found, Vandy!'}
+                                        </a>
+                                    ) : (
+                                        <span className="font-semibold text-[#161513]">
+                                            {item.group_name ??
+                                                'Lost and Found, Vandy!'}
+                                        </span>
+                                    )}
+                                </span>
+                            </li>
+                            <li className="flex items-start gap-2.5">
+                                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#161513] text-[11px] font-semibold text-white">
+                                    3
+                                </span>
+                                <span>
+                                    Search for &quot;
+                                    <span className="font-semibold text-[#161513]">
+                                        {searchTerm}
+                                    </span>
+                                    &quot; or message{' '}
+                                    <span className="font-semibold text-[#161513]">
+                                        {item.poster.name}
+                                    </span>{' '}
+                                    directly
+                                </span>
                             </li>
                         </ol>
                     </div>
@@ -247,10 +263,10 @@ export function LostFoundDetailClient({ item }: LostFoundDetailClientProps) {
 
             {item.original_text && (
                 <section className="mt-8">
-                    <h2 className="text-lg font-semibold text-gray-900 mb-2">
-                        Original post
+                    <h2 className="mb-2.5 text-xs font-semibold uppercase tracking-[0.1em] text-[#8a847c]">
+                        Original GroupMe post
                     </h2>
-                    <p className="whitespace-pre-wrap text-sm leading-relaxed text-gray-700 rounded-xl border border-gray-200 bg-white p-4">
+                    <p className="whitespace-pre-wrap rounded-2xl border border-[#e7e4dd] bg-white p-5 text-sm leading-relaxed text-[#57534e]">
                         {item.original_text}
                     </p>
                 </section>

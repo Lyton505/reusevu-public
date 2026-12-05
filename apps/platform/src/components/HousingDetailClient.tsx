@@ -32,12 +32,6 @@ interface HousingDetailClientProps {
     listing: HousingListing;
 }
 
-/**
- * Lists the amenities a post states, in renter priority order.
- *
- * @param {HousingListing} listing - The listing.
- * @returns {string[]} Labels such as "Private bathroom" or "No pets".
- */
 function getAmenities(listing: HousingListing): string[] {
     const amenities: Array<[boolean | null, string, string]> = [
         [listing.private_bathroom, 'Private bathroom', 'Shared bathroom'],
@@ -53,15 +47,32 @@ function getAmenities(listing: HousingListing): string[] {
 }
 
 /**
- * Detail page for one housing post: photos, the facts that matter, the full
- * post, and how to message the poster on GroupMe.
- *
- * @param {HousingDetailClientProps} props - Component props.
- * @returns {JSX.Element} The detail view.
+ * Cleans redundant price repetition from rent_note (e.g. "$1,965/month (Negotiable)" -> "Negotiable").
+ */
+function formatRentNote(
+    rentNote: string | null,
+    formattedRent: string | null
+): string | null {
+    if (!rentNote) return null;
+    const trimmed = rentNote.trim();
+    if (!trimmed) return null;
+    if (formattedRent) {
+        const rentDigits = formattedRent.replace(/[^0-9]/g, '');
+        if (rentDigits && trimmed.replace(/[^0-9]/g, '') === rentDigits) {
+            const parenMatch = trimmed.match(/\(([^)]+)\)/);
+            return parenMatch ? parenMatch[1] : null;
+        }
+    }
+    return trimmed;
+}
+
+/**
+ * Detail page for one housing post.
  */
 export function HousingDetailClient({ listing }: HousingDetailClientProps) {
     const [selectedImage, setSelectedImage] = useState(0);
     const rent = formatRent(listing);
+    const rentNote = formatRentNote(listing.rent_note, rent);
     const distance = formatDistance(listing);
     const dates = formatDateRange(listing);
     const typeLabel = formatListingType(listing.listing_type);
@@ -116,19 +127,22 @@ export function HousingDetailClient({ listing }: HousingDetailClientProps) {
         });
     }
 
+    const linkClass =
+        'font-medium text-[#967028] underline decoration-[#cfae70] underline-offset-2 transition-colors hover:text-[#161513]';
+
     return (
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 lg:px-8">
             <Link
                 href={backHref}
-                className="inline-flex items-center gap-1.5 text-sm text-gray-600 hover:text-gray-900 mb-4"
+                className="mb-5 inline-flex items-center gap-1.5 text-sm font-medium text-[#57534e] transition-colors hover:text-[#161513]"
             >
-                <ArrowLeft className="w-4 h-4" />
+                <ArrowLeft className="h-4 w-4" />
                 Back to housing
             </Link>
 
-            <div className="grid gap-6 md:grid-cols-2">
+            <div className="grid gap-7 md:grid-cols-2 lg:gap-8">
                 <div>
-                    <div className="relative aspect-[4/3] bg-[#f6f6f6] rounded-xl overflow-hidden">
+                    <div className="relative aspect-[4/3] overflow-hidden rounded-2xl border border-[#e7e4dd] bg-[#f3f1ec]">
                         {listing.image_urls.length > 0 ? (
                             <Image
                                 src={listing.image_urls[selectedImage]}
@@ -143,8 +157,8 @@ export function HousingDetailClient({ listing }: HousingDetailClientProps) {
                             <HousingPlaceholder listing={listing} />
                         )}
                         {listing.status === 'filled' && (
-                            <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
-                                <span className="bg-gray-900 text-white px-5 py-2 rounded-lg text-xl font-bold">
+                            <div className="absolute inset-0 flex items-center justify-center bg-[#161513]/50 backdrop-blur-[1px]">
+                                <span className="rounded-full bg-[#161513] px-5 py-2 font-display text-sm font-semibold uppercase tracking-[0.14em] text-white">
                                     Filled
                                 </span>
                             </div>
@@ -155,11 +169,12 @@ export function HousingDetailClient({ listing }: HousingDetailClientProps) {
                             {listing.image_urls.map((url, index) => (
                                 <button
                                     key={url}
+                                    type="button"
                                     onClick={() => setSelectedImage(index)}
-                                    className={`relative w-16 h-16 shrink-0 rounded-lg overflow-hidden border-2 ${
+                                    className={`relative h-16 w-16 shrink-0 overflow-hidden rounded-lg border-2 ${
                                         index === selectedImage
-                                            ? 'border-[#b68c3d]'
-                                            : 'border-transparent'
+                                            ? 'border-[#161513]'
+                                            : 'border-transparent opacity-75 hover:opacity-100'
                                     }`}
                                     aria-label={`Show photo ${index + 1}`}
                                 >
@@ -179,40 +194,44 @@ export function HousingDetailClient({ listing }: HousingDetailClientProps) {
 
                 <div className="flex flex-col gap-5">
                     <div>
-                        <p className="text-xs font-semibold uppercase tracking-wide text-[#a07a2f]">
+                        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#967028]">
                             {listing.kind === 'seeking'
                                 ? 'Looking for a place'
                                 : 'Place available'}
                         </p>
-                        <h1 className="mt-1 text-2xl font-bold text-gray-900">
+                        <h1 className="mt-1.5 font-display text-2xl font-semibold leading-snug tracking-[-0.02em] text-[#161513]">
                             {listing.title}
                         </h1>
-                        <div className="mt-2 flex items-baseline gap-2">
-                            <span className="text-2xl font-bold text-gray-900">
+                        <div className="mt-2.5 flex flex-wrap items-baseline gap-2">
+                            <span className="font-display text-2xl font-semibold tabular-nums text-[#161513]">
                                 {rent ?? 'Price not listed'}
                             </span>
-                            {listing.rent_note && (
-                                <span className="text-sm text-gray-500">
-                                    ({listing.rent_note})
+                            {rentNote && (
+                                <span className="rounded-full border border-[#e7e4dd] bg-white px-2.5 py-0.5 text-xs font-medium text-[#57534e]">
+                                    {rentNote}
                                 </span>
                             )}
                         </div>
-                        <p className="mt-1 text-sm text-gray-500">
-                            Posted by {listing.poster.name},{' '}
+                        <p className="mt-2 text-xs text-[#8a847c]">
+                            Posted by{' '}
+                            <span className="font-medium text-[#57534e]">
+                                {listing.poster.name}
+                            </span>{' '}
+                            &middot;{' '}
                             {formatRelativeTime(listing.last_posted_at)}
                         </p>
                     </div>
 
                     {facts.length > 0 && (
-                        <dl className="grid gap-3 rounded-xl border border-gray-200 bg-white p-4">
+                        <dl className="grid gap-3.5 rounded-2xl border border-[#e7e4dd] bg-white p-5">
                             {facts.map(({ icon: Icon, label, value }) => (
                                 <div key={label} className="flex gap-3">
-                                    <Icon className="w-5 h-5 text-[#b68c3d] shrink-0 mt-0.5" />
+                                    <Icon className="mt-0.5 h-4 w-4 shrink-0 text-[#967028]" />
                                     <div>
-                                        <dt className="text-xs text-gray-500">
+                                        <dt className="text-xs text-[#8a847c]">
                                             {label}
                                         </dt>
-                                        <dd className="text-sm font-medium text-gray-900">
+                                        <dd className="text-sm font-medium text-[#161513]">
                                             {value}
                                         </dd>
                                     </div>
@@ -222,11 +241,11 @@ export function HousingDetailClient({ listing }: HousingDetailClientProps) {
                     )}
 
                     {amenities.length > 0 && (
-                        <div className="flex flex-wrap gap-2">
+                        <div className="flex flex-wrap gap-1.5">
                             {amenities.map((amenity) => (
                                 <span
                                     key={amenity}
-                                    className="px-2.5 py-1 bg-gray-100 text-gray-700 text-xs rounded-full"
+                                    className="rounded-full border border-[#e7e4dd] bg-white px-3 py-1 text-xs font-medium text-[#57534e]"
                                 >
                                     {amenity}
                                 </span>
@@ -234,51 +253,68 @@ export function HousingDetailClient({ listing }: HousingDetailClientProps) {
                         </div>
                     )}
 
-                    <div className="rounded-xl border border-gray-200 bg-white overflow-hidden">
-                        <div className="bg-[#a07a2f]/70 px-5 py-3">
-                            <h2 className="text-base font-semibold text-white">
+                    <div className="overflow-hidden rounded-2xl border border-[#e7e4dd] bg-white">
+                        <div className="bg-[#161513] px-5 py-3.5">
+                            <h2 className="font-display text-sm font-semibold text-white">
                                 Message on GroupMe
                             </h2>
                         </div>
-                        <ol className="space-y-2 px-5 py-4 text-sm text-gray-700">
-                            <li>
-                                1. Join{' '}
-                                <a
-                                    href={MARKETPLACE_GROUP_JOIN_URL}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="text-blue-600 hover:text-blue-700 underline font-medium"
-                                >
-                                    {MARKETPLACE_GROUP_NAME}
-                                </a>
-                            </li>
-                            <li>
-                                2. Then join{' '}
-                                {listing.group_share_url ? (
+                        <ol className="space-y-2.5 p-5 text-sm text-[#57534e]">
+                            <li className="flex items-start gap-2.5">
+                                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#161513] text-[11px] font-semibold text-white">
+                                    1
+                                </span>
+                                <span>
+                                    Join{' '}
                                     <a
-                                        href={listing.group_share_url}
+                                        href={MARKETPLACE_GROUP_JOIN_URL}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="text-blue-600 hover:text-blue-700 underline font-medium"
+                                        className={linkClass}
                                     >
-                                        {listing.group_name ?? 'Vandy Housing'}
+                                        {MARKETPLACE_GROUP_NAME}
                                     </a>
-                                ) : (
-                                    <span className="font-semibold">
-                                        {listing.group_name ?? 'Vandy Housing'}
-                                    </span>
-                                )}
-                            </li>
-                            <li>
-                                3. Search for &quot;
-                                <span className="font-semibold">
-                                    {searchTerm}
                                 </span>
-                                &quot; or message{' '}
-                                <span className="font-semibold">
-                                    {listing.poster.name}
-                                </span>{' '}
-                                directly
+                            </li>
+                            <li className="flex items-start gap-2.5">
+                                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#161513] text-[11px] font-semibold text-white">
+                                    2
+                                </span>
+                                <span>
+                                    Open{' '}
+                                    {listing.group_share_url ? (
+                                        <a
+                                            href={listing.group_share_url}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className={linkClass}
+                                        >
+                                            {listing.group_name ??
+                                                'Vandy Housing'}
+                                        </a>
+                                    ) : (
+                                        <span className="font-semibold text-[#161513]">
+                                            {listing.group_name ??
+                                                'Vandy Housing'}
+                                        </span>
+                                    )}
+                                </span>
+                            </li>
+                            <li className="flex items-start gap-2.5">
+                                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#161513] text-[11px] font-semibold text-white">
+                                    3
+                                </span>
+                                <span>
+                                    Search for &quot;
+                                    <span className="font-semibold text-[#161513]">
+                                        {searchTerm}
+                                    </span>
+                                    &quot; or message{' '}
+                                    <span className="font-semibold text-[#161513]">
+                                        {listing.poster.name}
+                                    </span>{' '}
+                                    directly
+                                </span>
                             </li>
                         </ol>
                     </div>
@@ -287,10 +323,10 @@ export function HousingDetailClient({ listing }: HousingDetailClientProps) {
 
             {listing.original_text && (
                 <section className="mt-8">
-                    <h2 className="text-lg font-semibold text-gray-900 mb-2">
-                        Original post
+                    <h2 className="mb-2.5 text-xs font-semibold uppercase tracking-[0.1em] text-[#8a847c]">
+                        Original GroupMe post
                     </h2>
-                    <p className="whitespace-pre-wrap text-sm leading-relaxed text-gray-700 rounded-xl border border-gray-200 bg-white p-4">
+                    <p className="whitespace-pre-wrap rounded-2xl border border-[#e7e4dd] bg-white p-5 text-sm leading-relaxed text-[#57534e]">
                         {listing.original_text}
                     </p>
                 </section>

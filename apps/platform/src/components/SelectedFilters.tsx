@@ -20,9 +20,8 @@ interface SelectedFiltersProps {
 }
 
 /**
- * Displays active filters as removable chips
- * Shows selected category and any additional filters (price, condition, etc.)
- * Designed to expand with future filter types
+ * Displays active filters as removable pills.
+ * Returns null when no non-default filter is active so vertical space is never wasted.
  */
 export function SelectedFilters({
     selectedCategory,
@@ -30,58 +29,59 @@ export function SelectedFilters({
     additionalFilters = [],
     onRemoveFilter,
 }: SelectedFiltersProps) {
-    const category = getCategoryBySlug(selectedCategory);
+    const hasCategoryFilter = selectedCategory !== 'all';
+    const hasAdditionalFilters = additionalFilters.length > 0;
 
-    if (!category) {
+    if (!hasCategoryFilter && !hasAdditionalFilters) {
         return null;
     }
 
-    const Icon = category.icon;
-    const hasFilters = additionalFilters.length > 0;
+    const category = hasCategoryFilter
+        ? getCategoryBySlug(selectedCategory)
+        : null;
+    const Icon = category?.icon;
 
     return (
-        <div className="bg-gray-50 border-b border-gray-200">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
-                <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-sm text-gray-600 font-medium">
-                        Filters:
+        <div className="border-b border-[#e7e4dd] bg-[#faf9f6]">
+            <div className="mx-auto max-w-7xl px-4 py-2.5 sm:px-6 lg:px-8">
+                <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs font-medium text-[#8a847c]">
+                        Active filters:
                     </span>
 
-                    {/* Category filter chip */}
-                    <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md bg-[#CFAE70]/30 text-gray-900 border border-[#CFAE70]/50 text-sm">
-                        <Icon className="h-4 w-4" />
-                        <span className="font-medium">
-                            Category: {category.label}
-                        </span>
-                        <button
-                            onClick={onRemoveCategory}
-                            className="ml-1 hover:bg-[#CFAE70]/50 rounded-full p-0.5 transition-colors"
-                            aria-label={`Remove ${category.label} category filter`}
-                        >
-                            <X className="h-3.5 w-3.5" />
-                        </button>
-                    </div>
-
-                    {/* Additional filters (future: price, condition, etc.) */}
-                    {hasFilters &&
-                        additionalFilters.map((filter, index) => (
-                            <div
-                                key={`${filter.type}-${filter.value}-${index}`}
-                                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md bg-[#CFAE70]/30 text-gray-900 border border-[#CFAE70]/50 text-sm"
+                    {category && Icon && (
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#e8d7b4] bg-[#fbf6ea] px-3 py-1 text-xs font-medium text-[#161513]">
+                            <Icon className="h-3.5 w-3.5 text-[#967028]" />
+                            {category.label}
+                            <button
+                                type="button"
+                                onClick={onRemoveCategory}
+                                className="ml-0.5 rounded-full p-0.5 text-[#57534e] transition-colors hover:bg-[#e8d7b4]/60 hover:text-[#161513]"
+                                aria-label={`Remove ${category.label} category filter`}
                             >
-                                <span className="font-medium">
-                                    {filter.label}
-                                </span>
+                                <X className="h-3 w-3" />
+                            </button>
+                        </span>
+                    )}
+
+                    {hasAdditionalFilters &&
+                        additionalFilters.map((filter, index) => (
+                            <span
+                                key={`${filter.type}-${filter.value}-${index}`}
+                                className="inline-flex items-center gap-1.5 rounded-full border border-[#e8d7b4] bg-[#fbf6ea] px-3 py-1 text-xs font-medium text-[#161513]"
+                            >
+                                {filter.label}
                                 {onRemoveFilter && (
                                     <button
+                                        type="button"
                                         onClick={() => onRemoveFilter(filter)}
-                                        className="ml-1 hover:bg-[#CFAE70]/50 rounded-full p-0.5 transition-colors"
+                                        className="ml-0.5 rounded-full p-0.5 text-[#57534e] transition-colors hover:bg-[#e8d7b4]/60 hover:text-[#161513]"
                                         aria-label={`Remove ${filter.label} filter`}
                                     >
-                                        <X className="h-3.5 w-3.5" />
+                                        <X className="h-3 w-3" />
                                     </button>
                                 )}
-                            </div>
+                            </span>
                         ))}
                 </div>
             </div>

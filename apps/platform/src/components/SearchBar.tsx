@@ -17,11 +17,7 @@ interface SearchBarProps {
 }
 
 /**
- * SearchBar Component with Amazon-style autocomplete dropdown
- * - Debounced input (300ms)
- * - Shows suggestions as user types
- * - Clicking suggestion navigates to listing
- * - Enter key performs full search
+ * Desktop search bar with debounced autocomplete dropdown.
  */
 export function SearchBar({ className = '' }: SearchBarProps) {
     const router = useRouter();
@@ -36,7 +32,6 @@ export function SearchBar({ className = '' }: SearchBarProps) {
     const dropdownRef = useRef<HTMLDivElement>(null);
     const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-    // Debounced autocomplete fetch
     const fetchSuggestions = useCallback(async (searchQuery: string) => {
         if (!searchQuery || searchQuery.trim().length < 2) {
             setSuggestions([]);
@@ -53,35 +48,29 @@ export function SearchBar({ className = '' }: SearchBarProps) {
                 const data = await response.json();
                 setSuggestions(data.suggestions || []);
             }
-        } catch (error) {
-            // console.error('Autocomplete error:', error);
+        } catch {
             setSuggestions([]);
         } finally {
             setIsLoading(false);
         }
     }, []);
 
-    // Handle input change with debounce
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const value = e.target.value;
         setQuery(value);
         setHighlightedIndex(-1);
 
-        // Clear previous debounce
         if (debounceRef.current) {
             clearTimeout(debounceRef.current);
         }
 
-        // Debounce autocomplete
         debounceRef.current = setTimeout(() => {
             fetchSuggestions(value);
         }, 300);
 
-        // Show dropdown if we have query
         setShowDropdown(value.trim().length >= 2);
     };
 
-    // Handle keyboard navigation
     const handleKeyDown = (e: React.KeyboardEvent) => {
         switch (e.key) {
             case 'ArrowDown':
@@ -97,10 +86,8 @@ export function SearchBar({ className = '' }: SearchBarProps) {
             case 'Enter':
                 e.preventDefault();
                 if (highlightedIndex >= 0 && suggestions[highlightedIndex]) {
-                    // Navigate to highlighted suggestion
                     handleSuggestionClick(suggestions[highlightedIndex]);
                 } else {
-                    // Perform search
                     handleSearch();
                 }
                 break;
@@ -111,22 +98,18 @@ export function SearchBar({ className = '' }: SearchBarProps) {
         }
     };
 
-    // Handle search submission
     const handleSearch = () => {
         if (!query.trim()) return;
-
         setShowDropdown(false);
         router.push(`/search?q=${encodeURIComponent(query.trim())}`);
     };
 
-    // Handle suggestion click
     const handleSuggestionClick = (suggestion: AutocompleteSuggestion) => {
         setShowDropdown(false);
         setQuery(suggestion.title);
         router.push(`/listing/${suggestion.id}`);
     };
 
-    // Clear search
     const handleClear = () => {
         setQuery('');
         setSuggestions([]);
@@ -134,7 +117,6 @@ export function SearchBar({ className = '' }: SearchBarProps) {
         inputRef.current?.focus();
     };
 
-    // Close dropdown when clicking outside
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
             if (
@@ -151,7 +133,6 @@ export function SearchBar({ className = '' }: SearchBarProps) {
             document.removeEventListener('mousedown', handleClickOutside);
     }, []);
 
-    // Cleanup debounce on unmount
     useEffect(() => {
         return () => {
             if (debounceRef.current) {
@@ -163,15 +144,14 @@ export function SearchBar({ className = '' }: SearchBarProps) {
     const formatPrice = (price: number | null) => {
         if (price === null) return 'Best Offer';
         if (price === 0) return 'Free';
-        return `$${price}`;
+        return `$${price.toLocaleString()}`;
     };
 
     return (
         <div className={`relative ${className}`} ref={dropdownRef}>
-            {/* Search Input */}
             <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <Search className="h-5 w-5 text-gray-400" />
+                <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5">
+                    <Search className="h-4 w-4 text-[#8a847c]" />
                 </div>
 
                 <input
@@ -185,63 +165,60 @@ export function SearchBar({ className = '' }: SearchBarProps) {
                             setShowDropdown(true);
                         }
                     }}
-                    placeholder="Search for items..."
-                    className="block w-full pl-10 pr-10 py-2 border border-gray-300 rounded-lg leading-5 bg-white placeholder-gray-500 focus:outline-none focus:placeholder-gray-400 focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                    placeholder="Search couches, textbooks, bikes..."
+                    className="block w-full rounded-full border border-[#e7e4dd] bg-white py-2 pl-10 pr-10 text-sm text-[#161513] placeholder:text-[#8a847c] transition-colors hover:border-[#d4cfc4] focus:border-[#967028] focus:outline-none focus:ring-2 focus:ring-[#cfae70]/25"
                 />
 
-                {/* Loading or Clear Button */}
-                <div className="absolute inset-y-0 right-0 pr-3 flex items-center">
+                <div className="absolute inset-y-0 right-0 flex items-center pr-3">
                     {isLoading ? (
-                        <Loader2 className="h-5 w-5 text-gray-400 animate-spin" />
+                        <Loader2 className="h-4 w-4 animate-spin text-[#8a847c]" />
                     ) : query ? (
                         <button
+                            type="button"
                             onClick={handleClear}
-                            className="text-gray-400 hover:text-gray-600 focus:outline-none"
+                            className="rounded-full p-0.5 text-[#8a847c] hover:text-[#161513]"
+                            aria-label="Clear search"
                         >
-                            <X className="h-5 w-5" />
+                            <X className="h-4 w-4" />
                         </button>
                     ) : null}
                 </div>
             </div>
 
-            {/* Autocomplete Dropdown */}
             {showDropdown && (suggestions.length > 0 || isLoading) && (
-                <div className="absolute z-50 mt-1 w-full bg-white shadow-lg rounded-md border border-gray-200 max-h-96 overflow-auto">
-                    {/* Suggestions List */}
-                    <ul className="py-1">
+                <div className="absolute z-50 mt-2 max-h-96 w-full overflow-auto rounded-2xl border border-[#e7e4dd] bg-white shadow-[0_12px_32px_rgba(22,21,19,0.1)]">
+                    <ul className="py-1.5">
                         {suggestions.map((suggestion, index) => (
                             <li
                                 key={suggestion.id}
                                 onClick={() =>
                                     handleSuggestionClick(suggestion)
                                 }
-                                className={`px-4 py-3 cursor-pointer flex items-center gap-3 ${
+                                className={`flex cursor-pointer items-center gap-3 px-4 py-2.5 transition-colors ${
                                     index === highlightedIndex
-                                        ? 'bg-indigo-50'
-                                        : 'hover:bg-gray-50'
+                                        ? 'bg-[#fbf6ea]'
+                                        : 'hover:bg-[#faf9f6]'
                                 }`}
                             >
-                                {/* Thumbnail */}
-                                <div className="flex-shrink-0 w-12 h-12 bg-gray-100 rounded overflow-hidden">
+                                <div className="h-11 w-11 shrink-0 overflow-hidden rounded-lg bg-[#f3f1ec]">
                                     {suggestion.imageUrl ? (
                                         <img
                                             src={suggestion.imageUrl}
                                             alt={suggestion.title}
-                                            className="w-full h-full object-cover"
+                                            className="h-full w-full object-cover"
                                         />
                                     ) : (
-                                        <div className="w-full h-full flex items-center justify-center text-gray-400">
-                                            <Search className="h-5 w-5" />
+                                        <div className="flex h-full w-full items-center justify-center text-[#8a847c]">
+                                            <Search className="h-4 w-4" />
                                         </div>
                                     )}
                                 </div>
 
-                                {/* Title and Price */}
-                                <div className="flex-1 min-w-0">
-                                    <p className="text-sm font-medium text-gray-900 truncate">
+                                <div className="min-w-0 flex-1">
+                                    <p className="truncate text-sm font-medium text-[#161513]">
                                         {suggestion.title}
                                     </p>
-                                    <p className="text-sm text-gray-500">
+                                    <p className="text-xs font-medium tabular-nums text-[#57534e]">
                                         {formatPrice(suggestion.price)}
                                     </p>
                                 </div>
@@ -249,27 +226,26 @@ export function SearchBar({ className = '' }: SearchBarProps) {
                         ))}
                     </ul>
 
-                    {/* Search All Results Link */}
-                    <div className="border-t border-gray-200 py-2 px-4 bg-gray-50">
+                    <div className="border-t border-[#e7e4dd] bg-[#faf9f6] px-4 py-2.5">
                         <button
+                            type="button"
                             onClick={handleSearch}
-                            className="w-full text-left text-sm text-indigo-600 hover:text-indigo-800 font-medium flex items-center gap-2"
+                            className="flex w-full items-center gap-2 text-left text-sm font-medium text-[#967028] hover:text-[#161513]"
                         >
                             <Search className="h-4 w-4" />
-                            Search for &quot;{query}&quot;
+                            Search all results for &quot;{query}&quot;
                         </button>
                     </div>
                 </div>
             )}
 
-            {/* No Results Message */}
             {showDropdown &&
                 !isLoading &&
                 query.trim().length >= 2 &&
                 suggestions.length === 0 && (
-                    <div className="absolute z-50 mt-1 w-full bg-white shadow-lg rounded-md border border-gray-200 py-4 px-4">
-                        <p className="text-sm text-gray-500 text-center">
-                            No items found. Press Enter to search anyway.
+                    <div className="absolute z-50 mt-2 w-full rounded-2xl border border-[#e7e4dd] bg-white px-4 py-4 shadow-[0_12px_32px_rgba(22,21,19,0.1)]">
+                        <p className="text-center text-sm text-[#57534e]">
+                            No quick matches. Press Enter to search all items.
                         </p>
                     </div>
                 )}

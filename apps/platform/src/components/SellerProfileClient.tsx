@@ -1,15 +1,12 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, BadgeCheck } from 'lucide-react';
 import { UserAvatar } from '@/components/UserAvatar';
 import { ListingsGrid } from '@/components/ListingsGrid';
 import { Pagination } from '@/components/Pagination';
 import type { Listing } from '@reusevu/shared-types';
 
-/**
- * User/Seller information interface
- */
 interface SellerInfo {
     firebaseUid: string;
     displayName: string;
@@ -27,8 +24,7 @@ interface SellerProfileClientProps {
 }
 
 /**
- * Client component for seller profile page
- * Displays seller information and their active listings with pagination
+ * Seller profile page displaying verified seller info and active listings.
  */
 export function SellerProfileClient({
     seller,
@@ -39,93 +35,78 @@ export function SellerProfileClient({
 }: SellerProfileClientProps) {
     const router = useRouter();
 
-    /**
-     * Handle page change - updates URL params and scrolls to top
-     */
     const handlePageChange = (page: number) => {
         const params = new URLSearchParams();
-
-        if (page > 1) {
-            params.set('page', page.toString());
-        }
-
+        if (page > 1) params.set('page', page.toString());
         const query = params.toString();
         router.push(`/seller/${seller.firebaseUid}${query ? `?${query}` : ''}`);
-
-        // Scroll to top
         window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
     return (
-        <div className="min-h-screen bg-gray-50">
-            {/* Header with back button */}
-            <div className="bg-white border-b border-gray-200 sticky top-0 z-40">
-                <div className="max-w-7xl mx-auto px-4 py-4 flex items-center gap-4">
-                    <button
-                        onClick={() => router.back()}
-                        className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
-                        aria-label="Go back"
-                    >
-                        <ArrowLeft className="w-5 h-5 text-gray-700" />
-                    </button>
-                    <h1 className="text-lg font-semibold text-gray-900">
-                        Seller Profile
-                    </h1>
-                </div>
-            </div>
+        <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+            <button
+                type="button"
+                onClick={() => router.back()}
+                className="mb-5 inline-flex items-center gap-1.5 text-sm font-medium text-[#57534e] transition-colors hover:text-[#161513]"
+            >
+                <ArrowLeft className="h-4 w-4" />
+                Back
+            </button>
 
-            {/* Main Content */}
-            <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-                {/* Seller Info Card */}
-                <div className="bg-white rounded-lg p-6 mb-8 shadow-sm">
-                    <div className="flex items-center gap-4 mb-4">
-                        <UserAvatar
-                            name={seller.displayName}
-                            imageUrl={seller.photoURL}
-                            size="lg"
-                        />
-                        <div>
-                            <h2 className="text-2xl font-bold text-gray-900">
-                                {seller.displayName}
-                            </h2>
-                            <p className="text-sm text-gray-600">
-                                {seller.vanderbiltEmail}
-                            </p>
+            <div className="mb-8 rounded-2xl border border-[#e7e4dd] bg-white p-6">
+                <div className="flex items-center gap-4">
+                    <UserAvatar
+                        name={seller.displayName}
+                        imageUrl={seller.photoURL}
+                        size="lg"
+                    />
+                    <div className="min-w-0">
+                        <h1 className="truncate font-display text-2xl font-semibold tracking-[-0.02em] text-[#161513]">
+                            {seller.displayName}
+                        </h1>
+                        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#57534e]">
+                            <span className="inline-flex items-center gap-1 font-medium text-[#967028]">
+                                <BadgeCheck className="h-3.5 w-3.5" />
+                                Verified Vanderbilt student
+                            </span>
+                            {seller.vanderbiltEmail && (
+                                <span className="text-[#8a847c]">
+                                    {seller.vanderbiltEmail}
+                                </span>
+                            )}
                         </div>
                     </div>
                 </div>
+            </div>
 
-                {/* Listings Section */}
-                <div className="mb-6">
-                    <h3 className="text-xl font-semibold text-gray-900 mb-4">
-                        Listings by {seller.displayName} ({total} active)
-                    </h3>
+            <div className="mb-5">
+                <h2 className="font-display text-lg font-semibold text-[#161513]">
+                    Listings by {seller.displayName}{' '}
+                    <span className="text-sm font-normal tabular-nums text-[#8a847c]">
+                        ({total} active)
+                    </span>
+                </h2>
+            </div>
+
+            {listings.length > 0 ? (
+                <>
+                    <ListingsGrid listings={listings} />
+                    {totalPages > 1 && (
+                        <Pagination
+                            currentPage={currentPage}
+                            totalPages={totalPages}
+                            onPageChange={handlePageChange}
+                        />
+                    )}
+                </>
+            ) : (
+                <div className="rounded-2xl border border-[#e7e4dd] bg-white p-12 text-center">
+                    <p className="text-sm text-[#57534e]">
+                        No active listings right now.
+                    </p>
                 </div>
-
-                {/* Listings or Empty State */}
-                {listings.length > 0 ? (
-                    <>
-                        <ListingsGrid listings={listings} />
-
-                        {/* Pagination */}
-                        {totalPages > 1 && (
-                            <div className="mt-8">
-                                <Pagination
-                                    currentPage={currentPage}
-                                    totalPages={totalPages}
-                                    onPageChange={handlePageChange}
-                                />
-                            </div>
-                        )}
-                    </>
-                ) : (
-                    <div className="bg-white rounded-lg p-12 text-center">
-                        <p className="text-gray-600 text-lg">
-                            No active listings
-                        </p>
-                    </div>
-                )}
-            </main>
-        </div>
+            )}
+        </main>
     );
 }

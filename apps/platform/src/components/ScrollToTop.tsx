@@ -39,11 +39,12 @@ export function ScrollToTop() {
 
     return (
         <button
+            type="button"
             onClick={scrollToTop}
-            className="fixed bottom-6 right-6 z-50 w-12 h-12 rounded-full bg-gray-900 text-white shadow-lg hover:bg-gray-800 transition-colors flex items-center justify-center group"
+            className="fixed bottom-6 right-6 z-40 flex h-11 w-11 items-center justify-center rounded-full border border-[#e7e4dd] bg-[#161513] text-white shadow-lg transition-colors hover:bg-[#2a2825]"
             aria-label="Scroll to top"
         >
-            <ArrowUp className="w-6 h-6 group-hover:scale-110 transition-transform" />
+            <ArrowUp className="h-5 w-5" />
         </button>
     );
 }

@@ -13,9 +13,9 @@ import {
     Tag,
     PackageCheck,
     ArrowLeft,
-    ChevronDown,
-    ChevronUp,
     BadgeCheck,
+    Mail,
+    Camera,
 } from 'lucide-react';
 import type { Listing } from '@reusevu/shared-types';
 import { UserAvatar } from './UserAvatar';
@@ -23,61 +23,26 @@ import { GroupMeInstructions } from './GroupMeInstructions';
 import { useFavorites } from '@/context/FavoritesContext';
 import { getStruckOriginalPrice } from '@/lib/utils/price';
 
-/**
- * Format Unix timestamp to absolute date (e.g., "Jan 3, 2026")
- * Handles both seconds and milliseconds timestamps
- */
 function formatAbsoluteDate(timestamp: number): string {
-    // Convert milliseconds to seconds if needed (timestamps after year 2000 in ms are > 1 trillion)
     const normalizedTimestamp =
         timestamp > 1000000000000 ? Math.floor(timestamp / 1000) : timestamp;
-
     const date = new Date(normalizedTimestamp * 1000);
-
-    const months = [
-        'Jan',
-        'Feb',
-        'Mar',
-        'Apr',
-        'May',
-        'Jun',
-        'Jul',
-        'Aug',
-        'Sep',
-        'Oct',
-        'Nov',
-        'Dec',
-    ];
-
-    const month = months[date.getMonth()];
-    const day = date.getDate();
-    const year = date.getFullYear();
-
-    return `${month} ${day}, ${year}`;
+    return date.toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+    });
 }
 
-/**
- * Format price - show 'FREE' for 0, 'Best Offer' for null, 'SOLD' for sold items, or price with commas
- */
 function formatPrice(price: number | null, status?: string): string {
-    if (status === 'sold') {
-        return 'SOLD';
-    }
-    if (price === null) {
-        return 'Best Offer';
-    }
-    if (price === 0) {
-        return 'FREE';
-    }
+    if (status === 'sold') return 'Sold';
+    if (price === null) return 'Best Offer';
+    if (price === 0) return 'Free';
     return `$${price.toLocaleString()}`;
 }
 
-/**
- * Get first 4 words from title for GroupMe search
- */
 function getSearchPreview(title: string): string {
-    const words = title.trim().split(/\s+/);
-    return words.slice(0, 4).join(' ');
+    return title.trim().split(/\s+/).slice(0, 4).join(' ');
 }
 
 interface ListingDetailClientProps {
@@ -85,15 +50,13 @@ interface ListingDetailClientProps {
 }
 
 /**
- * Client component for listing detail page
- * Handles image carousel, favorites, and navigation
+ * Detail page for a marketplace listing, unified in layout and visual tokens
+ * with the Housing and Lost & Found detail views.
  */
 export function ListingDetailClient({ listing }: ListingDetailClientProps) {
     const router = useRouter();
     const struckOriginalPrice = getStruckOriginalPrice(listing);
     const { isFavorited, addToFavorites, removeFromFavorites } = useFavorites();
-    const [showGroupMeInstructions, setShowGroupMeInstructions] =
-        useState(false);
 
     const [emblaRef, emblaApi] = useEmblaCarousel({ loop: false });
     const [selectedIndex, setSelectedIndex] = useState(0);
@@ -103,14 +66,12 @@ export function ListingDetailClient({ listing }: ListingDetailClientProps) {
     const imageUrls = listing.image_urls || [];
     const searchPreview = getSearchPreview(listing.title);
     const sellerName = listing.user_name || 'Seller';
+    const isDirect = listing.source_id.startsWith('98');
+    const isListingFavorited = isFavorited(listing.id);
+    const hasMultipleImages = imageUrls.length > 1;
 
-    const scrollPrev = useCallback(() => {
-        emblaApi?.scrollPrev();
-    }, [emblaApi]);
-
-    const scrollNext = useCallback(() => {
-        emblaApi?.scrollNext();
-    }, [emblaApi]);
+    const scrollPrev = useCallback(() => emblaApi?.scrollPrev(), [emblaApi]);
+    const scrollNext = useCallback(() => emblaApi?.scrollNext(), [emblaApi]);
 
     const onSelect = useCallback(() => {
         if (!emblaApi) return;
@@ -134,128 +95,117 @@ export function ListingDetailClient({ listing }: ListingDetailClientProps) {
         }
     };
 
-    const isListingFavorited = isFavorited(listing.id);
-
-    const hasMultipleImages = imageUrls.length > 1;
-
     return (
-        <div className="min-h-screen bg-gray-50">
-            {/* Header with back button */}
-            <div className="bg-white border-b border-gray-200 sticky top-0 z-40">
-                <div className="max-w-7xl mx-auto px-4 py-4 flex items-center gap-4">
-                    <button
-                        onClick={() => router.back()}
-                        className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
-                        aria-label="Go back"
-                    >
-                        <ArrowLeft className="w-5 h-5 text-gray-700" />
-                    </button>
-                    <div className="flex items-center gap-2 min-w-0">
-                        <h1 className="text-lg font-semibold text-gray-900 truncate">
-                            {listing.title}
-                        </h1>
-                        {listing.source_id.startsWith('98') && (
-                            <div className="group relative shrink-0">
-                                <BadgeCheck className="w-5 h-5 text-blue-500" />
-                                <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 text-xs text-white bg-gray-900 rounded whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
-                                    Direct
-                                </span>
-                            </div>
-                        )}
-                    </div>
-                </div>
-            </div>
+        <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 lg:px-8">
+            <button
+                type="button"
+                onClick={() => router.back()}
+                className="mb-5 inline-flex items-center gap-1.5 text-sm font-medium text-[#57534e] transition-colors hover:text-[#161513]"
+            >
+                <ArrowLeft className="h-4 w-4" />
+                Back to marketplace
+            </button>
 
-            {/* Main Content */}
-            <div className="max-w-7xl mx-auto px-4 py-8">
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                    {/* Image Carousel */}
-                    <div className="bg-white rounded-lg overflow-hidden">
-                        <div className="relative aspect-square bg-gray-100">
-                            <div
-                                ref={emblaRef}
-                                className="overflow-hidden h-full"
-                            >
-                                <div className="flex h-full">
-                                    {imageUrls.map((url, index) => (
-                                        <div
-                                            key={index}
-                                            className="flex-[0_0_100%] min-w-0 relative"
-                                        >
-                                            <Image
-                                                src={url}
-                                                alt={`${listing.title} - Image ${index + 1}`}
-                                                fill
-                                                className="object-contain"
-                                                sizes="(max-width: 1024px) 100vw, 50vw"
-                                                priority={index === 0}
-                                                unoptimized
-                                            />
-                                        </div>
-                                    ))}
+            <div className="grid gap-7 lg:grid-cols-12 lg:gap-8">
+                {/* Image Gallery */}
+                <div className="lg:col-span-6">
+                    <div className="overflow-hidden rounded-2xl border border-[#e7e4dd] bg-white">
+                        <div className="relative aspect-square bg-[#f3f1ec]">
+                            {imageUrls.length > 0 ? (
+                                <div
+                                    ref={emblaRef}
+                                    className="h-full overflow-hidden"
+                                >
+                                    <div className="flex h-full">
+                                        {imageUrls.map((url, index) => (
+                                            <div
+                                                key={index}
+                                                className="relative min-w-0 flex-[0_0_100%]"
+                                            >
+                                                <Image
+                                                    src={url}
+                                                    alt={`${listing.title} - Image ${index + 1}`}
+                                                    fill
+                                                    className="object-contain"
+                                                    sizes="(max-width: 1024px) 100vw, 50vw"
+                                                    priority={index === 0}
+                                                    unoptimized
+                                                />
+                                            </div>
+                                        ))}
+                                    </div>
                                 </div>
-                            </div>
+                            ) : (
+                                <div className="flex h-full items-center justify-center">
+                                    <div className="text-center">
+                                        <Camera className="mx-auto mb-2 h-10 w-10 text-[#c8c2b7]" />
+                                        <span className="text-sm text-[#8a847c]">
+                                            No photos provided
+                                        </span>
+                                    </div>
+                                </div>
+                            )}
 
-                            {/* Carousel Controls */}
                             {hasMultipleImages && (
                                 <>
                                     {canScrollPrev && (
                                         <button
+                                            type="button"
                                             onClick={scrollPrev}
-                                            className="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/90 hover:bg-white flex items-center justify-center shadow-lg z-10"
+                                            className="absolute left-3 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/92 text-[#161513] shadow-sm backdrop-blur-sm transition-colors hover:bg-white"
                                             aria-label="Previous image"
                                         >
-                                            <ChevronLeft className="w-6 h-6 text-gray-800" />
+                                            <ChevronLeft className="h-5 w-5" />
                                         </button>
                                     )}
                                     {canScrollNext && (
                                         <button
+                                            type="button"
                                             onClick={scrollNext}
-                                            className="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/90 hover:bg-white flex items-center justify-center shadow-lg z-10"
+                                            className="absolute right-3 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/92 text-[#161513] shadow-sm backdrop-blur-sm transition-colors hover:bg-white"
                                             aria-label="Next image"
                                         >
-                                            <ChevronRight className="w-6 h-6 text-gray-800" />
+                                            <ChevronRight className="h-5 w-5" />
                                         </button>
                                     )}
 
-                                    {/* Image Counter */}
-                                    <div className="absolute top-4 right-4 bg-black/70 text-white px-3 py-1.5 rounded-full text-sm font-medium">
+                                    <div className="absolute right-3 top-3 rounded-full bg-[#161513]/75 px-2.5 py-1 text-xs font-medium tabular-nums text-white backdrop-blur-sm">
                                         {selectedIndex + 1} / {imageUrls.length}
                                     </div>
                                 </>
                             )}
 
-                            {/* SOLD Overlay */}
                             {listing.status === 'sold' && (
-                                <div className="absolute inset-0 bg-black/50 flex items-center justify-center z-30">
-                                    <div className="bg-red-600 text-white px-12 py-6 rounded-lg text-5xl font-bold shadow-lg transform rotate-[-15deg]">
-                                        SOLD
-                                    </div>
+                                <div className="absolute inset-0 z-20 flex items-center justify-center bg-[#161513]/45 backdrop-blur-[1px]">
+                                    <span className="rounded-full bg-[#161513] px-6 py-2 font-display text-sm font-semibold uppercase tracking-[0.16em] text-white shadow-lg">
+                                        Sold
+                                    </span>
                                 </div>
                             )}
                         </div>
 
-                        {/* Thumbnail Navigation */}
                         {hasMultipleImages && (
-                            <div className="p-4 flex gap-2 overflow-x-auto">
+                            <div className="flex gap-2 overflow-x-auto border-t border-[#e7e4dd] bg-white p-3">
                                 {imageUrls.map((url, index) => (
                                     <button
                                         key={index}
+                                        type="button"
                                         onClick={() =>
                                             emblaApi?.scrollTo(index)
                                         }
-                                        className={`shrink-0 w-20 h-20 rounded-lg overflow-hidden border-2 transition-colors ${
+                                        className={`relative h-16 w-16 shrink-0 overflow-hidden rounded-lg border-2 transition-colors ${
                                             index === selectedIndex
-                                                ? 'border-gray-900'
-                                                : 'border-gray-200 hover:border-gray-400'
+                                                ? 'border-[#161513]'
+                                                : 'border-transparent opacity-75 hover:opacity-100'
                                         }`}
+                                        aria-label={`Show image ${index + 1}`}
                                     >
                                         <Image
                                             src={url}
                                             alt={`Thumbnail ${index + 1}`}
-                                            width={80}
-                                            height={80}
-                                            className="object-cover w-full h-full"
+                                            width={64}
+                                            height={64}
+                                            className="h-full w-full object-cover"
                                             unoptimized
                                         />
                                     </button>
@@ -263,270 +213,210 @@ export function ListingDetailClient({ listing }: ListingDetailClientProps) {
                             </div>
                         )}
                     </div>
+                </div>
 
-                    {/* Details Panel */}
-                    <div className="space-y-6">
-                        {/* Price and Favorite */}
-                        <div className="bg-white rounded-lg p-6">
-                            <div className="flex items-start justify-between mb-4">
-                                <div>
-                                    {struckOriginalPrice !== null && (
-                                        <p className="text-lg text-gray-400 line-through">
-                                            $
-                                            {struckOriginalPrice.toLocaleString()}
-                                        </p>
-                                    )}
-                                    <p
-                                        className={`text-3xl font-bold ${
+                {/* Right Details Column */}
+                <div className="flex flex-col gap-5 lg:col-span-6">
+                    <div className="rounded-2xl border border-[#e7e4dd] bg-white p-5 sm:p-6">
+                        <div className="flex items-start justify-between gap-4">
+                            <div className="min-w-0">
+                                {isDirect && (
+                                    <span className="mb-2 inline-flex items-center gap-1 rounded-full border border-[#e8d7b4] bg-[#fbf6ea] px-2.5 py-0.5 text-xs font-medium text-[#967028]">
+                                        <BadgeCheck className="h-3.5 w-3.5" />
+                                        Direct listing
+                                    </span>
+                                )}
+                                <h1 className="font-display text-2xl font-semibold leading-snug tracking-[-0.02em] text-[#161513]">
+                                    {listing.title}
+                                </h1>
+                                <div className="mt-2 flex items-baseline gap-2.5">
+                                    <span
+                                        className={`font-display text-2xl font-semibold tabular-nums ${
                                             listing.status === 'sold'
-                                                ? 'text-red-600'
-                                                : listing.price === null ||
-                                                    listing.price === 0
-                                                  ? 'text-emerald-600'
-                                                  : 'text-gray-900'
+                                                ? 'text-[#b42318]'
+                                                : listing.price === 0
+                                                  ? 'text-[#265d34]'
+                                                  : 'text-[#161513]'
                                         }`}
                                     >
                                         {formatPrice(
                                             listing.price,
                                             listing.status
                                         )}
-                                    </p>
-                                    <div className="flex items-center gap-2 mt-2">
-                                        <h2 className="text-2xl font-semibold text-gray-900">
-                                            {listing.title}
-                                        </h2>
-                                        {listing.source_id.startsWith('98') && (
-                                            <div className="group relative shrink-0">
-                                                <BadgeCheck className="w-6 h-6 text-blue-500" />
-                                                <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 text-xs text-white bg-gray-900 rounded whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
-                                                    Direct
-                                                </span>
-                                            </div>
-                                        )}
-                                    </div>
+                                    </span>
+                                    {struckOriginalPrice !== null && (
+                                        <span className="text-base tabular-nums text-[#8a847c] line-through">
+                                            $
+                                            {struckOriginalPrice.toLocaleString()}
+                                        </span>
+                                    )}
                                 </div>
-                                <button
-                                    onClick={handleFavoriteClick}
-                                    className="p-3 hover:bg-gray-100 rounded-full transition-colors"
-                                    aria-label={
-                                        isListingFavorited
-                                            ? 'Remove from favorites'
-                                            : 'Add to favorites'
-                                    }
-                                >
-                                    <Heart
-                                        className={`w-6 h-6 transition-colors ${
-                                            isListingFavorited
-                                                ? 'fill-red-500 text-red-500'
-                                                : 'text-gray-600'
-                                        }`}
-                                    />
-                                </button>
                             </div>
 
-                            {/* Metadata Grid */}
-                            <div className="grid grid-cols-2 gap-4 pt-4 border-t border-gray-200">
-                                {listing.condition && (
-                                    <div className="flex items-start gap-3">
-                                        <PackageCheck className="w-5 h-5 text-gray-400 mt-0.5" />
+                            <button
+                                type="button"
+                                onClick={handleFavoriteClick}
+                                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-medium transition-colors ${
+                                    isListingFavorited
+                                        ? 'border-[#fecdca] bg-[#fef3f2] text-[#b42318]'
+                                        : 'border-[#e7e4dd] bg-white text-[#57534e] hover:border-[#d4cfc4] hover:text-[#161513]'
+                                }`}
+                                aria-label={
+                                    isListingFavorited
+                                        ? 'Remove from saved'
+                                        : 'Save listing'
+                                }
+                            >
+                                <Heart
+                                    className={`h-4 w-4 ${
+                                        isListingFavorited
+                                            ? 'fill-[#b42318] text-[#b42318]'
+                                            : ''
+                                    }`}
+                                />
+                                <span>
+                                    {isListingFavorited ? 'Saved' : 'Save'}
+                                </span>
+                            </button>
+                        </div>
+
+                        {/* Metadata Grid */}
+                        <dl className="mt-5 grid grid-cols-2 gap-4 border-t border-[#e7e4dd] pt-5 sm:grid-cols-3">
+                            {listing.condition && (
+                                <div className="flex items-start gap-2.5">
+                                    <PackageCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#967028]" />
+                                    <div>
+                                        <dt className="text-xs text-[#8a847c]">
+                                            Condition
+                                        </dt>
+                                        <dd className="text-sm font-medium capitalize text-[#161513]">
+                                            {listing.condition.replace(
+                                                /-/g,
+                                                ' '
+                                            )}
+                                        </dd>
+                                    </div>
+                                </div>
+                            )}
+                            <div className="flex items-start gap-2.5">
+                                <Calendar className="mt-0.5 h-4 w-4 shrink-0 text-[#967028]" />
+                                <div>
+                                    <dt className="text-xs text-[#8a847c]">
+                                        Posted
+                                    </dt>
+                                    <dd className="text-sm font-medium text-[#161513]">
+                                        {formatAbsoluteDate(listing.created_at)}
+                                    </dd>
+                                </div>
+                            </div>
+                            {listing.productCategory &&
+                                listing.productCategory.length > 0 && (
+                                    <div className="flex items-start gap-2.5">
+                                        <Tag className="mt-0.5 h-4 w-4 shrink-0 text-[#967028]" />
                                         <div>
-                                            <p className="text-sm text-gray-500">
-                                                Condition
-                                            </p>
-                                            <p className="font-medium text-gray-900 capitalize">
-                                                {listing.condition.replace(
-                                                    '-',
+                                            <dt className="text-xs text-[#8a847c]">
+                                                Category
+                                            </dt>
+                                            <dd className="text-sm font-medium capitalize text-[#161513]">
+                                                {listing.productCategory[0].replace(
+                                                    /-/g,
                                                     ' '
                                                 )}
-                                            </p>
+                                            </dd>
                                         </div>
                                     </div>
                                 )}
-                                <div className="flex items-start gap-3">
-                                    <Calendar className="w-5 h-5 text-gray-400 mt-0.5" />
-                                    <div>
-                                        <p className="text-sm text-gray-500">
-                                            Posted
+                        </dl>
+                    </div>
+
+                    {listing.description && (
+                        <div className="rounded-2xl border border-[#e7e4dd] bg-white p-5 sm:p-6">
+                            <h2 className="text-xs font-semibold uppercase tracking-[0.1em] text-[#8a847c]">
+                                Description
+                            </h2>
+                            <p className="mt-2.5 whitespace-pre-wrap text-sm leading-relaxed text-[#57534e]">
+                                {listing.description}
+                            </p>
+                        </div>
+                    )}
+
+                    {listing.user_name && listing.user_id && (
+                        <div className="rounded-2xl border border-[#e7e4dd] bg-white p-4 sm:p-5">
+                            <Link
+                                href={`/seller/${listing.user_id}`}
+                                className="group flex items-center justify-between gap-3 rounded-xl p-1 transition-colors"
+                            >
+                                <div className="flex items-center gap-3.5 min-w-0">
+                                    <UserAvatar
+                                        name={listing.user_name}
+                                        size="md"
+                                    />
+                                    <div className="min-w-0">
+                                        <p className="truncate text-sm font-semibold text-[#161513] transition-colors group-hover:text-[#967028]">
+                                            {listing.user_name}
                                         </p>
-                                        <p className="font-medium text-gray-900">
-                                            {formatAbsoluteDate(
-                                                listing.created_at
-                                            )}
+                                        <p className="text-xs text-[#8a847c]">
+                                            Verified Vanderbilt student
                                         </p>
                                     </div>
                                 </div>
-                                {listing.productCategory &&
-                                    listing.productCategory.length > 0 && (
-                                        <div className="flex items-start gap-3">
-                                            <Tag className="w-5 h-5 text-gray-400 mt-0.5" />
-                                            <div>
-                                                <p className="text-sm text-gray-500">
-                                                    Category
-                                                </p>
-                                                <p className="font-medium text-gray-900 capitalize">
-                                                    {listing.productCategory[0].replace(
-                                                        '-',
-                                                        ' '
-                                                    )}
-                                                </p>
-                                            </div>
-                                        </div>
-                                    )}
-                            </div>
+                                <span className="shrink-0 text-xs font-medium text-[#57534e] group-hover:text-[#161513]">
+                                    View listings &rarr;
+                                </span>
+                            </Link>
+                        </div>
+                    )}
+
+                    {/* Contact Seller Card */}
+                    <div className="overflow-hidden rounded-2xl border border-[#e7e4dd] bg-white">
+                        <div className="border-b border-[#e7e4dd] bg-[#161513] px-5 py-3.5">
+                            <h2 className="font-display text-sm font-semibold text-white">
+                                {isDirect
+                                    ? 'Contact seller directly'
+                                    : 'Reach seller on GroupMe'}
+                            </h2>
                         </div>
 
-                        {/* Description */}
-                        {listing.description && (
-                            <div className="bg-white rounded-lg p-6">
-                                <h3 className="text-lg font-semibold text-gray-900 mb-3">
-                                    Description
-                                </h3>
-                                <p className="text-gray-700 whitespace-pre-wrap">
-                                    {listing.description}
+                        {isDirect ? (
+                            <div className="space-y-3 p-5 text-sm text-[#57534e]">
+                                {listing.vanderbiltEmail ? (
+                                    <div className="flex items-center justify-between gap-3 rounded-xl border border-[#e7e4dd] bg-[#faf9f6] px-4 py-3">
+                                        <div className="flex items-center gap-2.5 min-w-0">
+                                            <Mail className="h-4 w-4 shrink-0 text-[#967028]" />
+                                            <span className="truncate font-medium text-[#161513]">
+                                                {listing.vanderbiltEmail}
+                                            </span>
+                                        </div>
+                                        <a
+                                            href={`mailto:${listing.vanderbiltEmail}`}
+                                            className="shrink-0 rounded-full bg-[#161513] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#2a2825]"
+                                        >
+                                            Email
+                                        </a>
+                                    </div>
+                                ) : (
+                                    <p className="text-sm text-[#57534e]">
+                                        Search for{' '}
+                                        <span className="font-semibold text-[#161513]">
+                                            {sellerName}
+                                        </span>{' '}
+                                        in Vanderbilt Outlook to arrange campus
+                                        pickup.
+                                    </p>
+                                )}
+                                <p className="text-xs text-[#8a847c]">
+                                    Meet in a public campus spot like Rand or
+                                    Commons and inspect the item before paying.
                                 </p>
                             </div>
+                        ) : (
+                            <GroupMeInstructions
+                                listing={listing}
+                                sellerName={sellerName}
+                                searchPreview={searchPreview}
+                                defaultExpanded={true}
+                            />
                         )}
-
-                        {/* Seller Info */}
-                        {listing.user_name && listing.user_id && (
-                            <div className="bg-white rounded-lg p-6">
-                                <h3 className="text-lg font-semibold text-gray-900 mb-4">
-                                    Seller Information
-                                </h3>
-                                <Link
-                                    href={`/seller/${listing.user_id}`}
-                                    className="flex items-center justify-between hover:bg-gray-50 rounded-lg p-2 -m-2 transition-colors group"
-                                >
-                                    <div className="flex items-center gap-4">
-                                        <UserAvatar
-                                            name={listing.user_name}
-                                            size="lg"
-                                        />
-                                        <div>
-                                            <p className="font-medium text-gray-900 group-hover:text-[#a07a2f] transition-colors">
-                                                {listing.user_name}
-                                            </p>
-                                            <p className="text-sm text-gray-500">
-                                                Member since{' '}
-                                                {new Date().getFullYear()}
-                                            </p>
-                                        </div>
-                                    </div>
-                                    <span className="text-sm text-gray-400 group-hover:text-gray-500 transition-colors">
-                                        View profile
-                                    </span>
-                                </Link>
-                            </div>
-                        )}
-
-                        {/* Contact Seller Section */}
-                        <div className="bg-white rounded-lg overflow-hidden border border-gray-200">
-                            <div className="bg-[#a07a2f]/70 px-6 py-4">
-                                <h3 className="text-lg font-semibold text-white">
-                                    {listing.source_id.startsWith('98')
-                                        ? 'How to Reach Seller'
-                                        : 'Contact Seller'}
-                                </h3>
-                            </div>
-
-                            {/* Direct Listing Contact Info */}
-                            {listing.source_id.startsWith('98') ? (
-                                <>
-                                    {/* Direct Listing Contact Instructions */}
-                                    <button
-                                        onClick={() =>
-                                            setShowGroupMeInstructions(
-                                                !showGroupMeInstructions
-                                            )
-                                        }
-                                        className="w-full flex items-center justify-between px-6 py-4 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
-                                    >
-                                        <span className="flex items-center gap-2">
-                                            <svg
-                                                className="w-4 h-4"
-                                                fill="none"
-                                                viewBox="0 0 24 24"
-                                                stroke="currentColor"
-                                            >
-                                                <path
-                                                    strokeLinecap="round"
-                                                    strokeLinejoin="round"
-                                                    strokeWidth={2}
-                                                    d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
-                                                />
-                                            </svg>
-                                            Direct listing info
-                                        </span>
-                                        {showGroupMeInstructions ? (
-                                            <ChevronUp className="w-4 h-4" />
-                                        ) : (
-                                            <ChevronDown className="w-4 h-4" />
-                                        )}
-                                    </button>
-
-                                    {showGroupMeInstructions && (
-                                        <div className="px-6 pb-6 bg-blue-50 border-t border-blue-100">
-                                            <div className="space-y-3 text-sm text-gray-700 mt-3">
-                                                {listing.vanderbiltEmail && (
-                                                    <div className="flex gap-2">
-                                                        <span className="font-semibold text-blue-600 shrink-0">
-                                                            Email:
-                                                        </span>
-                                                        <a
-                                                            href={`mailto:${listing.vanderbiltEmail}`}
-                                                            className="text-blue-600 hover:text-blue-700 underline"
-                                                        >
-                                                            {
-                                                                listing.vanderbiltEmail
-                                                            }
-                                                        </a>
-                                                    </div>
-                                                )}
-                                                {/* {listing.contact_details && (
-                                                    <div className="flex gap-2">
-                                                        <span className="font-semibold text-blue-600 shrink-0">
-                                                            Contact:
-                                                        </span>
-                                                        <span className="whitespace-pre-wrap">
-                                                            {
-                                                                listing.contact_details
-                                                            }
-                                                        </span>
-                                                    </div>
-                                                )} */}
-                                                {!listing.vanderbiltEmail &&
-                                                    !listing.contact_details && (
-                                                        <p className="text-gray-500 italic">
-                                                            Contact information
-                                                            not available.
-                                                            Please check back
-                                                            later or contact the
-                                                            seller through the
-                                                            platform.
-                                                        </p>
-                                                    )}
-                                                <div className="mt-3 pt-3 border-t border-blue-200">
-                                                    <p className="text-xs text-blue-800">
-                                                        💡 This is a direct
-                                                        listing. Contact the
-                                                        seller to arrange pickup
-                                                        details.
-                                                    </p>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    )}
-                                </>
-                            ) : (
-                                <>
-                                    <GroupMeInstructions
-                                        listing={listing}
-                                        sellerName={sellerName}
-                                        searchPreview={searchPreview}
-                                    />
-                                </>
-                            )}
-                        </div>
                     </div>
                 </div>
             </div>

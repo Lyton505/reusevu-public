@@ -1,58 +1,52 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { NewtonsCradle } from 'ldrs/react';
-import 'ldrs/react/NewtonsCradle.css';
 import { getRandomFunFact, type FunFact } from '@/lib/constants';
+import { BrandLogo } from '@/components/BrandLogo';
 
 /**
- * LoadingWithFact component
- * Displays a Newton's Cradle loading animation with a random Vanderbilt fun fact
- * Ensures a minimum display time of 4 seconds for fact readability
+ * Calm branded loading screen with a Vanderbilt fun fact.
  */
 export function LoadingWithFact() {
     const [funFact, setFunFact] = useState<FunFact | null>(null);
-    const [isMinimumTimeElapsed, setIsMinimumTimeElapsed] = useState(false);
 
     useEffect(() => {
-        // Get a random fun fact when component mounts
         setFunFact(getRandomFunFact());
-
-        // Set minimum display time of 4 seconds
-        const timer = setTimeout(() => {
-            setIsMinimumTimeElapsed(true);
-        }, 3000);
-
-        return () => clearTimeout(timer);
     }, []);
 
     return (
-        <div className="min-h-screen bg-linear-to-br from-blue-50 via-purple-50 to-pink-50 flex items-center justify-center p-4">
-            <div className="text-center max-w-2xl">
-                {/* Loading text */}
-                <h2 className="text-2xl font-semibold text-gray-900 mb-6">
-                    Loading
-                </h2>
-
-                {/* Newton's Cradle loader */}
-                <div className="flex justify-center mb-8">
-                    <NewtonsCradle size="78" speed="1.4" color="black" />
+        <div className="flex min-h-screen items-center justify-center bg-[#faf9f6] p-6">
+            <div className="w-full max-w-md text-center">
+                <div className="flex justify-center">
+                    <BrandLogo size="md" />
                 </div>
 
-                {/* Fun fact */}
+                <div className="mt-8 flex justify-center">
+                    <div
+                        className="h-8 w-8 animate-spin rounded-full border-2 border-[#e7e4dd] border-t-[#967028]"
+                        role="status"
+                        aria-label="Loading"
+                    />
+                </div>
+
                 {funFact && (
-                    <div className="space-y-2">
-                        <p className="text-gray-500 text-sm leading-relaxed">
+                    <div className="mt-8 rounded-2xl border border-[#e7e4dd] bg-white px-5 py-4 text-left">
+                        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#967028]">
+                            Campus note
+                        </p>
+                        <p className="mt-1.5 text-sm leading-relaxed text-[#57534e]">
                             {funFact.fact}
                         </p>
-                        <a
-                            href={funFact.source}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-gray-400 text-xs hover:text-gray-600 hover:underline inline-block"
-                        >
-                            Source
-                        </a>
+                        {funFact.source && (
+                            <a
+                                href={funFact.source}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="mt-2 inline-block text-xs text-[#8a847c] underline underline-offset-2 hover:text-[#161513]"
+                            >
+                                Source
+                            </a>
+                        )}
                     </div>
                 )}
             </div>

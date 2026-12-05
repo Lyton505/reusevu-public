@@ -2,7 +2,7 @@
 
 import { useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { House, RefreshCw } from 'lucide-react';
+import { ChevronDown, House, RefreshCw, X } from 'lucide-react';
 import type {
     HousingGender,
     HousingListing,
@@ -13,14 +13,18 @@ import { Pagination } from '@/components/Pagination';
 import { ScrollToTop } from '@/components/ScrollToTop';
 import { ViewSwitch } from '@/components/ViewSwitch';
 import type { ListingsLoadError } from '@/components/HomeClient';
-import { buildHousingHref, type HousingFilters } from '@/lib/utils/housing';
+import {
+    DEFAULT_HOUSING_FILTERS,
+    buildHousingHref,
+    type HousingFilters,
+} from '@/lib/utils/housing';
 
 const RENT_OPTIONS = [600, 800, 1000, 1200, 1500, 2000];
 const WALK_OPTIONS = [10, 15, 20, 30, 45];
 const SORT_LABELS: Record<HousingSortOption, string> = {
     newest: 'Newest',
     closest: 'Closest to Rand',
-    cheapest: 'Cheapest',
+    cheapest: 'Lowest rent',
 };
 
 interface HousingClientProps {
@@ -31,15 +35,49 @@ interface HousingClientProps {
     loadError: ListingsLoadError | null;
 }
 
-const selectClassName =
-    'px-3 py-2 bg-white border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-[#b68c3d]/40';
+/**
+ * Pill-styled select wrapper with custom chevron and active-filter tint.
+ */
+function FilterSelect({
+    id,
+    label,
+    value,
+    isActive,
+    onChange,
+    children,
+}: {
+    id: string;
+    label: string;
+    value: string | number;
+    isActive?: boolean;
+    onChange: (value: string) => void;
+    children: React.ReactNode;
+}) {
+    return (
+        <div className="relative">
+            <label className="sr-only" htmlFor={id}>
+                {label}
+            </label>
+            <select
+                id={id}
+                value={value}
+                onChange={(event) => onChange(event.target.value)}
+                className={`appearance-none rounded-full border py-1.5 pl-3.5 pr-8 text-xs font-medium transition-colors focus:border-[#967028] focus:outline-none focus:ring-2 focus:ring-[#cfae70]/25 sm:text-sm ${
+                    isActive
+                        ? 'border-[#e8d7b4] bg-[#fbf6ea] text-[#161513]'
+                        : 'border-[#e7e4dd] bg-white text-[#57534e] hover:border-[#d4cfc4] hover:text-[#161513]'
+                }`}
+            >
+                {children}
+            </select>
+            <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#8a847c]" />
+        </div>
+    );
+}
 
 /**
  * Housing view of the home page: places near campus from the Vandy Housing
  * GroupMe, and a toggle to see people looking for a place instead.
- *
- * @param {HousingClientProps} props - Component props.
- * @returns {JSX.Element} The housing feed with filters.
  */
 export function HousingClient({
     listings,
@@ -51,12 +89,12 @@ export function HousingClient({
     const router = useRouter();
     const isSeeking = filters.kind === 'seeking';
 
-    /**
-     * Applies a filter change, returning to the first page.
-     *
-     * @param {Partial<HousingFilters>} change - Filters to change.
-     * @returns {void}
-     */
+    const hasActiveFilters =
+        filters.sortBy !== DEFAULT_HOUSING_FILTERS.sortBy ||
+        filters.maxRent !== null ||
+        filters.maxWalkMinutes !== null ||
+        filters.gender !== null;
+
     const applyFilters = useCallback(
         (change: Partial<HousingFilters>) => {
             router.push(buildHousingHref({ ...filters, page: 1, ...change }), {
@@ -66,12 +104,6 @@ export function HousingClient({
         [router, filters]
     );
 
-    /**
-     * Moves to another page of results and scrolls to the top.
-     *
-     * @param {number} page - Page to show.
-     * @returns {void}
-     */
     const handlePageChange = useCallback(
         (page: number) => {
             router.push(buildHousingHref({ ...filters, page }));
@@ -80,12 +112,6 @@ export function HousingClient({
         [router, filters]
     );
 
-    /**
-     * Reads a numeric select value, where an empty value means no filter.
-     *
-     * @param {string} value - The select's value.
-     * @returns {number | null} The number, or null for "Any".
-     */
     const readOptionalNumber = (value: string): number | null =>
         value === '' ? null : Number(value);
 
@@ -93,26 +119,31 @@ export function HousingClient({
         <>
             <ViewSwitch value="housing" />
 
-            <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-                <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between mb-6">
+            <main className="mx-auto max-w-7xl px-4 py-5 sm:px-6 sm:py-7 lg:px-8">
+                <div className="mb-5 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
                     <div>
-                        <h1 className="text-2xl md:text-3xl font-bold text-gray-900">
+                        <h1 className="font-display text-xl font-semibold tracking-[-0.02em] text-[#161513] sm:text-2xl">
                             {isSeeking
-                                ? 'People looking for housing'
-                                : 'Housing near Vandy'}
+                                ? 'Students looking for housing'
+                                : 'Off-campus housing'}
                         </h1>
-                        <p className="text-sm text-gray-500 mt-1">
+                        <p className="mt-1 text-sm text-[#57534e]">
                             {isSeeking
-                                ? 'Have a room to fill? These people are looking.'
-                                : 'Sublets, leases, and rooms from the Vandy Housing GroupMe, measured to Rand.'}
-                            {total > 0 && ` ${total} active.`}
+                                ? 'Have a room to fill? These Vanderbilt students are looking.'
+                                : 'Subleases, leases, and rooms near Vanderbilt, measured to Rand.'}
+                            {total > 0 && (
+                                <span className="tabular-nums text-[#8a847c]">
+                                    {' '}
+                                    &middot; {total} active
+                                </span>
+                            )}
                         </p>
                     </div>
 
                     <div
                         role="tablist"
                         aria-label="Post type"
-                        className="inline-flex self-start p-1 bg-gray-100 rounded-lg"
+                        className="inline-flex self-start rounded-full border border-[#e7e4dd] bg-[#f3f1ec] p-1"
                     >
                         {(
                             [
@@ -122,13 +153,14 @@ export function HousingClient({
                         ).map(([kind, label]) => (
                             <button
                                 key={kind}
+                                type="button"
                                 role="tab"
                                 aria-selected={filters.kind === kind}
                                 onClick={() => applyFilters({ kind })}
-                                className={`px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
+                                className={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-medium transition-all sm:text-sm ${
                                     filters.kind === kind
-                                        ? 'bg-white text-gray-900 shadow-sm'
-                                        : 'text-gray-600 hover:text-gray-900'
+                                        ? 'bg-white text-[#161513] shadow-[0_1px_2px_rgba(22,21,19,0.08)]'
+                                        : 'text-[#57534e] hover:text-[#161513]'
                                 }`}
                             >
                                 {label}
@@ -137,17 +169,16 @@ export function HousingClient({
                     </div>
                 </div>
 
-                <div className="flex flex-wrap gap-2 mb-6">
-                    <label className="sr-only" htmlFor="housing-sort">
-                        Sort
-                    </label>
-                    <select
+                {/* Filter Bar */}
+                <div className="mb-6 flex flex-wrap items-center gap-2">
+                    <FilterSelect
                         id="housing-sort"
-                        className={selectClassName}
+                        label="Sort"
                         value={filters.sortBy}
-                        onChange={(event) =>
+                        isActive={filters.sortBy !== 'newest'}
+                        onChange={(value) =>
                             applyFilters({
-                                sortBy: event.target.value as HousingSortOption,
+                                sortBy: value as HousingSortOption,
                             })
                         }
                     >
@@ -158,18 +189,16 @@ export function HousingClient({
                                 </option>
                             )
                         )}
-                    </select>
+                    </FilterSelect>
 
-                    <label className="sr-only" htmlFor="housing-rent">
-                        {isSeeking ? 'Budget' : 'Max rent'}
-                    </label>
-                    <select
+                    <FilterSelect
                         id="housing-rent"
-                        className={selectClassName}
+                        label={isSeeking ? 'Budget' : 'Max rent'}
                         value={filters.maxRent ?? ''}
-                        onChange={(event) =>
+                        isActive={filters.maxRent !== null}
+                        onChange={(value) =>
                             applyFilters({
-                                maxRent: readOptionalNumber(event.target.value),
+                                maxRent: readOptionalNumber(value),
                             })
                         }
                     >
@@ -181,86 +210,98 @@ export function HousingClient({
                                 Up to ${amount.toLocaleString()}/mo
                             </option>
                         ))}
-                    </select>
+                    </FilterSelect>
 
                     {!isSeeking && (
-                        <>
-                            <label className="sr-only" htmlFor="housing-walk">
-                                Max walk to Rand
-                            </label>
-                            <select
-                                id="housing-walk"
-                                className={selectClassName}
-                                value={filters.maxWalkMinutes ?? ''}
-                                onChange={(event) =>
-                                    applyFilters({
-                                        maxWalkMinutes: readOptionalNumber(
-                                            event.target.value
-                                        ),
-                                    })
-                                }
-                            >
-                                <option value="">Any distance</option>
-                                {WALK_OPTIONS.map((minutes) => (
-                                    <option key={minutes} value={minutes}>
-                                        Within {minutes} min walk
-                                    </option>
-                                ))}
-                            </select>
-                        </>
+                        <FilterSelect
+                            id="housing-walk"
+                            label="Max walk to Rand"
+                            value={filters.maxWalkMinutes ?? ''}
+                            isActive={filters.maxWalkMinutes !== null}
+                            onChange={(value) =>
+                                applyFilters({
+                                    maxWalkMinutes: readOptionalNumber(value),
+                                })
+                            }
+                        >
+                            <option value="">Any distance</option>
+                            {WALK_OPTIONS.map((minutes) => (
+                                <option key={minutes} value={minutes}>
+                                    Within {minutes} min walk
+                                </option>
+                            ))}
+                        </FilterSelect>
                     )}
 
-                    <label className="sr-only" htmlFor="housing-gender">
-                        Open to
-                    </label>
-                    <select
+                    <FilterSelect
                         id="housing-gender"
-                        className={selectClassName}
+                        label="Open to"
                         value={filters.gender ?? ''}
-                        onChange={(event) =>
+                        isActive={filters.gender !== null}
+                        onChange={(value) =>
                             applyFilters({
                                 gender:
-                                    event.target.value === ''
+                                    value === ''
                                         ? null
-                                        : (event.target.value as HousingGender),
+                                        : (value as HousingGender),
                             })
                         }
                     >
                         <option value="">Open to anyone</option>
-                        <option value="female">Open to women</option>
-                        <option value="male">Open to men</option>
-                    </select>
+                        <option value="female">Women only</option>
+                        <option value="male">Men only</option>
+                    </FilterSelect>
+
+                    {hasActiveFilters && (
+                        <button
+                            type="button"
+                            onClick={() =>
+                                applyFilters({
+                                    sortBy: DEFAULT_HOUSING_FILTERS.sortBy,
+                                    maxRent: null,
+                                    maxWalkMinutes: null,
+                                    gender: null,
+                                })
+                            }
+                            className="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-medium text-[#57534e] transition-colors hover:bg-[#f3f1ec] hover:text-[#161513]"
+                        >
+                            <X className="h-3.5 w-3.5" />
+                            Reset
+                        </button>
+                    )}
                 </div>
 
                 {loadError ? (
                     <div className="flex flex-col items-center justify-center py-16 text-center">
-                        <p className="text-gray-700 font-medium">
+                        <p className="font-medium text-[#161513]">
                             {loadError === 'authentication'
                                 ? 'Sign in with your Vanderbilt account to see housing.'
                                 : "We couldn't load housing right now."}
                         </p>
                         {loadError === 'unavailable' && (
                             <button
+                                type="button"
                                 onClick={() => router.refresh()}
-                                className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#b68c3d] text-white text-sm font-medium hover:bg-[#a07a2f]"
+                                className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#161513] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#2a2825]"
                             >
-                                <RefreshCw className="w-4 h-4" />
+                                <RefreshCw className="h-4 w-4" />
                                 Try again
                             </button>
                         )}
                     </div>
                 ) : listings.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center py-16 text-center">
-                        <House className="w-12 h-12 text-gray-300 mb-3" />
-                        <p className="text-gray-700 font-medium">
-                            Nothing matches these filters
+                    <div className="flex flex-col items-center justify-center rounded-2xl border border-[#e7e4dd] bg-white px-6 py-16 text-center">
+                        <House className="mb-3 h-10 w-10 text-[#c8c2b7]" />
+                        <p className="font-display text-base font-semibold text-[#161513]">
+                            No housing posts match these filters
                         </p>
-                        <p className="text-sm text-gray-500 mt-1">
-                            Try a higher rent or a longer walk.
+                        <p className="mt-1 text-sm text-[#57534e]">
+                            Try raising your max rent or widening the distance
+                            filter.
                         </p>
                     </div>
                 ) : (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:gap-5 lg:grid-cols-3">
                         {listings.map((listing, index) => (
                             <HousingCard
                                 key={listing.id}

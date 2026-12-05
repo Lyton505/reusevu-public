@@ -1,20 +1,25 @@
 'use client';
 
 import { useState, useRef } from 'react';
-import Image from 'next/image';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { ArrowLeft, ArrowRight, ImagePlus, Loader2, X } from 'lucide-react';
 import { auth } from '@/lib/firebase';
 import { appConfig } from '@/lib/config';
 
+const CONDITION_OPTIONS = [
+    { value: 'new' as const, label: 'New' },
+    { value: 'like-new' as const, label: 'Like New' },
+    { value: 'good' as const, label: 'Good' },
+];
+
 /**
- * Add Listing page - Create new marketplace listing
- * Allows users to post items for sale with images, details, and contact info
+ * Add Listing page — refined form for posting an item directly to ReuseVU.
  */
 export default function AddListingPage() {
     const router = useRouter();
     const fileInputRef = useRef<HTMLInputElement>(null);
 
-    // Form state
     const [title, setTitle] = useState('');
     const [price, setPrice] = useState('');
     const [acceptOBO, setAcceptOBO] = useState(false);
@@ -26,14 +31,10 @@ export default function AddListingPage() {
     const [images, setImages] = useState<File[]>([]);
     const [imagePreviews, setImagePreviews] = useState<string[]>([]);
 
-    // UI state
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [error, setError] = useState('');
     const [dragActive, setDragActive] = useState(false);
 
-    /**
-     * Handle file selection via input or drag-drop
-     */
     const handleFiles = (files: FileList | null) => {
         if (!files) return;
 
@@ -41,21 +42,18 @@ export default function AddListingPage() {
         const newPreviews: string[] = [];
 
         Array.from(files).forEach((file) => {
-            // Validate file type
             if (!['image/png', 'image/jpeg', 'image/gif'].includes(file.type)) {
-                setError('Only PNG, JPG, and GIF files are allowed');
+                setError('Only PNG, JPG, and GIF files are allowed.');
                 return;
             }
 
-            // Validate file size (10MB)
             if (file.size > 10 * 1024 * 1024) {
-                setError('Each image must be under 10MB');
+                setError('Each image must be under 10MB.');
                 return;
             }
 
-            // Check total count
             if (images.length + newFiles.length >= 5) {
-                setError('Maximum 5 images allowed');
+                setError('Maximum 5 images allowed.');
                 return;
             }
 
@@ -65,21 +63,15 @@ export default function AddListingPage() {
 
         setImages([...images, ...newFiles]);
         setImagePreviews([...imagePreviews, ...newPreviews]);
-        setError('');
+        if (newFiles.length > 0) setError('');
     };
 
-    /**
-     * Remove an image
-     */
     const removeImage = (index: number) => {
         URL.revokeObjectURL(imagePreviews[index]);
         setImages(images.filter((_, i) => i !== index));
         setImagePreviews(imagePreviews.filter((_, i) => i !== index));
     };
 
-    /**
-     * Handle drag events
-     */
     const handleDrag = (e: React.DragEvent) => {
         e.preventDefault();
         e.stopPropagation();
@@ -90,9 +82,6 @@ export default function AddListingPage() {
         }
     };
 
-    /**
-     * Handle drop event
-     */
     const handleDrop = (e: React.DragEvent) => {
         e.preventDefault();
         e.stopPropagation();
@@ -100,50 +89,44 @@ export default function AddListingPage() {
         handleFiles(e.dataTransfer.files);
     };
 
-    /**
-     * Submit the form
-     */
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setError('');
 
-        // Validate user is logged in
         if (!auth) {
-            setError('Authentication not initialized');
+            setError('Authentication not initialized.');
             return;
         }
         const user = auth.currentUser;
         if (!user) {
-            setError('You must be logged in to create a listing');
+            setError('You must be signed in to create a listing.');
             router.push('/login');
             return;
         }
 
-        // Validate form
         if (!title.trim()) {
-            setError('Title is required');
+            setError('Title is required.');
             return;
         }
 
         if (!description.trim()) {
-            setError('Description is required');
+            setError('Description is required.');
             return;
         }
 
         if (!acceptOBO && !price) {
-            setError('Please enter a price or check "Accept Best Offer"');
+            setError('Enter a price or enable Best Offer (OBO).');
             return;
         }
 
         if (images.length === 0) {
-            setError('At least one image is required');
+            setError('At least one photo is required.');
             return;
         }
 
         setIsSubmitting(true);
 
         try {
-            // Create FormData for multipart upload
             const formData = new FormData();
             formData.append('title', title.trim());
             formData.append('description', description.trim());
@@ -162,15 +145,12 @@ export default function AddListingPage() {
                 formData.append('contact_details', contactDetails.trim());
             }
 
-            // Append all images
             images.forEach((image) => {
                 formData.append('images', image);
             });
 
-            // Get auth token
             const token = await user.getIdToken();
 
-            // Submit to backend
             const response = await fetch(
                 `${appConfig.backendBaseUrl}/listings`,
                 {
@@ -191,12 +171,9 @@ export default function AddListingPage() {
                 );
             }
 
-            const data = await response.json();
-
-            // Redirect to my listings page
+            await response.json();
             router.push('/my-listings?created=true');
         } catch (err) {
-            // console.error('Error creating listing:', err);
             setError(
                 err instanceof Error
                     ? err.message
@@ -207,327 +184,290 @@ export default function AddListingPage() {
     };
 
     return (
-        <div className="min-h-screen bg-gray-50 py-8 px-4">
-            <div className="max-w-2xl mx-auto">
-                <div className="bg-white rounded-lg shadow-sm p-6">
-                    {/* Header */}
-                    <div className="mb-6">
-                        <h1 className="text-2xl font-bold text-gray-900">
-                            Create New Listing
-                        </h1>
-                        <p className="text-gray-600 mt-1">
-                            Post an item to the Vanderbilt marketplace.
-                        </p>
+        <div className="mx-auto max-w-2xl px-4 py-6 sm:px-6 sm:py-8">
+            <Link
+                href="/"
+                className="mb-5 inline-flex items-center gap-1.5 text-sm font-medium text-[#57534e] transition-colors hover:text-[#161513]"
+            >
+                <ArrowLeft className="h-4 w-4" />
+                Back to marketplace
+            </Link>
+
+            <div className="rounded-2xl border border-[#e7e4dd] bg-white p-6 shadow-[0_6px_24px_rgba(22,21,19,0.04)] sm:p-8">
+                <div className="mb-6 border-b border-[#e7e4dd] pb-5">
+                    <h1 className="font-display text-2xl font-semibold tracking-[-0.02em] text-[#161513]">
+                        Post a listing
+                    </h1>
+                    <p className="mt-1 text-sm text-[#57534e]">
+                        Share photos and details. Category is detected
+                        automatically once submitted.
+                    </p>
+                </div>
+
+                {error && (
+                    <div className="mb-6 rounded-xl border border-[#fecdca] bg-[#fef3f2] px-4 py-3 text-sm text-[#b42318]">
+                        {error}
+                    </div>
+                )}
+
+                <form onSubmit={handleSubmit} className="space-y-6">
+                    {/* Photo Upload */}
+                    <div>
+                        <div className="mb-2 flex items-center justify-between">
+                            <label className="text-sm font-medium text-[#161513]">
+                                Photos
+                            </label>
+                            <span className="text-xs tabular-nums text-[#8a847c]">
+                                {images.length} / 5
+                            </span>
+                        </div>
+
+                        <div
+                            className={`cursor-pointer rounded-xl border border-dashed p-7 text-center transition-colors ${
+                                dragActive
+                                    ? 'border-[#967028] bg-[#fbf6ea]'
+                                    : 'border-[#d4cfc4] bg-[#faf9f6] hover:border-[#967028]/60 hover:bg-[#fbf6ea]/40'
+                            }`}
+                            onDragEnter={handleDrag}
+                            onDragOver={handleDrag}
+                            onDragLeave={handleDrag}
+                            onDrop={handleDrop}
+                            onClick={() => fileInputRef.current?.click()}
+                            role="button"
+                            tabIndex={0}
+                            onKeyDown={(e) => {
+                                if (e.key === 'Enter' || e.key === ' ') {
+                                    e.preventDefault();
+                                    fileInputRef.current?.click();
+                                }
+                            }}
+                        >
+                            <div className="mx-auto mb-2.5 flex h-10 w-10 items-center justify-center rounded-full border border-[#e7e4dd] bg-white text-[#967028]">
+                                <ImagePlus className="h-5 w-5" />
+                            </div>
+                            <p className="text-sm font-medium text-[#161513]">
+                                <span className="text-[#967028]">
+                                    Choose photos
+                                </span>{' '}
+                                or drag and drop
+                            </p>
+                            <p className="mt-1 text-xs text-[#8a847c]">
+                                PNG, JPG, or GIF &middot; Up to 10MB each
+                            </p>
+                            <input
+                                ref={fileInputRef}
+                                type="file"
+                                accept="image/png,image/jpeg,image/gif"
+                                multiple
+                                onChange={(e) => handleFiles(e.target.files)}
+                                className="hidden"
+                            />
+                        </div>
+
+                        {imagePreviews.length > 0 && (
+                            <div className="mt-3.5 grid grid-cols-3 gap-3 sm:grid-cols-5">
+                                {imagePreviews.map((preview, index) => (
+                                    <div
+                                        key={index}
+                                        className="relative aspect-square"
+                                    >
+                                        <img
+                                            src={preview}
+                                            alt={`Preview ${index + 1}`}
+                                            className="h-full w-full rounded-xl border border-[#e7e4dd] object-cover"
+                                        />
+                                        <button
+                                            type="button"
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                removeImage(index);
+                                            }}
+                                            className="absolute -right-1.5 -top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-[#161513] text-white shadow-sm transition-colors hover:bg-[#b42318]"
+                                            aria-label={`Remove photo ${index + 1}`}
+                                        >
+                                            <X className="h-3.5 w-3.5" />
+                                        </button>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
                     </div>
 
-                    {/* Error Display */}
-                    {error && (
-                        <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg">
-                            <p className="text-red-800 text-sm">{error}</p>
-                        </div>
-                    )}
-
-                    <form onSubmit={handleSubmit} className="space-y-6">
-                        {/* Image Upload */}
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-2">
-                                Item Photos
-                            </label>
-                            <div
-                                className={`border-2 border-dashed rounded-lg p-8 text-center transition-colors ${
-                                    dragActive
-                                        ? 'border-[#a07a2f] bg-yellow-50'
-                                        : 'border-gray-300 hover:border-gray-400'
-                                }`}
-                                onDragEnter={handleDrag}
-                                onDragOver={handleDrag}
-                                onDragLeave={handleDrag}
-                                onDrop={handleDrop}
-                                onClick={() => fileInputRef.current?.click()}
-                                role="button"
-                                tabIndex={0}
-                            >
-                                <div className="flex flex-col items-center">
-                                    <svg
-                                        className="w-12 h-12 text-gray-400 mb-3"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        viewBox="0 0 24 24"
-                                    >
-                                        <path
-                                            strokeLinecap="round"
-                                            strokeLinejoin="round"
-                                            strokeWidth={2}
-                                            d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
-                                        />
-                                    </svg>
-                                    <p className="text-[#a07a2f] font-medium mb-1">
-                                        Upload a file{' '}
-                                        <span className="text-gray-600">
-                                            or drag and drop
-                                        </span>
-                                    </p>
-                                    <p className="text-sm text-gray-500">
-                                        PNG, JPG, GIF up to 10MB
-                                    </p>
-                                </div>
-                                <input
-                                    ref={fileInputRef}
-                                    type="file"
-                                    accept="image/png,image/jpeg,image/gif"
-                                    multiple
-                                    onChange={(e) =>
-                                        handleFiles(e.target.files)
-                                    }
-                                    className="hidden"
-                                />
-                            </div>
-
-                            {/* Image Previews */}
-                            {imagePreviews.length > 0 && (
-                                <div className="mt-4 grid grid-cols-5 gap-3">
-                                    {imagePreviews.map((preview, index) => (
-                                        <div
-                                            key={index}
-                                            className="relative group"
-                                        >
-                                            <img
-                                                src={preview}
-                                                alt={`Preview ${index + 1}`}
-                                                className="w-full h-20 object-cover rounded-lg border border-gray-200"
-                                            />
-                                            <button
-                                                type="button"
-                                                onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    removeImage(index);
-                                                }}
-                                                className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
-                                            >
-                                                ×
-                                            </button>
-                                        </div>
-                                    ))}
-                                </div>
-                            )}
-                        </div>
-
-                        {/* Title */}
-                        <div>
+                    {/* Title */}
+                    <div>
+                        <div className="mb-1.5 flex items-center justify-between">
                             <label
                                 htmlFor="title"
-                                className="block text-sm font-medium text-gray-700 mb-2"
+                                className="text-sm font-medium text-[#161513]"
                             >
-                                Listing Title
+                                Title
                             </label>
-                            <input
-                                type="text"
-                                id="title"
-                                value={title}
-                                onChange={(e) => setTitle(e.target.value)}
-                                placeholder="e.g. Calculated Industries 2018 Calculator"
-                                maxLength={60}
-                                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#a07a2f] focus:border-transparent"
-                                required
-                            />
-                            <p className="text-xs text-gray-500 mt-1">
-                                {title.length}/60 characters
-                            </p>
+                            <span className="text-xs tabular-nums text-[#8a847c]">
+                                {title.length}/60
+                            </span>
                         </div>
+                        <input
+                            type="text"
+                            id="title"
+                            value={title}
+                            onChange={(e) => setTitle(e.target.value)}
+                            placeholder="e.g. IKEA Desk Lamp, TI-84 Plus Calculator"
+                            maxLength={60}
+                            className="w-full rounded-xl border border-[#d4cfc4] bg-white px-3.5 py-2.5 text-sm text-[#161513] placeholder:text-[#8a847c] focus:border-[#967028] focus:outline-none focus:ring-2 focus:ring-[#cfae70]/25"
+                            required
+                        />
+                    </div>
 
-                        {/* Price and Condition Row */}
-                        <div className="grid grid-cols-2 gap-6">
-                            {/* Price */}
-                            <div>
-                                <label
-                                    htmlFor="price"
-                                    className="block text-sm font-medium text-gray-700 mb-2"
-                                >
-                                    Price
-                                </label>
-                                <div className="relative">
-                                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500">
-                                        $
-                                    </span>
-                                    <input
-                                        type="number"
-                                        id="price"
-                                        value={price}
-                                        onChange={(e) =>
-                                            setPrice(e.target.value)
-                                        }
-                                        placeholder="0.00"
-                                        step="0.01"
-                                        min="0"
-                                        disabled={acceptOBO}
-                                        className="w-full pl-8 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#a07a2f] focus:border-transparent disabled:bg-gray-100"
-                                    />
-                                </div>
-                                <label className="flex items-center mt-2">
-                                    <input
-                                        type="checkbox"
-                                        checked={acceptOBO}
-                                        onChange={(e) => {
-                                            setAcceptOBO(e.target.checked);
-                                            if (e.target.checked) setPrice('');
-                                        }}
-                                        className="w-4 h-4 text-[#a07a2f] border-gray-300 rounded focus:ring-[#a07a2f]"
-                                    />
-                                    <span className="ml-2 text-sm text-gray-700">
-                                        Accept Best Offer (OBO)
-                                    </span>
-                                </label>
-                            </div>
-
-                            {/* Condition */}
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">
-                                    Condition
-                                </label>
-                                <div className="space-y-2">
-                                    {[
-                                        { value: 'new', label: 'New' },
-                                        {
-                                            value: 'like-new',
-                                            label: 'Like New',
-                                        },
-                                        { value: 'good', label: 'Good' },
-                                    ].map((opt) => (
-                                        <label
-                                            key={opt.value}
-                                            className="flex items-center"
-                                        >
-                                            <input
-                                                type="radio"
-                                                name="condition"
-                                                value={opt.value}
-                                                checked={
-                                                    condition === opt.value
-                                                }
-                                                onChange={(e) =>
-                                                    setCondition(
-                                                        e.target.value as any
-                                                    )
-                                                }
-                                                className="w-4 h-4 text-[#a07a2f] border-gray-300 focus:ring-[#a07a2f]"
-                                            />
-                                            <span className="ml-2 text-sm text-gray-700">
-                                                {opt.label}
-                                            </span>
-                                        </label>
-                                    ))}
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Description */}
+                    {/* Price & Condition */}
+                    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                         <div>
                             <label
+                                htmlFor="price"
+                                className="mb-1.5 block text-sm font-medium text-[#161513]"
+                            >
+                                Price
+                            </label>
+                            <div className="relative">
+                                <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-[#8a847c]">
+                                    $
+                                </span>
+                                <input
+                                    type="number"
+                                    id="price"
+                                    value={price}
+                                    onChange={(e) => setPrice(e.target.value)}
+                                    placeholder="0.00"
+                                    step="0.01"
+                                    min="0"
+                                    disabled={acceptOBO}
+                                    className="w-full rounded-xl border border-[#d4cfc4] bg-white py-2.5 pl-8 pr-3.5 text-sm tabular-nums text-[#161513] placeholder:text-[#8a847c] focus:border-[#967028] focus:outline-none focus:ring-2 focus:ring-[#cfae70]/25 disabled:bg-[#f3f1ec] disabled:text-[#8a847c]"
+                                />
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    const next = !acceptOBO;
+                                    setAcceptOBO(next);
+                                    if (next) setPrice('');
+                                }}
+                                aria-pressed={acceptOBO}
+                                className={`mt-2.5 inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                                    acceptOBO
+                                        ? 'border-[#161513] bg-[#161513] text-white'
+                                        : 'border-[#e7e4dd] bg-[#faf9f6] text-[#57534e] hover:border-[#d4cfc4]'
+                                }`}
+                            >
+                                Accept Best Offer (OBO)
+                            </button>
+                        </div>
+
+                        <div>
+                            <span className="mb-1.5 block text-sm font-medium text-[#161513]">
+                                Condition
+                            </span>
+                            <div className="flex flex-wrap gap-2">
+                                {CONDITION_OPTIONS.map((opt) => {
+                                    const isSelected = condition === opt.value;
+                                    return (
+                                        <button
+                                            key={opt.value}
+                                            type="button"
+                                            onClick={() =>
+                                                setCondition(
+                                                    isSelected ? '' : opt.value
+                                                )
+                                            }
+                                            aria-pressed={isSelected}
+                                            className={`rounded-full border px-3.5 py-2 text-xs font-medium transition-colors ${
+                                                isSelected
+                                                    ? 'border-[#161513] bg-[#161513] text-white'
+                                                    : 'border-[#e7e4dd] bg-white text-[#57534e] hover:border-[#d4cfc4] hover:text-[#161513]'
+                                            }`}
+                                        >
+                                            {opt.label}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Description */}
+                    <div>
+                        <div className="mb-1.5 flex items-center justify-between">
+                            <label
                                 htmlFor="description"
-                                className="block text-sm font-medium text-gray-700 mb-2"
+                                className="text-sm font-medium text-[#161513]"
                             >
                                 Description
                             </label>
-                            <textarea
-                                id="description"
-                                value={description}
-                                onChange={(e) => setDescription(e.target.value)}
-                                placeholder="Describe the item's details, defects (if any), and reason for selling..."
-                                rows={5}
-                                maxLength={2000}
-                                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#a07a2f] focus:border-transparent resize-none"
-                                required
-                            />
-                            <p className="text-xs text-gray-500 mt-1">
-                                {description.length}/2000 characters
-                            </p>
+                            <span className="text-xs tabular-nums text-[#8a847c]">
+                                {description.length}/2000
+                            </span>
                         </div>
+                        <textarea
+                            id="description"
+                            value={description}
+                            onChange={(e) => setDescription(e.target.value)}
+                            placeholder="Include dimensions, condition details, defects if any, and preferred campus pickup spot..."
+                            rows={4}
+                            maxLength={2000}
+                            className="w-full resize-none rounded-xl border border-[#d4cfc4] bg-white px-3.5 py-2.5 text-sm text-[#161513] placeholder:text-[#8a847c] focus:border-[#967028] focus:outline-none focus:ring-2 focus:ring-[#cfae70]/25"
+                            required
+                        />
+                    </div>
 
-                        {/* Contact Details */}
-                        <div>
-                            <label
-                                htmlFor="contactDetails"
-                                className="block text-sm font-medium text-gray-700 mb-2"
-                            >
-                                Contact Details (Optional)
-                            </label>
-                            <input
-                                type="text"
-                                id="contactDetails"
-                                value={contactDetails}
-                                onChange={(e) =>
-                                    setContactDetails(e.target.value)
-                                }
-                                placeholder="Phone number, email, or preferred contact method"
-                                maxLength={500}
-                                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#a07a2f] focus:border-transparent"
-                            />
-                            <p className="text-xs text-gray-500 mt-1">
-                                How should buyers contact you? (e.g., phone,
-                                email, Discord)
-                            </p>
-                        </div>
+                    {/* Contact Details */}
+                    <div>
+                        <label
+                            htmlFor="contactDetails"
+                            className="mb-1.5 block text-sm font-medium text-[#161513]"
+                        >
+                            Contact note{' '}
+                            <span className="font-normal text-[#8a847c]">
+                                (optional)
+                            </span>
+                        </label>
+                        <input
+                            type="text"
+                            id="contactDetails"
+                            value={contactDetails}
+                            onChange={(e) => setContactDetails(e.target.value)}
+                            placeholder="Preferred contact method (e.g. Vandy email, Instagram, Discord)"
+                            maxLength={500}
+                            className="w-full rounded-xl border border-[#d4cfc4] bg-white px-3.5 py-2.5 text-sm text-[#161513] placeholder:text-[#8a847c] focus:border-[#967028] focus:outline-none focus:ring-2 focus:ring-[#cfae70]/25"
+                        />
+                    </div>
 
-                        {/* Action Buttons */}
-                        <div className="flex gap-4 pt-4">
-                            <button
-                                type="button"
-                                onClick={() => router.back()}
-                                disabled={isSubmitting}
-                                className="flex-1 px-6 py-3 border border-gray-300 text-gray-700 rounded-lg font-medium hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                            >
-                                Cancel
-                            </button>
-                            <button
-                                type="submit"
-                                disabled={isSubmitting}
-                                className="flex-1 px-6 py-3 bg-[#a07a2f] text-white rounded-lg font-medium hover:bg-[#8c6e28] disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
-                            >
-                                {isSubmitting ? (
-                                    <>
-                                        <svg
-                                            className="animate-spin h-5 w-5"
-                                            viewBox="0 0 24 24"
-                                        >
-                                            <circle
-                                                className="opacity-25"
-                                                cx="12"
-                                                cy="12"
-                                                r="10"
-                                                stroke="currentColor"
-                                                strokeWidth="4"
-                                                fill="none"
-                                            />
-                                            <path
-                                                className="opacity-75"
-                                                fill="currentColor"
-                                                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                                            />
-                                        </svg>
-                                        Creating...
-                                    </>
-                                ) : (
-                                    <>
-                                        Post Listing
-                                        <svg
-                                            className="w-5 h-5"
-                                            fill="none"
-                                            stroke="currentColor"
-                                            viewBox="0 0 24 24"
-                                        >
-                                            <path
-                                                strokeLinecap="round"
-                                                strokeLinejoin="round"
-                                                strokeWidth={2}
-                                                d="M14 5l7 7m0 0l-7 7m7-7H3"
-                                            />
-                                        </svg>
-                                    </>
-                                )}
-                            </button>
-                        </div>
-                    </form>
-                </div>
+                    {/* Actions */}
+                    <div className="flex flex-col-reverse gap-3 border-t border-[#e7e4dd] pt-5 sm:flex-row">
+                        <button
+                            type="button"
+                            onClick={() => router.back()}
+                            disabled={isSubmitting}
+                            className="flex-1 rounded-full border border-[#d4cfc4] bg-white px-6 py-3 text-sm font-medium text-[#161513] transition-colors hover:bg-[#faf9f6] disabled:opacity-50"
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            type="submit"
+                            disabled={isSubmitting}
+                            className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-[#161513] px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-[#2a2825] disabled:opacity-50"
+                        >
+                            {isSubmitting ? (
+                                <>
+                                    <Loader2 className="h-4 w-4 animate-spin" />
+                                    Posting...
+                                </>
+                            ) : (
+                                <>
+                                    Post listing
+                                    <ArrowRight className="h-4 w-4" />
+                                </>
+                            )}
+                        </button>
+                    </div>
+                </form>
             </div>
         </div>
     );

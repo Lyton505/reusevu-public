@@ -11,9 +11,9 @@ import {
  */
 const PAPER = '#EDF0EA';
 const RING = '#CBD3C6';
-const RING_LABEL = '#8A9585';
-const RAND = '#B68C3D';
-const PLACE = '#1F2937';
+const RING_LABEL = '#7B8776';
+const RAND = '#967028';
+const PLACE = '#161513';
 
 const VIEW_WIDTH = 400;
 const VIEW_HEIGHT = 300;
@@ -170,17 +170,25 @@ export function HousingPlaceholder({
             minutes * PX_PER_MINUTE,
             CENTER_Y - EDGE_MARGIN
         );
-        const label = `${minutes} min walk`;
+        const label =
+            minutes > 45
+                ? `~${(minutes / 20).toFixed(1)} mi`
+                : `${minutes} min walk`;
 
-        // Label sits above the dot, or below it near the top edge, and is
-        // kept inside the map horizontally.
+        // Place label cleanly clear of the pin and dotted line, kept inside map bounds.
         const labelPoint: Point = point
             ? {
                   x: Math.min(
-                      Math.max(point.x, LABEL_HALF_WIDTH + 6),
-                      VIEW_WIDTH - LABEL_HALF_WIDTH - 6
+                      Math.max(point.x, LABEL_HALF_WIDTH + 10),
+                      VIEW_WIDTH - LABEL_HALF_WIDTH - 10
                   ),
-                  y: point.y < 44 ? point.y + 28 : point.y - 16,
+                  y: Math.min(
+                      Math.max(
+                          point.y > CENTER_Y ? point.y + 24 : point.y - 16,
+                          24
+                      ),
+                      VIEW_HEIGHT - 14
+                  ),
               }
             : { x: CENTER_X, y: CENTER_Y - statedRadius - 8 };
 

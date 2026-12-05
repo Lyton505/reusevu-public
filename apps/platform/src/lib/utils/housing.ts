@@ -78,6 +78,10 @@ export function formatDistance(
         listing.distance_source === 'geocoded' &&
         listing.walk_minutes_to_rand !== null
     ) {
+        if (listing.walk_minutes_to_rand > 45) {
+            const miles = (listing.walk_minutes_to_rand / 20).toFixed(1);
+            return `~${miles} mi from Rand`;
+        }
         return `${listing.walk_minutes_to_rand} min walk to Rand`;
     }
     if (

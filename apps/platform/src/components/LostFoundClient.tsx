@@ -29,11 +29,7 @@ interface LostFoundClientProps {
 
 /**
  * Lost & Found view of the home page: lost and found items from the Lost
- * and Found, Vandy! GroupMe in one feed, newest first, with search and
- * category filters.
- *
- * @param {LostFoundClientProps} props - Component props.
- * @returns {JSX.Element} The lost and found feed.
+ * and Found, Vandy! GroupMe in one feed, newest first.
  */
 export function LostFoundClient({
     items,
@@ -45,17 +41,10 @@ export function LostFoundClient({
     const router = useRouter();
     const [query, setQuery] = useState(filters.q);
 
-    // Keep the box in step when the URL changes, e.g. on back navigation.
     useEffect(() => {
         setQuery(filters.q);
     }, [filters.q]);
 
-    /**
-     * Applies a filter change, returning to the first page.
-     *
-     * @param {Partial<LostFoundFilters>} change - Filters to change.
-     * @returns {void}
-     */
     const applyFilters = useCallback(
         (change: Partial<LostFoundFilters>) => {
             router.push(
@@ -66,23 +55,11 @@ export function LostFoundClient({
         [router, filters]
     );
 
-    /**
-     * Runs the search typed in the box.
-     *
-     * @param {FormEvent<HTMLFormElement>} event - The form submission.
-     * @returns {void}
-     */
     const handleSearch = (event: FormEvent<HTMLFormElement>): void => {
         event.preventDefault();
         applyFilters({ q: query.trim() });
     };
 
-    /**
-     * Moves to another page of results and scrolls to the top.
-     *
-     * @param {number} page - Page to show.
-     * @returns {void}
-     */
     const handlePageChange = useCallback(
         (page: number) => {
             router.push(buildLostFoundHref({ ...filters, page }));
@@ -100,36 +77,41 @@ export function LostFoundClient({
         <>
             <ViewSwitch value="lost-found" />
 
-            <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-                <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between mb-5">
+            <main className="mx-auto max-w-7xl px-4 py-5 sm:px-6 sm:py-7 lg:px-8">
+                <div className="mb-5 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
                     <div>
-                        <h1 className="text-2xl md:text-3xl font-bold text-gray-900">
-                            Lost & Found
+                        <h1 className="font-display text-xl font-semibold tracking-[-0.02em] text-[#161513] sm:text-2xl">
+                            Lost &amp; Found
                         </h1>
-                        <p className="text-sm text-gray-500 mt-1">
-                            From the Lost and Found, Vandy! GroupMe, last 120
+                        <p className="mt-1 text-sm text-[#57534e]">
+                            Campus lost and found reports from the last 120
                             days.
-                            {total > 0 && ` ${total} open.`}
+                            {total > 0 && (
+                                <span className="tabular-nums text-[#8a847c]">
+                                    {' '}
+                                    &middot; {total} open
+                                </span>
+                            )}
                         </p>
                     </div>
 
                     <form
                         onSubmit={handleSearch}
                         role="search"
-                        className="relative w-full md:w-80"
+                        className="relative w-full md:w-72"
                     >
                         <label htmlFor="lost-found-search" className="sr-only">
-                            Search lost and found
+                            Filter lost and found
                         </label>
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                        <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8a847c]" />
                         <input
                             id="lost-found-search"
                             type="search"
                             value={query}
                             onChange={(event) => setQuery(event.target.value)}
-                            placeholder="Search, e.g. AirPods or Stevenson"
+                            placeholder="Filter lost & found (e.g. AirPods)"
                             maxLength={60}
-                            className="w-full rounded-lg border border-gray-300 bg-white py-2 pl-9 pr-9 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#b68c3d]/40"
+                            className="w-full rounded-full border border-[#e7e4dd] bg-white py-2 pl-9 pr-9 text-sm text-[#161513] placeholder:text-[#8a847c] transition-colors hover:border-[#d4cfc4] focus:border-[#967028] focus:outline-none focus:ring-2 focus:ring-[#cfae70]/25"
                         />
                         {filters.q && (
                             <button
@@ -138,17 +120,17 @@ export function LostFoundClient({
                                     setQuery('');
                                     applyFilters({ q: '' });
                                 }}
-                                className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-gray-400 hover:text-gray-700"
-                                aria-label="Clear search"
+                                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-[#8a847c] hover:text-[#161513]"
+                                aria-label="Clear filter"
                             >
-                                <X className="w-4 h-4" />
+                                <X className="h-3.5 w-3.5" />
                             </button>
                         )}
                     </form>
                 </div>
 
                 <div
-                    className="-mx-4 mb-6 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0"
+                    className="-mx-4 mb-6 flex gap-2 overflow-x-auto px-4 pb-1 scrollbar-hide sm:mx-0 sm:flex-wrap sm:px-0"
                     aria-label="Categories"
                 >
                     {chips.map((chip) => {
@@ -156,12 +138,13 @@ export function LostFoundClient({
                         return (
                             <button
                                 key={chip}
+                                type="button"
                                 onClick={() => applyFilters({ category: chip })}
                                 aria-pressed={isActive}
-                                className={`shrink-0 rounded-full border px-3 py-1.5 text-sm font-medium transition-colors ${
+                                className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors sm:px-3.5 sm:text-sm ${
                                     isActive
-                                        ? 'border-gray-900 bg-gray-900 text-white'
-                                        : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
+                                        ? 'border-[#161513] bg-[#161513] text-white'
+                                        : 'border-[#e7e4dd] bg-white text-[#57534e] hover:border-[#d4cfc4] hover:bg-[#faf9f6] hover:text-[#161513]'
                                 }`}
                             >
                                 {chip === 'all'
@@ -174,36 +157,37 @@ export function LostFoundClient({
 
                 {loadError ? (
                     <div className="flex flex-col items-center justify-center py-16 text-center">
-                        <p className="text-gray-700 font-medium">
+                        <p className="font-medium text-[#161513]">
                             {loadError === 'authentication'
                                 ? 'Sign in with your Vanderbilt account to see lost and found items.'
                                 : "We couldn't load lost and found items right now."}
                         </p>
                         {loadError === 'unavailable' && (
                             <button
+                                type="button"
                                 onClick={() => router.refresh()}
-                                className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#b68c3d] text-white text-sm font-medium hover:bg-[#a07a2f]"
+                                className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#161513] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#2a2825]"
                             >
-                                <RefreshCw className="w-4 h-4" />
+                                <RefreshCw className="h-4 w-4" />
                                 Try again
                             </button>
                         )}
                     </div>
                 ) : items.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center py-16 text-center">
-                        <PackageSearch className="w-12 h-12 text-gray-300 mb-3" />
-                        <p className="text-gray-700 font-medium">
+                    <div className="flex flex-col items-center justify-center rounded-2xl border border-[#e7e4dd] bg-white px-6 py-16 text-center">
+                        <PackageSearch className="mb-3 h-10 w-10 text-[#c8c2b7]" />
+                        <p className="font-display text-base font-semibold text-[#161513]">
                             {filters.q
                                 ? `Nothing matches "${filters.q}"`
                                 : 'Nothing here yet'}
                         </p>
-                        <p className="text-sm text-gray-500 mt-1">
+                        <p className="mt-1 text-sm text-[#57534e]">
                             Try another category, or post in the GroupMe so
-                            people know to look.
+                            people know to keep an eye out.
                         </p>
                     </div>
                 ) : (
-                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
+                    <div className="grid grid-cols-2 gap-3.5 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">
                         {items.map((item, index) => (
                             <LostFoundCard
                                 key={item.id}

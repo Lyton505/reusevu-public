@@ -16,9 +16,6 @@ interface LostFoundCardProps {
 
 /**
  * Card for one item in the Lost & Found feed.
- *
- * @param {LostFoundCardProps} props - Component props.
- * @returns {JSX.Element} The card, linking to the item's detail page.
  */
 export function LostFoundCard({ item, priority = false }: LostFoundCardProps) {
     const where = formatWhere(item);
@@ -28,15 +25,15 @@ export function LostFoundCard({ item, priority = false }: LostFoundCardProps) {
     return (
         <Link
             href={`/lost-found/${item.id}`}
-            className="group flex flex-col bg-white rounded-xl overflow-hidden border border-gray-200 shadow-sm hover:shadow-md transition-shadow duration-200"
+            className="group flex flex-col overflow-hidden rounded-xl border border-[#e7e4dd] bg-white transition-all duration-200 hover:border-[#d4cfc4] hover:shadow-[0_8px_24px_rgba(22,21,19,0.06)]"
         >
-            <div className="relative aspect-square bg-[#f6f6f6]">
+            <div className="relative aspect-square overflow-hidden bg-[#f3f1ec]">
                 {photo ? (
                     <Image
                         src={photo}
                         alt={item.item}
                         fill
-                        className="object-cover"
+                        className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                         sizes="(max-width: 768px) 50vw, 25vw"
                         priority={priority}
                         unoptimized
@@ -44,28 +41,32 @@ export function LostFoundCard({ item, priority = false }: LostFoundCardProps) {
                 ) : (
                     <LostFoundPlaceholder item={item} showWhere={false} />
                 )}
-                <span className="absolute top-2 left-2">
+                <div
+                    className="pointer-events-none absolute inset-0 border-b border-black/[0.06]"
+                    aria-hidden="true"
+                />
+                <span className="absolute left-2.5 top-2.5">
                     <LostFoundBadge kind={item.kind} />
                 </span>
             </div>
 
-            <div className="flex flex-col gap-1.5 p-3 md:p-4 flex-1">
-                <h3 className="font-semibold text-gray-900 line-clamp-2 group-hover:text-gray-700 transition-colors">
+            <div className="flex flex-1 flex-col gap-1.5 p-3 sm:p-3.5">
+                <h3 className="line-clamp-2 text-sm font-semibold leading-snug text-[#161513] transition-colors group-hover:text-[#967028]">
                     {item.item}
                 </h3>
                 {where && (
-                    <p className="flex items-start gap-1.5 text-sm text-gray-600">
-                        <MapPin className="w-4 h-4 mt-0.5 text-gray-400 shrink-0" />
+                    <p className="flex items-start gap-1.5 text-xs leading-relaxed text-[#57534e]">
+                        <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#8a847c]" />
                         <span className="line-clamp-2">{where}</span>
                     </p>
                 )}
                 {nowAt && (
-                    <p className="flex items-start gap-1.5 text-sm font-medium text-[#2F6B3A]">
-                        <Package className="w-4 h-4 mt-0.5 shrink-0" />
+                    <p className="flex items-start gap-1.5 text-xs font-medium leading-relaxed text-[#265d34]">
+                        <Package className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                         <span className="line-clamp-2">{nowAt}</span>
                     </p>
                 )}
-                <p className="mt-auto pt-1 text-xs text-gray-500">
+                <p className="mt-auto pt-2 text-[11px] text-[#8a847c]">
                     {formatRelativeTime(item.last_posted_at)}
                 </p>
             </div>

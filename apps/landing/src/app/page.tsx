@@ -168,13 +168,13 @@ export default async function LandingPage() {
                     }),
                 }}
             />
-            <main className="min-h-screen bg-white">
+            <main className="min-h-screen bg-canvas">
                 <Navbar />
                 <SectionTabs />
                 <HeroShowcase />
+                <RecentListings listings={listings} />
                 <OneStopShop />
                 <CategoryShowcase />
-                <RecentListings listings={listings} />
                 <HousingSpotlight />
                 <HowItWorks />
                 <StudentRun />

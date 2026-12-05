@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Search, SlidersHorizontal, SearchX } from 'lucide-react';
+import { Lock, Search, SearchX } from 'lucide-react';
 import { ListingsGrid } from '@/components/ListingsGrid';
 import { Pagination } from '@/components/Pagination';
 import { CategorySelector } from '@/components/CategorySelector';
@@ -34,8 +34,7 @@ interface SearchResultsClientProps {
 }
 
 /**
- * Client component for search results page
- * Handles filtering, sorting, and pagination
+ * Search results page with clean non-duplicated category bar and results grid.
  */
 export function SearchResultsClient({
     initialListings,
@@ -43,7 +42,6 @@ export function SearchResultsClient({
     currentPage,
     totalPages,
     total,
-    hasMore,
     error,
     searchParams,
 }: SearchResultsClientProps) {
@@ -56,26 +54,15 @@ export function SearchResultsClient({
     const selectedCategory: ProductCategorySlug =
         (searchParams.category as ProductCategorySlug) || 'all';
 
-    /**
-     * Reset loading state when new results are received
-     */
     useEffect(() => {
         setIsLoading(false);
     }, [initialListings, searchParams]);
 
-    /**
-     * Update URL with new search params and trigger navigation
-     */
     const updateSearch = useCallback(
         (updates: Partial<SearchResultsClientProps['searchParams']>) => {
             setIsLoading(true);
-
             const params = new URLSearchParams();
-
-            // Always preserve query
             params.set('q', query);
-
-            // Apply updates
             const newParams = { ...searchParams, ...updates };
 
             if (newParams.category && newParams.category !== 'all') {
@@ -93,23 +80,14 @@ export function SearchResultsClient({
         [query, searchParams, router]
     );
 
-    /**
-     * Handle sort change
-     */
     const handleSortChange = (newSort: SortOption) => {
         updateSearch({ sort: newSort, page: '1' });
     };
 
-    /**
-     * Handle category change
-     */
     const handleCategoryChange = (category: ProductCategorySlug) => {
         updateSearch({ category, page: '1' });
     };
 
-    /**
-     * Handle page change
-     */
     const handlePageChange = (page: number) => {
         updateSearch({ page: page.toString() });
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -117,144 +95,119 @@ export function SearchResultsClient({
 
     if (error) {
         return (
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-                <div className="text-center">
-                    <h2 className="text-2xl font-bold text-gray-900 mb-4">
-                        Something went wrong
-                    </h2>
-                    <p className="text-gray-600 mb-6">{error}</p>
-                    <button
-                        onClick={() => router.push('/')}
-                        className="inline-flex items-center gap-2 px-4 py-2 bg-[#b68c3d] text-white rounded-lg hover:bg-[#a07a2f] transition-colors"
-                    >
-                        Back to Home
-                    </button>
-                </div>
+            <div className="mx-auto max-w-md px-4 py-16 text-center">
+                <h2 className="font-display text-xl font-semibold text-[#161513]">
+                    Something went wrong
+                </h2>
+                <p className="mt-2 text-sm text-[#57534e]">{error}</p>
+                <button
+                    type="button"
+                    onClick={() => router.push('/')}
+                    className="mt-6 rounded-full bg-[#161513] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#2a2825]"
+                >
+                    Back to marketplace
+                </button>
             </div>
         );
     }
 
     return (
-        <div className="min-h-screen bg-[#fafafa]">
+        <div className="min-h-screen bg-[#faf9f6]">
             {/* Search Header */}
-            <div className="bg-white border-b border-gray-200">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-                    <div className="flex items-center gap-3">
-                        <Search className="h-5 w-5 text-gray-400" />
-                        <div>
-                            <h1 className="text-xl font-semibold text-gray-900">
+            <div className="border-b border-[#e7e4dd] bg-white">
+                <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6 lg:px-8">
+                    <div className="flex items-center gap-3 min-w-0">
+                        <Search className="h-4 w-4 shrink-0 text-[#967028]" />
+                        <div className="min-w-0">
+                            <h1 className="truncate font-display text-lg font-semibold text-[#161513] sm:text-xl">
                                 Results for &quot;{query}&quot;
                             </h1>
                             {total > 0 && (
-                                <p className="text-sm text-gray-500 mt-1">
+                                <p className="text-xs tabular-nums text-[#8a847c]">
                                     {total} {total === 1 ? 'item' : 'items'}{' '}
                                     found
                                 </p>
                             )}
                         </div>
                     </div>
-                </div>
-            </div>
 
-            {/* Category Filter */}
-            <div className="bg-white border-b border-gray-200">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-                    <CategorySelector
-                        selectedCategory={selectedCategory}
-                        onCategoryChange={handleCategoryChange}
-                    />
-                </div>
-            </div>
-
-            {/* Results */}
-            <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-                {/* Sort and Filter Controls */}
-                <div className="flex items-center justify-between mb-6">
-                    <div className="flex items-center gap-2">
-                        <SlidersHorizontal className="h-5 w-5 text-gray-400" />
-                        <span className="text-sm text-gray-600">Filters</span>
-                    </div>
                     <SortDropdown
                         value={currentSort}
                         onChange={handleSortChange}
                         searchOnly={true}
                     />
                 </div>
+            </div>
 
-                {/* Loading State */}
+            {/* Single clean Category Filter bar (no double-wrapping) */}
+            <CategorySelector
+                selectedCategory={selectedCategory}
+                onCategoryChange={handleCategoryChange}
+                sticky={false}
+            />
+
+            <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
                 {isLoading && (
                     <div className="flex items-center justify-center py-12">
-                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#b68c3d]"></div>
+                        <div className="h-7 w-7 animate-spin rounded-full border-2 border-[#e7e4dd] border-t-[#967028]" />
                     </div>
                 )}
 
-                {/* Empty State */}
                 {!isLoading && initialListings.length === 0 && (
-                    <div className="flex flex-col items-center justify-center py-16 text-center">
+                    <div className="flex flex-col items-center justify-center rounded-2xl border border-[#e7e4dd] bg-white px-6 py-16 text-center">
                         {!authLoading && !user ? (
                             <>
-                                <div className="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mb-6">
-                                    <svg
-                                        className="w-10 h-10 text-gray-400"
-                                        fill="none"
-                                        viewBox="0 0 24 24"
-                                        stroke="currentColor"
-                                    >
-                                        <path
-                                            strokeLinecap="round"
-                                            strokeLinejoin="round"
-                                            strokeWidth={2}
-                                            d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
-                                        />
-                                    </svg>
+                                <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full border border-[#e7e4dd] bg-[#faf9f6] text-[#8a847c]">
+                                    <Lock className="h-5 w-5" />
                                 </div>
-                                <h2 className="text-xl font-semibold text-gray-900 mb-2">
-                                    Please Log In
+                                <h2 className="font-display text-lg font-semibold text-[#161513]">
+                                    Sign in to search listings
                                 </h2>
-                                <p className="text-gray-600 max-w-md mb-6">
-                                    You need to be logged in to search listings.
-                                    Please log in or refresh the page.
+                                <p className="mt-1.5 max-w-sm text-sm text-[#57534e]">
+                                    Please sign in with your verified Vanderbilt
+                                    account to search the marketplace.
                                 </p>
-                                <div className="flex flex-col sm:flex-row gap-3 justify-center">
+                                <div className="mt-6 flex gap-2.5">
                                     <button
+                                        type="button"
                                         onClick={() => window.location.reload()}
-                                        className="px-6 py-3 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-medium"
+                                        className="rounded-full border border-[#d4cfc4] bg-white px-5 py-2.5 text-sm font-medium text-[#161513] hover:bg-[#f3f1ec]"
                                     >
-                                        Refresh Page
+                                        Refresh
                                     </button>
                                     <Link
                                         href="/login"
-                                        className="px-6 py-3 bg-[#b68c3d] text-white rounded-lg hover:bg-[#a07a2f] transition-colors font-medium"
+                                        className="rounded-full bg-[#161513] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#2a2825]"
                                     >
-                                        Go to Login
+                                        Sign in
                                     </Link>
                                 </div>
                             </>
                         ) : (
                             <>
-                                <div className="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mb-6">
-                                    <SearchX className="w-10 h-10 text-gray-400" />
+                                <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full border border-[#e7e4dd] bg-[#faf9f6] text-[#8a847c]">
+                                    <SearchX className="h-5 w-5" />
                                 </div>
-                                <h2 className="text-xl font-semibold text-gray-900 mb-2">
+                                <h2 className="font-display text-lg font-semibold text-[#161513]">
                                     No items found
                                 </h2>
-                                <p className="text-gray-600 max-w-md mb-6">
-                                    We couldn&apos;t find any items matching
-                                    &quot;{query}&quot;. Try adjusting your
-                                    search or filters.
+                                <p className="mt-1.5 max-w-sm text-sm text-[#57534e]">
+                                    We couldn&apos;t find any listings matching
+                                    &quot;{query}&quot;. Try a broader search or
+                                    another category.
                                 </p>
                                 <button
+                                    type="button"
                                     onClick={() => router.push('/')}
-                                    className="inline-flex items-center gap-2 px-6 py-3 bg-[#b68c3d] text-white rounded-lg hover:bg-[#a07a2f] transition-colors"
+                                    className="mt-6 rounded-full bg-[#161513] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#2a2825]"
                                 >
-                                    Browse All Listings
+                                    Browse all listings
                                 </button>
                             </>
                         )}
                     </div>
                 )}
 
-                {/* Results Grid */}
                 {!isLoading && initialListings.length > 0 && (
                     <ListingsGrid
                         listings={initialListings}
@@ -263,15 +216,12 @@ export function SearchResultsClient({
                     />
                 )}
 
-                {/* Pagination */}
                 {!isLoading && initialListings.length > 0 && totalPages > 1 && (
-                    <div className="mt-8">
-                        <Pagination
-                            currentPage={currentPage}
-                            totalPages={totalPages}
-                            onPageChange={handlePageChange}
-                        />
-                    </div>
+                    <Pagination
+                        currentPage={currentPage}
+                        totalPages={totalPages}
+                        onPageChange={handlePageChange}
+                    />
                 )}
             </main>
 

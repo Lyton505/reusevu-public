@@ -4,6 +4,7 @@ import { ListingCard } from './ListingCard';
 import type { Listing } from '@reusevu/shared-types';
 import { useAuth } from '@/context/AuthContext';
 import Link from 'next/link';
+import { Lock, Package, RefreshCw } from 'lucide-react';
 
 interface ListingsGridProps {
     listings: Listing[];
@@ -14,126 +15,84 @@ interface ListingsGridProps {
     onRetry?: () => void;
 }
 
-/**
- * Loading skeleton for listing cards
- */
 function ListingCardSkeleton() {
     return (
-        <div className="bg-white rounded-xl overflow-hidden border border-gray-200 shadow-sm animate-pulse">
-            <div className="aspect-square bg-[#f6f6f6]" />
-            <div className="p-4 space-y-3">
-                <div className="h-4 bg-gray-200 rounded w-3/4" />
-                <div className="h-4 bg-gray-200 rounded w-1/2" />
-                <div className="flex justify-between">
-                    <div className="h-3 bg-gray-200 rounded w-1/4" />
-                    <div className="h-3 bg-gray-200 rounded w-1/4" />
-                </div>
+        <div className="overflow-hidden rounded-xl border border-[#e7e4dd] bg-white animate-pulse">
+            <div className="aspect-square bg-[#f3f1ec]" />
+            <div className="space-y-2.5 p-3.5">
+                <div className="h-4 w-1/3 rounded bg-[#f3f1ec]" />
+                <div className="h-3.5 w-4/5 rounded bg-[#f3f1ec]" />
+                <div className="h-3 w-1/2 rounded bg-[#f3f1ec]" />
             </div>
         </div>
     );
 }
 
-/**
- * Empty state component
- * Shows different messages based on authentication status
- */
 function EmptyState({ onViewAll }: { onViewAll?: () => void }) {
     const { user, loading: authLoading } = useAuth();
 
-    // If auth is still loading, show a simple loading state
     if (authLoading) {
         return (
-            <div className="col-span-full flex flex-col items-center justify-center py-16 px-4">
-                <div className="text-center max-w-md">
-                    <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-gray-100 flex items-center justify-center">
-                        <div className="w-8 h-8 border-4 border-gray-300 border-t-[#b68c3d] rounded-full animate-spin" />
-                    </div>
-                    <p className="text-gray-600">Loading...</p>
-                </div>
+            <div className="col-span-full flex flex-col items-center justify-center px-4 py-16">
+                <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#e7e4dd] border-t-[#967028]" />
+                <p className="mt-3 text-sm text-[#57534e]">Loading...</p>
             </div>
         );
     }
 
-    // If user is not authenticated, show login prompt
     if (!user) {
         return (
-            <div className="col-span-full flex flex-col items-center justify-center py-16 px-4">
-                <div className="text-center max-w-md">
-                    <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-gray-100 flex items-center justify-center">
-                        <svg
-                            className="w-8 h-8 text-gray-400"
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            stroke="currentColor"
-                        >
-                            <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth={2}
-                                d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
-                            />
-                        </svg>
-                    </div>
-                    <h3 className="text-xl font-semibold text-gray-900 mb-2">
-                        Please Log In
-                    </h3>
-                    <p className="text-gray-600 mb-6">
-                        You need to be logged in to view listings. Please log in
-                        or refresh the page.
-                    </p>
-                    <div className="flex flex-col sm:flex-row gap-3 justify-center">
-                        <button
-                            onClick={() => window.location.reload()}
-                            className="px-6 py-2.5 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-medium"
-                        >
-                            Refresh Page
-                        </button>
-                        <Link
-                            href="/login"
-                            className="px-6 py-2.5 bg-[#b68c3d] text-white rounded-lg hover:bg-[#a07a2f] transition-colors font-medium"
-                        >
-                            Go to Login
-                        </Link>
-                    </div>
+            <div className="col-span-full flex flex-col items-center justify-center px-4 py-16 text-center">
+                <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full border border-[#e7e4dd] bg-white">
+                    <Lock className="h-5 w-5 text-[#8a847c]" />
+                </div>
+                <h3 className="font-display text-lg font-semibold text-[#161513]">
+                    Sign in to browse listings
+                </h3>
+                <p className="mt-1.5 max-w-sm text-sm text-[#57534e]">
+                    ReuseVU is verified for Vanderbilt students. Sign in or
+                    refresh your session to continue.
+                </p>
+                <div className="mt-6 flex flex-wrap justify-center gap-2.5">
+                    <button
+                        type="button"
+                        onClick={() => window.location.reload()}
+                        className="rounded-full border border-[#d4cfc4] bg-white px-5 py-2.5 text-sm font-medium text-[#161513] hover:bg-[#f3f1ec]"
+                    >
+                        Refresh page
+                    </button>
+                    <Link
+                        href="/login"
+                        className="rounded-full bg-[#161513] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#2a2825]"
+                    >
+                        Sign in
+                    </Link>
                 </div>
             </div>
         );
     }
 
-    // Default empty state for authenticated users
     return (
-        <div className="col-span-full flex flex-col items-center justify-center py-16 px-4">
-            <div className="text-center max-w-md">
-                <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-gray-100 flex items-center justify-center">
-                    <svg
-                        className="w-8 h-8 text-gray-400"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                    >
-                        <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth={2}
-                            d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"
-                        />
-                    </svg>
-                </div>
-                <h3 className="text-xl font-semibold text-gray-900 mb-2">
-                    No listings available
-                </h3>
-                <p className="text-gray-600 mb-6">
-                    No listings are available for that category.
-                </p>
-                {onViewAll && (
-                    <button
-                        onClick={onViewAll}
-                        className="px-6 py-2.5 bg-gray-900 text-white rounded-lg hover:bg-gray-800 transition-colors font-medium"
-                    >
-                        View All
-                    </button>
-                )}
+        <div className="col-span-full flex flex-col items-center justify-center px-4 py-16 text-center">
+            <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full border border-[#e7e4dd] bg-white">
+                <Package className="h-5 w-5 text-[#8a847c]" />
             </div>
+            <h3 className="font-display text-lg font-semibold text-[#161513]">
+                No listings in this category yet
+            </h3>
+            <p className="mt-1.5 max-w-sm text-sm text-[#57534e]">
+                Check back soon or browse everything currently posted across
+                campus.
+            </p>
+            {onViewAll && (
+                <button
+                    type="button"
+                    onClick={onViewAll}
+                    className="mt-6 rounded-full bg-[#161513] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#2a2825]"
+                >
+                    View all listings
+                </button>
+            )}
         </div>
     );
 }
@@ -148,33 +107,33 @@ function LoadError({
     const authenticationError = type === 'authentication';
 
     return (
-        <div className="col-span-full flex flex-col items-center justify-center py-16 px-4">
-            <div className="text-center max-w-md">
-                <h3 className="text-xl font-semibold text-gray-900 mb-2">
-                    {authenticationError
-                        ? 'Reconnecting to the marketplace'
-                        : 'Marketplace temporarily unavailable'}
-                </h3>
-                <p className="text-gray-600 mb-6">
-                    {authenticationError
-                        ? 'Your session is being refreshed. Try loading the listings again.'
-                        : 'We could not load the listings. Please try again in a moment.'}
-                </p>
-                {onRetry && (
-                    <button
-                        onClick={onRetry}
-                        className="px-6 py-2.5 bg-gray-900 text-white rounded-lg hover:bg-gray-800 transition-colors font-medium"
-                    >
-                        Try Again
-                    </button>
-                )}
-            </div>
+        <div className="col-span-full flex flex-col items-center justify-center px-4 py-16 text-center">
+            <h3 className="font-display text-lg font-semibold text-[#161513]">
+                {authenticationError
+                    ? 'Refreshing your session'
+                    : 'Marketplace temporarily unavailable'}
+            </h3>
+            <p className="mt-1.5 max-w-sm text-sm text-[#57534e]">
+                {authenticationError
+                    ? 'Your session is being refreshed. Try loading the listings again.'
+                    : 'We could not load listings right now. Please try again in a moment.'}
+            </p>
+            {onRetry && (
+                <button
+                    type="button"
+                    onClick={onRetry}
+                    className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#161513] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#2a2825]"
+                >
+                    <RefreshCw className="h-4 w-4" />
+                    Try again
+                </button>
+            )}
         </div>
     );
 }
 
 /**
- * Grid component for displaying marketplace listings
+ * Responsive marketplace grid.
  */
 export function ListingsGrid({
     listings,
@@ -184,10 +143,9 @@ export function ListingsGrid({
     loadError,
     onRetry,
 }: ListingsGridProps) {
-    // Show loading state
     if (isLoading) {
         return (
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
+            <div className="grid grid-cols-2 gap-3.5 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">
                 {Array.from({ length: 12 }).map((_, i) => (
                     <ListingCardSkeleton key={i} />
                 ))}
@@ -203,7 +161,6 @@ export function ListingsGrid({
         );
     }
 
-    // Show empty state
     if (isEmpty || listings.length === 0) {
         return (
             <div className="grid grid-cols-1">
@@ -212,15 +169,14 @@ export function ListingsGrid({
         );
     }
 
-    // Show listings grid
     return (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
+        <div className="grid grid-cols-2 gap-3.5 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">
             {listings.map((listing, index) => (
                 <ListingCard
                     key={listing.id}
                     listing={listing}
-                    showCarousel={true} // Desktop carousel, mobile first image
-                    priority={index === 0} // First image gets priority for LCP
+                    showCarousel={true}
+                    priority={index < 4}
                 />
             ))}
         </div>

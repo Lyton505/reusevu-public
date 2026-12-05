@@ -5,14 +5,15 @@ interface UserAvatarProps {
     className?: string;
 }
 
+const SIZE_CLASSES = {
+    sm: 'h-8 w-8 text-xs',
+    md: 'h-10 w-10 text-sm',
+    lg: 'h-12 w-12 text-base',
+    xl: 'h-16 w-16 text-xl',
+} as const;
+
 /**
- * User avatar component with brown circle and first letter initial
- * Falls back to initial when no image URL is provided
- * Used for both user profiles and seller avatars
- * @param name - User's full name or first name
- * @param imageUrl - Optional profile image URL
- * @param size - Avatar size (sm: 32px, md: 40px, lg: 48px, xl: 64px)
- * @param className - Additional CSS classes
+ * Branded user avatar with dark ink circle and Vanderbilt gold initial.
  */
 export function UserAvatar({
     name,
@@ -20,28 +21,21 @@ export function UserAvatar({
     size = 'md',
     className = '',
 }: UserAvatarProps) {
-    const initial = name ? name.charAt(0).toUpperCase() : '?';
+    const initial = name ? name.trim().charAt(0).toUpperCase() : '?';
 
-    const sizeClasses = {
-        sm: 'w-8 h-8 text-sm',
-        md: 'w-10 h-10 text-base',
-        lg: 'w-12 h-12 text-lg',
-        xl: 'w-16 h-16 text-2xl',
-    };
+    if (imageUrl) {
+        return (
+            <img
+                src={imageUrl}
+                alt={`${name}'s avatar`}
+                className={`${SIZE_CLASSES[size]} shrink-0 rounded-full border border-[#e7e4dd] object-cover ${className}`}
+            />
+        );
+    }
 
     return (
         <div
-            className={`
-                ${sizeClasses[size]}
-                rounded-full 
-                bg-[#8B4513] 
-                text-white 
-                font-semibold 
-                flex 
-                items-center 
-                justify-center 
-                ${className}
-            `}
+            className={`${SIZE_CLASSES[size]} flex shrink-0 items-center justify-center rounded-full bg-[#161513] font-display font-semibold text-[#cfae70] ${className}`}
             aria-label={`${name}'s avatar`}
         >
             {initial}

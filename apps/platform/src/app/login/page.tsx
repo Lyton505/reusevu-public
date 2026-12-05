@@ -1,120 +1,98 @@
 'use client';
 
 import { useState } from 'react';
-import { useAuth } from '@/context/AuthContext';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import Image from 'next/image';
+import { useAuth } from '@/context/AuthContext';
 import { LoadingWithFact } from '@/components/LoadingWithFact';
-import './login.css';
+import { BrandLogo } from '@/components/BrandLogo';
 
 /**
- * Login page component
- * Left side: #fafafa background with logo and animated text
- * Right side: Google sign-in with colorful gradient background
+ * Login page component for app.reusevu.com.
+ * Minimal split layout on desktop, clean centered card on mobile.
  */
 export default function LoginPage() {
-    const { signInWithGoogle, loading: authLoading } = useAuth();
+    const { signInWithGoogle } = useAuth();
     const router = useRouter();
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
-    /**
-     * Handle Google sign-in
-     */
     const handleGoogleSignIn = async () => {
         try {
             setIsLoading(true);
             setError(null);
             await signInWithGoogle();
-            // User will be redirected by middleware after successful auth
             router.push('/verify');
-        } catch (err: any) {
-            // console.error('Sign in error:', err);
-            setError('Failed to sign in with Google . Please try again.');
+        } catch {
+            setError('Failed to sign in with Google. Please try again.');
             setIsLoading(false);
         }
     };
 
-    // Show loading screen while navigating to verify
     if (isLoading) {
         return <LoadingWithFact />;
     }
 
-    // Show minimal loading UI while auth is initializing to prevent blank screen
-    // if (authLoading) {
-    //     return (
-    //         <div className="flex h-screen items-center justify-center bg-[#fafafa]">
-    //             <div className="text-center">
-    //                 <div className="w-12 h-12 border-4 border-[#b68c3d] border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-    //             </div>
-    //         </div>
-    //     );
-    // }
-
     return (
-        <div className="flex h-screen overflow-hidden">
-            {/* Left Side - Logo and Animated Text */}
-
-            <div className="hidden lg:flex lg:w-1/2 bg-[#fafafa] flex-col items-center justify-center p-12">
+        <div className="grid min-h-screen bg-[#faf9f6] lg:grid-cols-12">
+            {/* Left Brand Panel (Desktop) */}
+            <aside className="relative hidden flex-col justify-between bg-[#161513] p-12 text-white lg:col-span-5 lg:flex xl:p-16">
                 <div>
-                    <h2 className="text-3xl font-semibold text-gray-700 mb-6 text-center">
-                        ReUseVandy Web Platform
+                    <BrandLogo tone="dark" size="lg" />
+                </div>
+
+                <div className="max-w-md">
+                    <h2 className="font-display text-4xl font-semibold leading-[1.1] tracking-[-0.03em] text-white xl:text-[2.75rem]">
+                        Buy, sell, and find housing across campus.
                     </h2>
                 </div>
 
-                {/* Logo with blink animation */}
-                <div className="relative w-120 h-120 mb-12">
-                    <Image
-                        src="/reuse_logo_selection.svg"
-                        alt="ReuseVU Logo"
-                        fill
-                        className="absolute blink-open"
-                        priority
-                    />
-                    {/* <Image
-                        src="/reuse_logo_selection_default.svg"
-                        alt=""
-                        fill
-                        className="absolute blink-closed"
-                    /> */}
-                </div>
+                <p className="text-xs text-white/40">
+                    Student-run project. Not affiliated with Vanderbilt
+                    University.
+                </p>
+            </aside>
 
-                {/* Animated Text */}
-                <div className="text-center">
-                    <AnimatedText />
-                </div>
-            </div>
+            {/* Right Sign-In Panel */}
+            <main className="flex flex-col items-center justify-center px-4 py-12 sm:px-6 lg:col-span-7 lg:px-12">
+                <div className="w-full max-w-[420px]">
+                    <div className="mb-8 flex justify-center lg:hidden">
+                        <BrandLogo size="lg" />
+                    </div>
 
-            {/* Right Side - Sign In */}
-            <div className="w-full lg:w-1/2 flex items-center justify-center p-8 bg-linear-to-br from-blue-200 via-purple-200 to-pink-200">
-                <div className="w-full max-w-md">
-                    <div className="bg-white rounded-3xl shadow-2xl p-8 sm:p-12">
-                        {/* Heading */}
-                        <div className="text-center mb-8">
-                            <h1 className="text-2xl font-bold mb-3">
-                                Hello, Commodore!
+                    <div className="rounded-2xl border border-[#e7e4dd] bg-white p-7 shadow-[0_10px_30px_rgba(22,21,19,0.05)] sm:p-10">
+                        <div>
+                            <h1 className="font-display text-2xl font-semibold tracking-[-0.02em] text-[#161513]">
+                                Sign in to ReuseVU
                             </h1>
-                            <p className="text-gray-600">
-                                Use your personal Google account to sign in.
+                            <p className="mt-2 text-sm leading-relaxed text-[#57534e]">
+                                Continue with your Google account. First-time
+                                visitors verify their{' '}
+                                <span className="font-medium text-[#161513]">
+                                    @vanderbilt.edu
+                                </span>{' '}
+                                email on the next step.
                             </p>
                         </div>
 
-                        {/* Error Message */}
                         {error && (
-                            <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
+                            <div className="mt-6 rounded-xl border border-[#fecdca] bg-[#fef3f2] px-4 py-3 text-sm text-[#b42318]">
                                 {error}
                             </div>
                         )}
 
-                        {/* Sign In Buttons */}
-                        <div className="space-y-4">
-                            {/* Google Sign In */}
+                        <div className="mt-7">
                             <button
+                                type="button"
                                 onClick={handleGoogleSignIn}
                                 disabled={isLoading}
-                                className="w-full flex items-center justify-center gap-3 px-6 py-3.5 bg-white border-2 border-gray-200 rounded-xl hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed font-medium"
+                                className="flex w-full items-center justify-center gap-3 rounded-xl border border-[#d4cfc4] bg-white px-5 py-3 text-sm font-medium text-[#161513] shadow-[0_1px_2px_rgba(22,21,19,0.04)] transition-colors hover:border-[#161513]/40 hover:bg-[#faf9f6] disabled:cursor-not-allowed disabled:opacity-50"
                             >
-                                <svg className="w-5 h-5" viewBox="0 0 24 24">
+                                <svg
+                                    className="h-5 w-5"
+                                    viewBox="0 0 24 24"
+                                    aria-hidden="true"
+                                >
                                     <path
                                         fill="#4285F4"
                                         d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
@@ -136,79 +114,28 @@ export default function LoginPage() {
                                     ? 'Signing in...'
                                     : 'Continue with Google'}
                             </button>
-
-                            {/* Divider */}
-                            <div className="hidden relative my-6">
-                                <div className="absolute inset-0 flex items-center">
-                                    <div className="w-full border-t border-gray-300"></div>
-                                </div>
-                                <div className="relative flex justify-center text-sm">
-                                    <span className="px-4 bg-white text-gray-500">
-                                        OR
-                                    </span>
-                                </div>
-                            </div>
-
-                            {/* Email Sign In (Placeholder) */}
-                            <button
-                                disabled
-                                className="hidden w-full px-6 py-3.5 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed font-medium"
-                            >
-                                Continue with email
-                            </button>
                         </div>
 
-                        {/* Terms */}
-                        <p className="mt-8 text-xs text-gray-500 text-center">
+                        <p className="mt-7 text-center text-xs leading-relaxed text-[#8a847c]">
                             By continuing, you agree to our{' '}
-                            <a
+                            <Link
                                 href="/terms"
-                                className="underline hover:text-[#b68c3d]"
+                                className="text-[#57534e] underline underline-offset-2 transition-colors hover:text-[#967028]"
                             >
                                 Terms of Service
-                            </a>
-                            . Read our{' '}
-                            <a
+                            </Link>{' '}
+                            and{' '}
+                            <Link
                                 href="/privacy"
-                                className="underline hover:text-[#b68c3d]"
+                                className="text-[#57534e] underline underline-offset-2 transition-colors hover:text-[#967028]"
                             >
                                 Privacy Policy
-                            </a>
+                            </Link>
                             .
                         </p>
                     </div>
                 </div>
-            </div>
-        </div>
-    );
-}
-
-/**
- * Animated text component that cycles through Buy/Sell/Save
- */
-function AnimatedText() {
-    const words = ['Buy', 'Sell', 'Save'];
-    const [currentWord, setCurrentWord] = useState(0);
-
-    useState(() => {
-        const interval = setInterval(() => {
-            setCurrentWord((prev) => (prev + 1) % words.length);
-        }, 2000);
-
-        return () => clearInterval(interval);
-    });
-
-    return (
-        <div className="text-5xl font-bold">
-            <span className="inline-block min-w-50">
-                <span
-                    key={currentWord}
-                    className="inline-block animate-fade-in-up bg-linear-to-r from-violet-400 via-purple-400 to-indigo-400 bg-clip-text text-transparent"
-                >
-                    {words[currentWord]}
-                </span>
-            </span>
-            <span className="block mt-2 text-gray-800">Pre-loved items!</span>
+            </main>
         </div>
     );
 }

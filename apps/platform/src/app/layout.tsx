@@ -1,6 +1,6 @@
 import './globals.css';
 import type { Metadata } from 'next';
-import { Inter } from 'next/font/google';
+import { Inter, Plus_Jakarta_Sans } from 'next/font/google';
 import { ReactNode } from 'react';
 import Script from 'next/script';
 import { AuthProvider } from '@/context/AuthContext';
@@ -10,15 +10,23 @@ import { ConditionalNavbar } from '@/components/ConditionalNavbar';
 const inter = Inter({
     variable: '--font-inter',
     subsets: ['latin'],
+    weight: ['400', '500', '600', '700'],
+});
+
+const jakarta = Plus_Jakarta_Sans({
+    variable: '--font-jakarta',
+    subsets: ['latin'],
+    weight: ['500', '600', '700'],
 });
 
 export const metadata: Metadata = {
     metadataBase: new URL('https://reusevu.com'),
     title: {
-        default: 'ReuseVU - Pre-Loved Items',
+        default: 'ReuseVU | Vanderbilt Student Marketplace',
         template: '%s',
     },
-    description: 'Find and buy pre-loved items sold by students, for students.',
+    description:
+        'Buy and sell pre-loved items, find off-campus housing, and check lost & found with verified Vanderbilt students.',
     keywords: [
         'marketplace',
         'reuse',
@@ -40,15 +48,15 @@ export const metadata: Metadata = {
         locale: 'en_US',
         url: 'https://reusevu.com',
         siteName: 'ReuseVU',
-        title: 'ReuseVU - Pre-Loved Items',
+        title: 'ReuseVU | Vanderbilt Student Marketplace',
         description:
-            'Find and buy pre-loved items sold by students, for students.',
+            'Find and buy pre-loved items, off-campus housing, and lost & found from verified Vanderbilt students.',
         images: [
             {
                 url: '/og-image.png',
                 width: 1200,
                 height: 630,
-                alt: 'ReuseVU - Pre-Loved Items',
+                alt: 'ReuseVU - Vanderbilt Student Marketplace',
             },
         ],
     },
@@ -73,10 +81,11 @@ export default function RootLayout({
 }>) {
     return (
         <html lang="en">
-            <body className={` ${inter.variable} antialiased`}>
+            <body
+                className={`${inter.variable} ${jakarta.variable} bg-[#faf9f6] text-[#161513] antialiased selection:bg-[#cfae70]/30 selection:text-[#161513]`}
+            >
                 <AuthProvider>
                     <FavoritesProvider>
-                        {/* toDo: use actual reuse vandy items */}
                         <Script
                             src="https://www.googletagmanager.com/gtag/js?id=G-WM75HT8Y7D7"
                             strategy="afterInteractive"
@@ -92,7 +101,7 @@ export default function RootLayout({
                         gtag('config', 'G-WM75HT8Y7D7');
                         `}
                         </Script>
-                        <div className="min-h-screen bg-[#fafafa]">
+                        <div className="min-h-screen bg-[#faf9f6]">
                             <ConditionalNavbar />
                             {children}
                         </div>

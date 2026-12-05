@@ -1,14 +1,14 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import Image from 'next/image';
 import Link from 'next/link';
-import { HelpCircle, Plus, Search, ShoppingCart } from 'lucide-react';
+import { HelpCircle, Plus, Search, Bookmark } from 'lucide-react';
 import { appConfig } from '@/lib/config';
 import { PLATFORM_LINKS, getSearchUrl } from '@/lib/constants';
+import { BrandLogo } from './BrandLogo';
 
 /**
- * Search field that sends the visitor to platform search results.
+ * Search field that sends the visitor directly to platform search results.
  * An empty search opens the marketplace feed instead.
  *
  * @param {object} props - Component props.
@@ -18,11 +18,6 @@ import { PLATFORM_LINKS, getSearchUrl } from '@/lib/constants';
 function SearchForm({ className }: { className: string }) {
     const [query, setQuery] = useState('');
 
-    /**
-     * Navigates to the platform with the typed query.
-     *
-     * @param {FormEvent<HTMLFormElement>} event - The form submit event.
-     */
     const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         const trimmed = query.trim();
@@ -37,14 +32,14 @@ function SearchForm({ className }: { className: string }) {
                 Search ReuseVU
             </label>
             <div className="relative w-full">
-                <Search className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-500" />
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-subtle" />
                 <input
                     id="landing-search"
                     type="search"
                     value={query}
                     onChange={(event) => setQuery(event.target.value)}
-                    placeholder="Search couches, textbooks, bikes..."
-                    className="w-full rounded-full border border-gray-200 bg-gray-50 py-3 pl-12 pr-4 text-[15px] transition-colors focus:border-gold focus:bg-white focus:outline-none focus:ring-2 focus:ring-gold/40"
+                    placeholder="Search couches, textbooks, bikes, subleases..."
+                    className="w-full rounded-full border border-border bg-surface py-2.5 pl-10 pr-4 text-sm text-ink placeholder:text-ink-subtle transition-colors hover:border-border-strong focus:border-gold-deep focus:outline-none focus:ring-2 focus:ring-gold/25"
                 />
             </div>
         </form>
@@ -52,66 +47,62 @@ function SearchForm({ className }: { className: string }) {
 }
 
 /**
- * Main navigation bar for the landing page.
- * Brand, a real search bar that hands off to platform search, and the
- * primary sell and marketplace actions.
+ * Main sticky navigation bar for reusevu.com.
  *
  * @returns {JSX.Element} The sticky navbar.
  */
 export function Navbar() {
     return (
-        <nav className="sticky top-0 z-50 border-b border-gray-100 bg-white/90 backdrop-blur-md">
+        <nav className="sticky top-0 z-50 border-b border-border bg-canvas/90 backdrop-blur-md">
             <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                <div className="flex h-16 items-center justify-between gap-4 md:h-[72px]">
-                    <Link href="/" className="flex shrink-0 items-center gap-2">
-                        <Image
-                            src="/rv_section_logo.png"
-                            alt=""
-                            width={36}
-                            height={36}
-                            className="h-9 w-9"
-                            priority
-                        />
-                        <span className="font-display text-2xl font-extrabold tracking-tight text-ink">
-                            Reuse<span className="text-gold-deep">VU</span>
-                        </span>
+                <div className="flex h-16 items-center justify-between gap-4">
+                    <Link
+                        href="/"
+                        className="shrink-0 focus:outline-none"
+                        aria-label="ReuseVU Home"
+                    >
+                        <BrandLogo size="md" />
                     </Link>
 
-                    <SearchForm className="hidden max-w-xl flex-1 lg:flex" />
+                    <SearchForm className="hidden max-w-md flex-1 lg:flex xl:max-w-lg" />
 
-                    <div className="flex items-center gap-1 sm:gap-2">
+                    <div className="flex items-center gap-2">
                         <a
                             href={PLATFORM_LINKS.sell}
-                            className="hidden items-center gap-1.5 rounded-full bg-lime px-4 py-2.5 font-semibold text-ink transition-transform hover:-translate-y-0.5 sm:flex"
+                            className="hidden items-center gap-1.5 rounded-full border border-border-strong bg-surface px-4 py-2 text-sm font-medium text-ink transition-colors hover:bg-surface-subtle sm:inline-flex"
                         >
-                            <Plus className="h-4 w-4" strokeWidth={3} />
-                            Sell
+                            <Plus className="h-4 w-4" strokeWidth={2.25} />
+                            Sell an item
                         </a>
                         <a
                             href={PLATFORM_LINKS.marketplace}
-                            className="rounded-full bg-ink px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-black sm:text-base"
+                            className="inline-flex items-center rounded-full bg-ink px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-ink/88"
                         >
-                            <span className="sm:hidden">Browse</span>
+                            <span className="sm:hidden">Open app</span>
                             <span className="hidden sm:inline">
                                 Open marketplace
                             </span>
                         </a>
-                        <a
-                            href={appConfig.discordInviteLink}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="hidden rounded-full p-2.5 hover:bg-gray-100 sm:block"
-                            aria-label="Help on Discord"
-                        >
-                            <HelpCircle className="h-5 w-5" />
-                        </a>
-                        <a
-                            href={`${appConfig.platformBaseUrl}/cart`}
-                            className="rounded-full p-2.5 hover:bg-gray-100"
-                            aria-label="Cart"
-                        >
-                            <ShoppingCart className="h-5 w-5" />
-                        </a>
+                        <div className="hidden items-center gap-0.5 pl-1 sm:flex">
+                            <a
+                                href={appConfig.discordInviteLink}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="rounded-full p-2 text-ink-muted transition-colors hover:bg-surface-subtle hover:text-ink"
+                                aria-label="Help on Discord"
+                                title="Community & Help on Discord"
+                            >
+                                <HelpCircle className="h-[18px] w-[18px]" />
+                            </a>
+                            <a
+                                href={`${appConfig.platformBaseUrl}/cart`}
+                                className="rounded-full p-2 text-ink-muted transition-colors hover:bg-surface-subtle hover:text-ink"
+                                aria-label="Saved items"
+                                title="Saved items"
+                            >
+                                <Bookmark className="h-[18px] w-[18px]" />
+                            </a>
+                        </div>
                     </div>
                 </div>
 

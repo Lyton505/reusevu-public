@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { Search, X, Loader2 } from 'lucide-react';
+import { Search, X, Loader2, TrendingUp } from 'lucide-react';
 import { apiClient } from '@/lib/apiClient';
 
 interface AutocompleteSuggestion {
@@ -16,11 +16,21 @@ interface MobileSearchBarProps {
     onClose: () => void;
 }
 
+const COMMON_SEARCHES = [
+    'Desk',
+    'Mini Fridge',
+    'Bike',
+    'Scooter',
+    'Textbooks',
+    'Monitor',
+    'Mirror',
+    'Couch',
+    'Winter Coat',
+    'Backpack',
+];
+
 /**
- * Mobile-optimized SearchBar with autocomplete that overrides common searches
- * - Shows common searches when input is empty
- * - Shows autocomplete suggestions when user types (replaces common searches)
- * - Navigates to listing on suggestion click or search page on enter
+ * Mobile full-screen search sheet with autocomplete and popular search chips.
  */
 export function MobileSearchBar({ onClose }: MobileSearchBarProps) {
     const router = useRouter();
@@ -32,22 +42,6 @@ export function MobileSearchBar({ onClose }: MobileSearchBarProps) {
     const inputRef = useRef<HTMLInputElement>(null);
     const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-    const commonSearches = [
-        'Leather Jacket',
-        'Scooter',
-        'Laptop',
-        'Textbooks',
-        'Bike',
-        'Dorm Furniture',
-        'Winter Coat',
-        'Desk',
-        'Mini Fridge',
-        'Backpack',
-    ];
-
-    /**
-     * Fetch autocomplete suggestions from API
-     */
     const fetchSuggestions = useCallback(async (searchQuery: string) => {
         if (!searchQuery || searchQuery.trim().length < 2) {
             setSuggestions([]);
@@ -64,75 +58,48 @@ export function MobileSearchBar({ onClose }: MobileSearchBarProps) {
                 const data = await response.json();
                 setSuggestions(data.suggestions || []);
             }
-        } catch (error) {
-            // console.error('Autocomplete error:', error);
+        } catch {
             setSuggestions([]);
         } finally {
             setIsLoading(false);
         }
     }, []);
 
-    /**
-     * Handle input change with debounce
-     */
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const value = e.target.value;
         setQuery(value);
 
-        // Clear previous debounce
         if (debounceRef.current) {
             clearTimeout(debounceRef.current);
         }
 
-        // Debounce autocomplete
         if (value.trim().length >= 2) {
             debounceRef.current = setTimeout(() => {
                 fetchSuggestions(value);
             }, 300);
         } else {
-            // Clear suggestions if query is too short
             setSuggestions([]);
         }
     };
 
-    /**
-     * Handle search submission
-     */
     const handleSearch = (searchTerm?: string) => {
         const searchQuery = searchTerm || query.trim();
         if (!searchQuery) return;
-
         onClose();
         router.push(`/search?q=${encodeURIComponent(searchQuery)}`);
     };
 
-    /**
-     * Handle suggestion click - navigate to listing
-     */
     const handleSuggestionClick = (suggestion: AutocompleteSuggestion) => {
         onClose();
         router.push(`/listing/${suggestion.id}`);
     };
 
-    /**
-     * Handle common search click
-     */
-    const handleCommonSearchClick = (searchTerm: string) => {
-        handleSearch(searchTerm);
-    };
-
-    /**
-     * Clear search
-     */
     const handleClear = () => {
         setQuery('');
         setSuggestions([]);
         inputRef.current?.focus();
     };
 
-    /**
-     * Handle keyboard navigation
-     */
     const handleKeyDown = (e: React.KeyboardEvent) => {
         if (e.key === 'Enter') {
             e.preventDefault();
@@ -140,9 +107,6 @@ export function MobileSearchBar({ onClose }: MobileSearchBarProps) {
         }
     };
 
-    /**
-     * Cleanup debounce on unmount
-     */
     useEffect(() => {
         return () => {
             if (debounceRef.current) {
@@ -151,51 +115,46 @@ export function MobileSearchBar({ onClose }: MobileSearchBarProps) {
         };
     }, []);
 
-    /**
-     * Format price display
-     */
     const formatPrice = (price: number | null) => {
         if (price === null) return 'Best Offer';
         if (price === 0) return 'Free';
-        return `$${price}`;
+        return `$${price.toLocaleString()}`;
     };
 
     return (
-        <div className="flex flex-col h-full">
-            {/* Search Input */}
-            <div className="relative mb-4">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
+        <div className="flex h-full flex-col">
+            <div className="relative mb-5">
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8a847c]" />
                 <input
                     ref={inputRef}
                     type="search"
                     value={query}
                     onChange={handleInputChange}
                     onKeyDown={handleKeyDown}
-                    placeholder="Find a good deal"
-                    className="w-full pl-10 pr-10 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    placeholder="Search couches, textbooks, bikes..."
+                    className="w-full rounded-full border border-[#d4cfc4] bg-[#faf9f6] py-2.5 pl-10 pr-10 text-sm text-[#161513] placeholder:text-[#8a847c] focus:border-[#967028] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#cfae70]/25"
                     autoFocus
                 />
-                {/* Loading or Clear Button */}
                 {(isLoading || query) && (
-                    <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                    <div className="absolute right-3.5 top-1/2 -translate-y-1/2">
                         {isLoading ? (
-                            <Loader2 className="h-5 w-5 text-gray-400 animate-spin" />
+                            <Loader2 className="h-4 w-4 animate-spin text-[#8a847c]" />
                         ) : (
                             <button
+                                type="button"
                                 onClick={handleClear}
-                                className="text-gray-400 hover:text-gray-600 focus:outline-none"
+                                className="text-[#8a847c] hover:text-[#161513]"
+                                aria-label="Clear search"
                             >
-                                <X className="h-5 w-5" />
+                                <X className="h-4 w-4" />
                             </button>
                         )}
                     </div>
                 )}
             </div>
 
-            {/* Content Area - Shows either autocomplete results or common searches */}
             <div className="flex-1 overflow-y-auto">
                 {query.trim().length >= 2 ? (
-                    // Autocomplete Results
                     <>
                         {suggestions.length > 0 && (
                             <div className="space-y-1">
@@ -205,29 +164,27 @@ export function MobileSearchBar({ onClose }: MobileSearchBarProps) {
                                         onClick={() =>
                                             handleSuggestionClick(suggestion)
                                         }
-                                        className="flex items-center gap-3 p-3 hover:bg-gray-50 rounded-lg cursor-pointer"
+                                        className="flex cursor-pointer items-center gap-3 rounded-xl p-2.5 hover:bg-[#faf9f6]"
                                     >
-                                        {/* Thumbnail */}
-                                        <div className="flex-shrink-0 w-12 h-12 bg-gray-100 rounded overflow-hidden">
+                                        <div className="h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-[#f3f1ec]">
                                             {suggestion.imageUrl ? (
                                                 <img
                                                     src={suggestion.imageUrl}
                                                     alt={suggestion.title}
-                                                    className="w-full h-full object-cover"
+                                                    className="h-full w-full object-cover"
                                                 />
                                             ) : (
-                                                <div className="w-full h-full flex items-center justify-center text-gray-400">
-                                                    <Search className="h-5 w-5" />
+                                                <div className="flex h-full w-full items-center justify-center text-[#8a847c]">
+                                                    <Search className="h-4 w-4" />
                                                 </div>
                                             )}
                                         </div>
 
-                                        {/* Title and Price */}
-                                        <div className="flex-1 min-w-0">
-                                            <p className="text-sm font-medium text-gray-900 truncate">
+                                        <div className="min-w-0 flex-1">
+                                            <p className="truncate text-sm font-medium text-[#161513]">
                                                 {suggestion.title}
                                             </p>
-                                            <p className="text-sm text-gray-500">
+                                            <p className="text-xs font-medium tabular-nums text-[#57534e]">
                                                 {formatPrice(suggestion.price)}
                                             </p>
                                         </div>
@@ -236,64 +193,47 @@ export function MobileSearchBar({ onClose }: MobileSearchBarProps) {
                             </div>
                         )}
 
-                        {/* No Results Message */}
                         {!isLoading && suggestions.length === 0 && (
                             <div className="py-8 text-center">
-                                <p className="text-sm text-gray-500 mb-4">
-                                    No items found. Press Enter to search
-                                    anyway.
+                                <p className="text-sm text-[#57534e]">
+                                    No quick matches. Press Enter to search all
+                                    items.
                                 </p>
                             </div>
                         )}
 
-                        {/* Search All Link */}
                         {suggestions.length > 0 && (
-                            <div className="mt-4 pt-4 border-t border-gray-200">
+                            <div className="mt-3 border-t border-[#e7e4dd] pt-3">
                                 <button
+                                    type="button"
                                     onClick={() => handleSearch()}
-                                    className="w-full text-left py-3 px-4 text-indigo-600 hover:text-indigo-800 font-medium flex items-center gap-2 hover:bg-gray-50 rounded-lg"
+                                    className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-[#967028] hover:bg-[#fbf6ea]"
                                 >
-                                    <Search className="h-5 w-5" />
-                                    Search for &quot;{query}&quot;
+                                    <Search className="h-4 w-4" />
+                                    Search all for &quot;{query}&quot;
                                 </button>
                             </div>
                         )}
                     </>
                 ) : (
-                    // Common Searches
-                    <>
-                        <div className="flex items-center gap-2 mb-4 text-gray-600">
-                            <svg
-                                className="h-5 w-5"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                            >
-                                <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    strokeWidth={2}
-                                    d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"
-                                />
-                            </svg>
-                            <span className="font-medium">
-                                Common Searches (last 30 days):
-                            </span>
+                    <div>
+                        <div className="mb-3 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.1em] text-[#8a847c]">
+                            <TrendingUp className="h-3.5 w-3.5" />
+                            Popular searches
                         </div>
-                        <div className="space-y-2">
-                            {commonSearches.map((trend) => (
+                        <div className="flex flex-wrap gap-2">
+                            {COMMON_SEARCHES.map((term) => (
                                 <button
-                                    key={trend}
-                                    onClick={() =>
-                                        handleCommonSearchClick(trend)
-                                    }
-                                    className="block w-full text-left py-3 px-4 hover:bg-gray-50 rounded-lg border-b border-gray-100"
+                                    key={term}
+                                    type="button"
+                                    onClick={() => handleSearch(term)}
+                                    className="rounded-full border border-[#e7e4dd] bg-[#faf9f6] px-3.5 py-1.5 text-sm font-medium text-[#161513] transition-colors hover:border-[#d4cfc4] hover:bg-[#f3f1ec]"
                                 >
-                                    {trend}
+                                    {term}
                                 </button>
                             ))}
                         </div>
-                    </>
+                    </div>
                 )}
             </div>
         </div>

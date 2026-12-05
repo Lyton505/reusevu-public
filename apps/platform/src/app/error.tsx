@@ -1,70 +1,47 @@
 'use client';
 
-import { appConfig } from '@/lib/config';
-
 export default function GlobalError({
-    error,
     reset,
 }: {
     error: Error & { digest?: string };
     reset: () => void;
 }) {
+    const discordUrl = process.env.NEXT_PUBLIC_DISCORD_URL;
+
     return (
-        <html>
-            <body>
-                <div style={{ padding: 32, textAlign: 'center' }}>
-                    <h1>Something went wrong 😕</h1>
+        <div className="flex min-h-[60vh] items-center justify-center px-4 py-16">
+            <div className="w-full max-w-md rounded-2xl border border-[#e7e4dd] bg-white p-8 text-center">
+                <h1 className="font-display text-xl font-semibold text-[#161513]">
+                    Something went wrong
+                </h1>
 
-                    <p>
-                        We ran into an unexpected issue while loading ReuseVU.
-                        Please try again in a moment.
-                    </p>
+                <p className="mt-2 text-sm text-[#57534e]">
+                    We ran into an unexpected issue while loading ReuseVU.
+                    Please try again in a moment.
+                </p>
 
-                    <button
-                        onClick={() => reset()}
-                        style={{
-                            marginTop: 16,
-                            padding: '10px 16px',
-                            borderRadius: 6,
-                        }}
-                    >
-                        Try again later
-                    </button>
+                <button
+                    type="button"
+                    onClick={() => reset()}
+                    className="mt-6 rounded-full bg-[#161513] px-6 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#2a2825]"
+                >
+                    Try again
+                </button>
 
-                    <p
-                        style={{
-                            marginTop: 24,
-                            color: '#6b7280',
-                            fontSize: 14,
-                        }}
-                    >
-                        Experiencing an issue?{' '}
+                {discordUrl && (
+                    <p className="mt-5 text-xs text-[#8a847c]">
+                        Still having trouble?{' '}
                         <a
-                            href={appConfig.discordInviteLink}
+                            href={discordUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            style={{
-                                color: '#2563eb',
-                                textDecoration: 'underline',
-                            }}
+                            className="font-medium text-[#967028] underline underline-offset-2 hover:text-[#161513]"
                         >
-                            Report here on Discord (Reuse Web)
+                            Let us know on Discord
                         </a>
                     </p>
-
-                    {/* {process.env.NODE_ENV === 'production' && error.digest && (
-                        <p
-                            style={{
-                                marginTop: 24,
-                                opacity: 0.6,
-                                fontSize: 12,
-                            }}
-                        >
-                            Error reference: {error.digest}
-                        </p>
-                    )} */}
-                </div>
-            </body>
-        </html>
+                )}
+            </div>
+        </div>
     );
 }
