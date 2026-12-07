@@ -1,17 +1,29 @@
-## Reusevu - Vandy Student Marketplace
+This repository is a read-only mirror of a private repository.
 
-### Announcement
+Source is available for reading; all rights reserved (see `License.txt`).
+Issues and pull requests are not monitored.
 
-Hi. Searching for stuff from this chat is bad, especially on my laptop. I made something to view and search for stuff from here more easily. It's available at <https://reusevu.com/>
+## ReUseVU
 
-### Deploying
+ReUseVU is a marketplace for Vanderbilt students: buy and sell pre-loved
+items, find off-campus housing and subleases, and check lost and found.
+Listings are gathered from student GroupMe groups, classified with an LLM,
+and indexed for search. Sign-in is limited to verified `@vanderbilt.edu`
+addresses. It runs at <https://reusevu.com/>.
 
-Production runs on Kamal behind the kamal-proxy on the server (shared with otherapp, so never reboot it). From a clean `main` that matches `origin/main`, with `KAMAL_REGISTRY_PASSWORD` exported and the Doppler CLI logged in:
+## Layout
 
-```sh
-kamal deploy -c config/deploy.backend.yml   # API + ingestion and polling workers
-kamal deploy -c config/deploy.platform.yml  # app.reusevu.com
-kamal deploy -c config/deploy.landing.yml   # reusevu.com
-```
+This is a pnpm and Turborepo monorepo.
 
-Images build locally and push to ghcr.io; containers fetch their config from Doppler at start. Roll back with `kamal rollback <version> -c <config>`.
+| Path                    | What it is                                                                                               |
+| ----------------------- | -------------------------------------------------------------------------------------------------------- |
+| `apps/backend`          | Fastify API plus BullMQ workers for ingestion, polling and search indexing (MongoDB, Redis, Meilisearch) |
+| `apps/platform`         | Next.js app for browsing and posting listings                                                            |
+| `apps/landing`          | Next.js marketing site                                                                                   |
+| `packages/shared-types` | TypeScript types shared by the apps                                                                      |
+
+## Configuration
+
+Each app documents the environment variables it reads in its own
+`.env.example`. Secrets are supplied through the environment and are not part
+of this repository.
