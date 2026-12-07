@@ -6,7 +6,7 @@ import searchRoutes from './search';
 import favoritesRoutes from './favorites';
 import housingRoutes from './housing';
 import lostFoundRoutes from './lostFound';
-import { blockNonLytonUsers } from '../utils/blockNonVerifiedUsers';
+import { blockUnauthenticatedUsers } from '../utils/blockNonVerifiedUsers';
 
 /**
  * API plugin to register all API routes
@@ -15,9 +15,9 @@ const apiPlugin: FastifyPluginAsync = async (server) => {
     // Apply authentication hook to all routes in this plugin
     server.addHook('preHandler', server.requireAuth);
 
-    // toDo: for now only allow Lyton users to access any route
+    // Reject requests with no authenticated user attached
     server.addHook('preHandler', async (request, reply) => {
-        await blockNonLytonUsers(request, reply);
+        await blockUnauthenticatedUsers(request, reply);
     });
 
     // Register individual route plugins here

@@ -4,6 +4,13 @@
 import { FastifyRequest, FastifyReply } from 'fastify';
 import { logger } from './logger';
 
+/**
+ * Rejects requests from users whose school email is not verified.
+ *
+ * @param {FastifyRequest} request - The incoming request; `request.user` is set by the auth hook.
+ * @param {FastifyReply} reply - The reply used to send the 403 response.
+ * @returns {Promise<void>} Resolves once the request is allowed or a 403 has been sent.
+ */
 async function blockNonVerifiedUsers(
     request: FastifyRequest,
     reply: FastifyReply
@@ -20,43 +27,23 @@ async function blockNonVerifiedUsers(
 }
 
 /**
- * Whitelisted emails allowed to access restricted routes.
- * TODO: allow everyone else.
- * For now only a short allowlist
+ * Rejects requests that have no authenticated user attached.
+ *
+ * @param {FastifyRequest} request - The incoming request; `request.user` is set by the auth hook.
+ * @param {FastifyReply} reply - The reply used to send the 403 response.
+ * @returns {Promise<void>} Resolves once the request is allowed or a 403 has been sent.
  */
-const WHITELISTED_EMAILS = [
-    'user@example.com',
-    'user@example.com',
-    'user@example.com',
-];
-
-async function blockNonLytonUsers(
+async function blockUnauthenticatedUsers(
     request: FastifyRequest,
     reply: FastifyReply
 ) {
-    const user = request.user;
-
-    // allow all - gates open
-    if (!user) {
+    if (!request.user) {
         reply.status(403).send({ error: 'Action not permitted.' });
         logger.info(
             `Blocked non-authenticated user from accessing route: ${request.method} ${request.url}`
         );
         return;
-    } else {
-        return;
-    }
-
-    // this would only allow a small minority of whitelisted
-    if (!user || !WHITELISTED_EMAILS.includes(request.user?.email || '')) {
-        reply
-            .status(403)
-            .send({ error: 'Action not permitted. You are not admin' });
-        logger.info(
-            `Blocked non-Lyton user from accessing route: ${request.method} ${request.url}`
-        );
-        return;
     }
 }
 
-export { blockNonVerifiedUsers, blockNonLytonUsers };
+export { blockNonVerifiedUsers, blockUnauthenticatedUsers };
