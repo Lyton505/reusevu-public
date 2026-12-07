@@ -74,6 +74,15 @@ export const metadata: Metadata = {
     },
 };
 
+/** Google Analytics measurement ID, inlined at build time. Analytics is skipped when unset. */
+const GA_ID = process.env.NEXT_PUBLIC_GA_ID;
+
+/**
+ * Root layout for the landing site.
+ *
+ * @param {Readonly<{ children: ReactNode }>} props - The page content to render.
+ * @returns {JSX.Element} The html shell, with analytics tags when NEXT_PUBLIC_GA_ID is set.
+ */
 export default function RootLayout({
     children,
 }: Readonly<{
@@ -85,18 +94,25 @@ export default function RootLayout({
                 className={`${inter.variable} ${jakarta.variable} bg-canvas text-ink antialiased selection:bg-gold/30 selection:text-ink`}
             >
                 {children}
-                <Script
-                    src="https://www.googletagmanager.com/gtag/js?id=G-WM75HT8Y7D7"
-                    strategy="afterInteractive"
-                />
-                <Script id="google-analytics" strategy="afterInteractive">
-                    {`
+                {GA_ID && (
+                    <>
+                        <Script
+                            src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`}
+                            strategy="afterInteractive"
+                        />
+                        <Script
+                            id="google-analytics"
+                            strategy="afterInteractive"
+                        >
+                            {`
                         window.dataLayer = window.dataLayer || [];
                         function gtag(){dataLayer.push(arguments);}
                         gtag('js', new Date());
-                        gtag('config', 'G-WM75HT8Y7D7');
+                        gtag('config', '${GA_ID}');
                     `}
-                </Script>
+                        </Script>
+                    </>
+                )}
             </body>
         </html>
     );
